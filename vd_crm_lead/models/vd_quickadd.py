@@ -368,16 +368,8 @@ class VdQuickAddLead(models.Model):
         return 'quet'
 
     # =========================================================== DISTRIBUTE
-    def _vd_qa_target_order(self, nv_ids):
-        """Recordset NV đích cho chia số. CHIA ĐỀU TUYỆT ĐỐI (user 2026-10-19):
-        (1) ít KH nhất HÔM NAY (mọi nguồn quét + Pancake) → cuối ngày bằng nhau;
-        (2) HOÀ → XOAY VÒNG: NV lâu nhất chưa được chia. BỎ tiêu chí 'load' (tồn
-        ít) cũ vì nó khiến NV tồn ít LUÔN thắng hoà → nhận nhiều nhất, NV tồn
-        nhiều bị xếp cuối → mẻ quét nhỏ không tới lượt (Hậu 0 số). ĐỒNG BỘ với
-        round-robin Pancake _vd_pick_next_assignee. nv_ids rỗng → mọi NV đang nhận."""
-        from datetime import datetime, time as _t, timedelta as _td
-        import datetime as _dtm
-        import pytz
+    def _vd_qa_pool(self, nv_ids):
+        """Recordset NV đích cho chia số. nv_ids rỗng → mọi NV đang BẬT nhận số."""
         Users = self.env['res.users'].sudo()
         if nv_ids:
             pool = Users.browse(nv_ids).exists()
@@ -386,8 +378,13 @@ class VdQuickAddLead(models.Model):
                 lambda u: bool(getattr(u, 'vd_can_receive_pancake', True)))
         if not pool:
             raise UserError(_('Chưa chọn nhân viên nào để chia số.'))
+        return pool
+
+    def _vd_qa_today_count_map(self, pool):
+        """Số KH đã chia HÔM NAY (giờ VN) cho mỗi NV — MỌI nguồn (quét + Pancake)."""
+        from datetime import datetime, time as _t, timedelta as _td
+        import pytz
         Lead = self.env['crm.lead'].sudo()
-        # Số KH đã chia HÔM NAY (giờ VN) cho mỗi NV — mọi nguồn (quét + Pancake).
         vn = pytz.timezone('Asia/Ho_Chi_Minh')
         d0 = datetime.now(vn).date()
         day_s = vn.localize(datetime.combine(d0, _t(0, 0))).astimezone(
@@ -400,11 +397,35 @@ class VdQuickAddLead(models.Model):
                 ['user_id'], ['user_id']):
             if g.get('user_id'):
                 today[g['user_id'][0]] = g.get('user_id_count', 0)
-        # Xoay vòng: NV lâu nhất chưa được chia (giống round-robin Pancake).
-        last_map = Lead._vd_last_assigned_at_map(pool.ids)
+        return today
+
+    def _vd_qa_assign_sequence(self, nv_ids, count):
+        """Dãy NV (độ dài `count`) để gán số — CHIA ĐỀU THỰC SỰ kiểu LẤP DẦN
+        (water-fill), GIỐNG round-robin Pancake _vd_pick_next_assignee: mỗi số gán
+        cho NV ĐANG ÍT KH NHẤT HÔM NAY (mọi nguồn quét+Pancake), cập nhật NGAY sau
+        mỗi số → NV bị TỤT (vd Hậu) được lấp TRƯỚC đến khi bằng người khác.
+
+        Thay cho `order[i % n]` cũ (fix 2026-11-13): cái cũ chia đều PHẦN của riêng
+        lô này nhưng KHÔNG bù lệch sẵn có — ai đã tụt (do lô trước / Pancake / bị
+        sót) thì mỗi lô vẫn chỉ nhận 1 phần bằng mọi người → KHÔNG BAO GIỜ đuổi
+        kịp. Water-fill dồn số cho người tụt trước nên cuối ngày tổng bằng nhau."""
+        import datetime as _dtm
+        pool = self._vd_qa_pool(nv_ids)
+        Lead = self.env['crm.lead'].sudo()
+        running = dict(self._vd_qa_today_count_map(pool))
+        last_map = dict(Lead._vd_last_assigned_at_map(pool.ids))
         far_past = _dtm.datetime(2000, 1, 1)
-        return pool.sorted(
-            lambda u: (today.get(u.id, 0), last_map.get(u.id) or far_past, u.id))
+        tick = _dtm.datetime.now()
+        seq = []
+        for _k in range(count):
+            u = min(pool, key=lambda x: (running.get(x.id, 0),
+                                         last_map.get(x.id) or far_past, x.id))
+            seq.append(u)
+            running[u.id] = running.get(u.id, 0) + 1
+            # đẩy last_map để lần HOÀ kế tiếp xoay sang NV khác trong cùng lô.
+            tick = tick + _dtm.timedelta(microseconds=1)
+            last_map[u.id] = tick
+        return seq
 
     @api.model
     def vd_quickadd_distribute(self, lead_ids, nv_ids=None):
@@ -414,13 +435,12 @@ class VdQuickAddLead(models.Model):
         leads = self.env['crm.lead'].sudo().browse(lead_ids or []).exists()
         if not leads:
             raise UserError(_('Chưa chọn khách nào để chia.'))
-        order = self._vd_qa_target_order(nv_ids)
-        n = len(order)
+        seq = self._vd_qa_assign_sequence(nv_ids, len(leads))
         Users = self.env['res.users'].sudo()
         from collections import Counter
         counts = Counter()
         for i, lead in enumerate(leads):
-            u = order[i % n]
+            u = seq[i]
             lead.with_context(
                 vd_skip_reassign_check=True, vd_skip_assignment_balance=True,
             ).write({'user_id': u.id})
@@ -450,8 +470,7 @@ class VdQuickAddLead(models.Model):
                         'detail': '', 'only_enriched': True}
             raise UserError(_('Tất cả %d số đều TRÙNG hoặc SAI — không có số mới.') % len(rows))
 
-        order = self._vd_qa_target_order(nv_ids)
-        n = len(order)
+        seq = self._vd_qa_assign_sequence(nv_ids, len(clean))
         new_stage = self.env.ref('vd_crm_lead.stage_new', raise_if_not_found=False)
         Lead = self.env['crm.lead'].sudo()
         Users = self.env['res.users'].sudo()
@@ -460,7 +479,7 @@ class VdQuickAddLead(models.Model):
         counts = Counter()
         created = Lead.browse()
         for i, c in enumerate(clean):
-            u = order[i % n]
+            u = seq[i]
             channel = VD_QA_CHANNEL.get(c['source'], 'other')
             vals = {
                 'name': c['name'], 'partner_name': c['name'], 'phone': c['phone'],
