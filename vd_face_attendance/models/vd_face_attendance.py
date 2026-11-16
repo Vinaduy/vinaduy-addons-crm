@@ -110,12 +110,13 @@ class VdFaceAttendance(models.Model):
         return '%02d:%02d' % (m // 60, m % 60)
 
     def _vd_check_windows(self):
-        """3 khung giờ ĐƯỢC chấm (phút trong ngày, giờ VN). Mỗi khung =
-        [giờ ca, giờ ca + ân hạn]. Ngoài khung → CHẶN chấm (user 2026-10-31):
-          • Sáng : work_start .. +grace   (vd 08:00–08:30)
-          • Chiều: afternoon_in .. +grace (vd 13:30–14:00)
-          • Ra   : work_end .. +grace     (vd 17:30–18:00)
-        """
+        """3 khung giờ ĐƯỢC chấm (phút trong ngày, giờ VN). Ngoài khung → CHẶN.
+          • Sáng : morning_in_open .. (work_start + grace)  (vd 07:00–08:30)
+          • Chiều: afternoon_in .. +grace                   (vd 13:30–14:00)
+          • Ra   : work_end .. out_close                    (vd 17:30–21:00)
+        work_start/work_end vẫn là MỐC tính đi muộn/về sớm; morning_in_open cho
+        chấm VÀO sớm trước giờ chính thức, out_close cho chấm RA muộn sau giờ tan
+        (user 2026-11-16)."""
         P = self.env['ir.config_parameter'].sudo()
         sh, sm = self._vd_parse_hm(P.get_param('vd_face_attendance.work_start'), 8, 0)
         ah, am = self._vd_parse_hm(P.get_param('vd_face_attendance.afternoon_in'), 13, 30)
@@ -125,10 +126,16 @@ class VdFaceAttendance(models.Model):
         except (TypeError, ValueError):
             grace = 30
         grace = max(0, grace)
+        oh, om = self._vd_parse_hm(P.get_param('vd_face_attendance.morning_in_open'), 7, 0)
+        ch, cm = self._vd_parse_hm(P.get_param('vd_face_attendance.out_close'), 21, 0)
+        m_open = oh * 60 + om                  # giờ mở chấm vào sáng sớm (07:00)
+        m_close = sh * 60 + sm + grace         # hạn muộn chấm vào sáng (08:30)
+        o_open = eh * 60 + em                   # giờ bắt đầu chấm ra (17:30)
+        o_close = ch * 60 + cm                  # hạn muộn chấm ra tối (21:00)
         return {
-            'morning_in': (sh * 60 + sm, sh * 60 + sm + grace),
+            'morning_in': (min(m_open, m_close), m_close),
             'afternoon_in': (ah * 60 + am, ah * 60 + am + grace),
-            'out': (eh * 60 + em, eh * 60 + em + grace),
+            'out': (o_open, max(o_open, o_close)),
         }
 
     def _vd_window_labels(self):

@@ -41,5 +41,17 @@
             <field name="key">vd_face_attendance.grace_minutes</field>
             <field name="value">30</field>
         </record>
+        <!-- Giờ MỞ chấm VÀO sáng sớm (cho vào trước giờ chính thức). Khung vào
+             sáng = giờ này .. (giờ vào + ân hạn), vd 07:00–08:30 (user 2026-11-16). -->
+        <record id="param_morning_in_open" model="ir.config_parameter">
+            <field name="key">vd_face_attendance.morning_in_open</field>
+            <field name="value">07:00</field>
+        </record>
+        <!-- Giờ ĐÓNG chấm RA tối (cho ra muộn sau giờ tan). Khung ra = giờ ra ..
+             giờ này, vd 17:30–21:00 (user 2026-11-16). -->
+        <record id="param_out_close" model="ir.config_parameter">
+            <field name="key">vd_face_attendance.out_close</field>
+            <field name="value">21:00</field>
+        </record>
     </data>
 </odoo>

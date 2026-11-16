@@ -22,8 +22,16 @@ class VdFaceAttendanceSettings(models.TransientModel):
         help='Nhập dạng HH:MM, ví dụ 13:30. Dành cho người làm ca chiều.')
     grace_minutes = fields.Integer(
         string='Ân hạn chấm (phút)',
-        help='Sau giờ ca bao nhiêu phút thì HẾT hạn chấm. Mỗi khung chấm = '
+        help='Sau giờ ca bao nhiêu phút thì HẾT hạn chấm vào. Khung chấm VÀO = '
              '[giờ ca, giờ ca + ân hạn]. Ngoài khung KHÔNG cho chấm.')
+    morning_in_open = fields.Char(
+        string='Mở chấm vào từ',
+        help='Nhập dạng HH:MM, ví dụ 07:00. Cho chấm VÀO sớm trước giờ chính thức '
+             '(đến sớm vẫn chấm được). Vào trước giờ này thì chưa cho chấm.')
+    out_close = fields.Char(
+        string='Đóng chấm ra lúc',
+        help='Nhập dạng HH:MM, ví dụ 21:00. Cho chấm RA muộn sau giờ tan '
+             '(ở lại muộn vẫn chấm ra được). Sau giờ này thì hết hạn chấm ra.')
     model_url = fields.Char(string='Đường dẫn model AI')
     lib_url = fields.Char(string='Đường dẫn thư viện face-api')
 
@@ -42,6 +50,8 @@ class VdFaceAttendanceSettings(models.TransientModel):
             'work_end': '%02d:%02d' % Att._vd_parse_hm(P.get_param('vd_face_attendance.work_end'), 17, 30),
             'afternoon_in': '%02d:%02d' % Att._vd_parse_hm(P.get_param('vd_face_attendance.afternoon_in'), 13, 30),
             'grace_minutes': int(float(P.get_param('vd_face_attendance.grace_minutes', 30) or 30)),
+            'morning_in_open': '%02d:%02d' % Att._vd_parse_hm(P.get_param('vd_face_attendance.morning_in_open'), 7, 0),
+            'out_close': '%02d:%02d' % Att._vd_parse_hm(P.get_param('vd_face_attendance.out_close'), 21, 0),
             'model_url': cfg['model_url'],
             'lib_url': cfg['lib_url'],
         })
@@ -64,6 +74,10 @@ class VdFaceAttendanceSettings(models.TransientModel):
         P.set_param('vd_face_attendance.afternoon_in', '%02d:%02d' % (ah, am))
         P.set_param('vd_face_attendance.grace_minutes',
                     str(max(0, int(self.grace_minutes or 30))))
+        oh, om = Att._vd_parse_hm(self.morning_in_open, 7, 0)
+        P.set_param('vd_face_attendance.morning_in_open', '%02d:%02d' % (oh, om))
+        ch, cm = Att._vd_parse_hm(self.out_close, 21, 0)
+        P.set_param('vd_face_attendance.out_close', '%02d:%02d' % (ch, cm))
         if self.model_url:
             P.set_param('vd_face_attendance.model_url', self.model_url)
         if self.lib_url:
