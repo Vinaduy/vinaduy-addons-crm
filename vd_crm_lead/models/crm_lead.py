@@ -151,6 +151,20 @@ class CrmLead(models.Model):
         help='KH được đẩy lên từ file Excel (không qua webhook). Thẻ hiện icon '
              'Facebook màu xám đậm.',
     )
+    # KH được bàn giao từ NV khác (chuyển sổ hàng loạt). Thẻ KH tô màu HỒNG để
+    # NV nhận biết ngay đây là khách mới nhận về cần chăm. Lưu NV cũ + ngày để
+    # tiện truy vết đợt bàn giao.
+    vd_from_transfer = fields.Boolean(
+        string='Khách chuyển giao', default=False, index=True, copy=False,
+        help='KH được bàn giao từ NV khác. Thẻ KH tô màu hồng trên dashboard.',
+    )
+    vd_transfer_from_user_id = fields.Many2one(
+        'res.users', string='Chuyển từ NV', copy=False, index=True,
+        help='Nhân viên quản lý KH này trước khi bàn giao.',
+    )
+    vd_transfer_date = fields.Datetime(
+        string='Ngày chuyển giao', copy=False,
+    )
     # KÊNH NGUỒN của KH — nguồn SỰ THẬT DUY NHẤT cho báo cáo chia số (user spec
     # 2026-09-27). Set lúc tạo: đồng bộ Pancake theo conv_id, upload file theo cột
     # "nguồn" (mặc định 'quet'). Trống → suy ra bằng _vd_lead_channel() cho dữ liệu cũ.
@@ -9487,6 +9501,8 @@ class CrmLead(models.Model):
             'planned_sign_countdown': l.vd_planned_sign_countdown or '',
             'planned_sign_urgency': l.vd_planned_sign_urgency or '',
             'contract_signed': l.vd_contract_signed,
+            # KH bàn giao từ NV khác → thẻ tô màu hồng (phân biệt để chăm).
+            'from_transfer': bool(l.vd_from_transfer),
             'province_name': l.vd_intake_province_id.name or '' if l.vd_intake_province_id else '',
             'intake_timeline': l.vd_intake_timeline or '',
             'quote_price': l.vd_quote_price or 0,
