@@ -2110,15 +2110,17 @@
     }
     /* KH CHUYỂN GIAO (bàn giao từ NV khác) — tô HỒNG để NV nhận biết khách mới
        nhận về cần chăm (user 2026-12-04). Hồng tươi (pink-500), phân biệt rõ với
-       rose đỏ của must_zalo. */
-    .o_vd_won_pill.o_vd_pill_transfer {
+       rose đỏ của must_zalo. Nhân đôi .o_vd_won_pill để ĐỘ ƯU TIÊN cao hơn các
+       rule màu theo stage (has_quote xanh / call_answered / needs_call nằm sau
+       trong file) → hồng LUÔN thắng kể cả KH đã báo giá. */
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer {
         background: #fce7f3 !important;
         border: 2px solid #ec4899 !important;
         box-shadow: 0 0 0 1.5px rgba(236, 72, 153, 0.25),
                     0 2px 8px rgba(236, 72, 153, 0.22) !important;
     }
-    .o_vd_won_pill.o_vd_pill_transfer .o_vd_won_pill_icon,
-    .o_vd_won_pill.o_vd_pill_transfer .o_vd_won_pill_date {
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer .o_vd_won_pill_icon,
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer .o_vd_won_pill_date {
         color: #9d174d !important;
         font-weight: 700 !important;
     }
