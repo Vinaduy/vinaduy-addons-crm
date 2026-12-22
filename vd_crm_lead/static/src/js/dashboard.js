@@ -4159,8 +4159,13 @@ export class VdCrmDashboard extends Component {
             onClose: () => { this._libDialogOpen = false; },
         });
     }
-    openHardLibrary() {
-        const Comp = registry.category("vd_dialogs").get("hard_library", null);
+    async openHardLibrary() {
+        const c = registry.category("vd_dialogs");
+        let Comp = c.get("hard_library", null);
+        if (!Comp) {
+            const loader = c.get("hard_library_loader", null);
+            if (loader) Comp = await loader();
+        }
         if (Comp) {
             this._openLibDialog(Comp);
         } else {

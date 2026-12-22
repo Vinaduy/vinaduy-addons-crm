@@ -23,7 +23,9 @@ export class VdHardLibButton extends Component {
     }
 
     get available() {
-        return registry.category("vd_dialogs").contains("hard_library");
+        // hard_library_loader = module ĐÃ cài nhưng dialog nạp theo yêu cầu (lazy).
+        const c = registry.category("vd_dialogs");
+        return c.contains("hard_library") || c.contains("hard_library_loader");
     }
     get hidden() {
         // Chốt báo giá (stage won) -> ẩn. Không có module học -> ẩn.
@@ -31,8 +33,13 @@ export class VdHardLibButton extends Component {
         if (d.stage_is_won) return true;
         return !this.available;
     }
-    open() {
-        const Comp = registry.category("vd_dialogs").get("hard_library", null);
+    async open() {
+        const c = registry.category("vd_dialogs");
+        let Comp = c.get("hard_library", null);
+        if (!Comp) {
+            const loader = c.get("hard_library_loader", null);
+            if (loader) Comp = await loader();
+        }
         if (Comp) {
             this.dialog.add(Comp, {});
         } else {

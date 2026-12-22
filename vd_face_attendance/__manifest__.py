@@ -1,6 +1,6 @@
 {
     'name': 'VINADUY - Chấm công khuôn mặt',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'summary': 'Chấm công bằng nhận diện khuôn mặt + định vị GPS trong bán kính văn phòng',
     'description': """
 Chấm công khuôn mặt (face recognition) + geofence GPS.
@@ -31,6 +31,11 @@ Chấm công khuôn mặt (face recognition) + geofence GPS.
             'vd_face_attendance/static/src/xml/face_attendance.xml',
             'vd_face_attendance/static/src/js/face_kiosk.js',
             'vd_face_attendance/static/src/xml/face_kiosk.xml',
+            # Loader "mong" (eager): dang ky client action Bang cham cong.
+            'vd_face_attendance/static/src/js/attendance_board_lazy.js',
+        ],
+        # Bundle tai THEO YEU CAU khi admin mo Bang cham cong.
+        'vd_face_attendance.board_assets': [
             'vd_face_attendance/static/src/scss/attendance_board.scss',
             'vd_face_attendance/static/src/js/attendance_board.js',
             'vd_face_attendance/static/src/xml/attendance_board.xml',

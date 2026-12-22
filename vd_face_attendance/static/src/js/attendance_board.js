@@ -155,4 +155,6 @@ export class VdAttendanceBoard extends Component {
     _err(e, f) { return (e && e.data && e.data.message) || f; }
 }
 
-registry.category("actions").add("vd_attendance_board", VdAttendanceBoard);
+// Đăng ký vào 'lazy_components' để attendance_board_lazy.js (loader eager) dựng
+// sau khi bundle 'vd_face_attendance.board_assets' được tải theo yêu cầu.
+registry.category("lazy_components").add("VdAttendanceBoard", VdAttendanceBoard);

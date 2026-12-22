@@ -2199,8 +2199,11 @@ export class VdElearningOverview extends Component {
     }
 }
 
-registry.category("actions").add("vd_elearning_overview", VdElearningOverview);
+// Dang ky vao 'lazy_components' de overview_lazy.js (loader eager) dung lai sau
+// khi bundle 'vd_elearning.overview_assets' duoc tai theo yeu cau.
+registry.category("lazy_components").add("VdElearningOverview", VdElearningOverview);
 
 // Cho module khac (vd_crm_lead - form khach hang) mo THU VIEN cau hoi kho ma
 // KHONG can phu thuoc cung vd_elearning: lay component qua registry chung.
+registry.category("lazy_components").add("VdHardLibraryDialog", VdHardLibraryDialog);
 registry.category("vd_dialogs").add("hard_library", VdHardLibraryDialog);
