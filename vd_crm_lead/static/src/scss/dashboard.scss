@@ -2124,6 +2124,18 @@
         color: #9d174d !important;
         font-weight: 700 !important;
     }
+    /* HN chuyển cho nhau = XANH LÁ (hồng chỉ dành cho KH chuyển từ HCM). */
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer_hn {
+        background: #dcfce7 !important;
+        border: 2px solid #22c55e !important;
+        box-shadow: 0 0 0 1.5px rgba(34, 197, 94, 0.25),
+                    0 2px 8px rgba(34, 197, 94, 0.22) !important;
+    }
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer_hn .o_vd_won_pill_icon,
+    .o_vd_won_pill.o_vd_won_pill.o_vd_pill_transfer_hn .o_vd_won_pill_date {
+        color: #166534 !important;
+        font-weight: 700 !important;
+    }
     /* Cảnh báo Zalo trong tooltip hover (KH chưa kết bạn) — user spec 2026-06-09 */
     .o_vd_tt_zalo_warn {
         display: flex;

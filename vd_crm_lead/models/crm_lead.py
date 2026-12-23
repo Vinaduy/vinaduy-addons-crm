@@ -9414,16 +9414,23 @@ class CrmLead(models.Model):
 
     @api.model
     def _dashboard_serialize_leads(self, leads):
-        # KH CHUYỂN GIAO từ NV khác (vd_from_transfer) LÊN ĐẦU mọi danh sách để NV
-        # nhận DỄ THẤY, không lẫn lộn (user spec 2026-12-23). Mới chuyển nhất lên
-        # trên cùng; phần còn lại GIỮ nguyên thứ tự sort gốc của từng bảng (ổn định).
+        # KH CHUYỂN GIAO mà NV nhận CHƯA gọi lại (user spec 2026-12-23): chuyển từ NV
+        # HCM = hồng, HN chuyển cho nhau = xanh lá; NV nhận gọi rồi thì thôi (hết màu,
+        # hết ưu tiên). Nhóm này LÊN ĐẦU mọi danh sách, mới chuyển nhất trên cùng;
+        # còn lại giữ nguyên thứ tự gốc của từng bảng (sort ổn định).
+        def _vd_xfer_kind(l):
+            if not (l.vd_from_transfer and l.vd_transfer_date):
+                return False
+            if l.last_call_date and l.last_call_date > l.vd_transfer_date:
+                return False
+            old_name = (l.vd_transfer_from_user_id.name or '').upper()
+            return 'hcm' if old_name.startswith('HCM') else 'hn'
         if leads:
             from datetime import datetime as _vd_dt0
             _vd_ep = _vd_dt0(1970, 1, 1)
             leads = leads.sorted(key=lambda l: (
-                not l.vd_from_transfer,
-                -((l.vd_transfer_date or _vd_ep) - _vd_ep).total_seconds(),
-            ))
+                (0, -(l.vd_transfer_date - _vd_ep).total_seconds())
+                if _vd_xfer_kind(l) else (1, 0.0)))
         # Tổng hợp thống kê cuộc gọi cho tất cả leads trong batch — 1 query duy nhất
         call_stats_by_lead = self._dashboard_compute_call_stats(leads)
         _today_d = fields.Date.context_today(self)  # cho cờ 'cần hỗ trợ' (active = hôm nay)
@@ -9537,8 +9544,8 @@ class CrmLead(models.Model):
             'planned_sign_countdown': l.vd_planned_sign_countdown or '',
             'planned_sign_urgency': l.vd_planned_sign_urgency or '',
             'contract_signed': l.vd_contract_signed,
-            # KH bàn giao từ NV khác → thẻ tô màu hồng (phân biệt để chăm).
-            'from_transfer': bool(l.vd_from_transfer),
+            # KH chuyển giao chưa gọi lại: 'hcm' (hồng) / 'hn' (xanh lá) / False.
+            'from_transfer': _vd_xfer_kind(l),
             'province_name': l.vd_intake_province_id.name or '' if l.vd_intake_province_id else '',
             'intake_timeline': l.vd_intake_timeline or '',
             'quote_price': l.vd_quote_price or 0,

@@ -3131,7 +3131,7 @@
              t-on-mouseenter="(ev) => this.onPillEnter(lead, ev)"
              t-on-mouseleave="() => this.onPillLeave()"
              t-att-data-vd-lead-id="lead.id"
-             t-att-class="'o_vd_won_pill ' + pillSourceClass(lead) + (lead.from_transfer ? ' o_vd_pill_transfer' : '') + (isLeadSelected(lead.id) ? ' o_vd_pill_selected' : '') + (isLeadLocked(lead.id) ? ' o_vd_pill_locked' : '')">
+             t-att-class="'o_vd_won_pill ' + pillSourceClass(lead) + (lead.from_transfer === 'hcm' ? ' o_vd_pill_transfer' : (lead.from_transfer === 'hn' ? ' o_vd_pill_transfer_hn' : '')) + (isLeadSelected(lead.id) ? ' o_vd_pill_selected' : '') + (isLeadLocked(lead.id) ? ' o_vd_pill_locked' : '')">
                 <span class="o_vd_won_pill_icon">
                     <!-- Stage WON: urgency icon -->
                     <t t-if="selectedStage and selectedStage.code === 'won'">
