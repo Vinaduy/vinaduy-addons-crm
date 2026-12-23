@@ -266,24 +266,16 @@ export class VdCrmDashboard extends Component {
             allTeamGroups: [],
             allTeamLoading: false,
             dashSubView: "nv",      // 'nv' (bảng NV) | 'dist' (chia số)
-            distPeriodSel: "d7",    // bộ lọc kỳ bảng chia số: d7 | d15 | d30 (7/15/30 ngày)
-            distShowToggles: false, // ⚙️ Cài đặt: ẩn ma trận, hiện DANH SÁCH ĐỦ NV + công tắc
-            distSearch: "",         // ô tìm kiếm NV trong bảng chia số
-            distDateFrom: "",       // bộ lọc LỊCH: từ ngày (YYYY-MM-DD)
-            distDateTo: "",         // bộ lọc LỊCH: đến ngày (YYYY-MM-DD)
-            customRep: null,        // báo cáo theo nguồn cho khoảng ngày tùy chọn
-            customLoading: false,
-            combinedRep: null,      // MA TRẬN TỔNG HỢP: NV × ngày × nguồn (7/15/30 ngày)
-            combinedLoading: false,
-            // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (tab Chia số, user 2026-10-10) =====
-            adspend: null,          // {src_total, nv_rows, alloc_spend, cost_per_fb, summary_text...}
+            // ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) =====
+            distRep: null,          // vd_dist_report: {dates, nvs, toggles, alert}
+            distDay: null,          // index ngày xem riêng trên biểu đồ (null = cả tuần)
+            distSrc: "all",         // chip nguồn của bảng "theo nguồn"
+            distPanel: null,        // panel đang mở: 'toggles' | 'report' | 'cost' | null
+            adspend: null,          // vd_adspend_daily: {summary_text, topup_today, cost_per_fb...}
             adspendDate: "",        // iso ngày đang xem (mặc định hôm nay)
             adspendInput: "",       // ô nhập tiền QC FB
-            adspendOpen: false,     // dropdown báo cáo copy gửi Zalo đang mở
-            adspendTab: "report",   // tab đang xem: 'report' | 'cost' (user 2026-10-12)
             periods: null,          // {periods[], total_spend, total_data, avg_cost} - phân bổ chi phí data theo kỳ
             periodsLoading: false,
-            showDistReport: false,  // panel báo cáo chia số (layout thường, cho Lọc số)
             adminTab: "overview",
             // ===== ANALYTICS BI (tab overview) =====
             analytics: null,           // payload từ dashboard_analytics
@@ -599,8 +591,6 @@ export class VdCrmDashboard extends Component {
             this._dirDefaultPersonal = false;
 
             await this.loadDashboard();
-            // Nạp báo cáo CHIA SỐ Pancake 1 LẦN (nền) — tab CHIA SỐ + dialog chia số cần.
-            this._maybeLoadPancakeReport();
             // (Đã bỏ tải bảng THƯỞNG treo — menu cấu hình tiền thưởng đã gỡ; bonusTier
             //  dùng mốc mặc định. Bớt 1 RPC mỗi lần mở dashboard — 2026-09-18.)
             // Nạp SẴN ghi âm tham khảo (global) → hover ra NGAY. Chạy nền.
@@ -714,32 +704,121 @@ export class VdCrmDashboard extends Component {
         }
     }
 
-    // Tải báo cáo chia số Pancake (nặng ~1.5s) TÁCH khỏi tải chính. Gọi 1 LẦN lúc
-    // mở trang (KHÔNG gọi sau mỗi reload — trước đây gọi trong loadDashboard làm cứ
-    // ~1.5s sau mỗi thao tác lại có 1 cú vẽ-lại-toàn-trang bất ngờ = GIẬT). Chuyển
-    // số thủ công không đổi tỷ lệ xin số nên không cần nạp lại. Throttle 60s phòng hờ.
-    _maybeLoadPancakeReport(force) {
-        // Xem báo cáo chia số: quản lý HOẶC người có quyền chia số (vd đội Lọc số
-        // như Quỳnh Anh — can_reassign) (user 2026-10-10).
-        if (!this.state.is_manager && !this.state.can_reassign) return;
-        if (!this.state.adspend) this.loadAdspend(this.state.adspendDate || "");
-        // Phân bổ chi phí theo kỳ nạp LÀM BIẾNG: chỉ nạp khi mở tab Chi phí
-        // (setAdspendTab) — không tải sẵn (user 2026-10-12).
+    // ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) =====
+    // Nạp khi MỞ tab (chỉ quản lý thấy tab); vào lại trong 60s thì dùng số đang có.
+    async loadDistReport() {
         const now = Date.now();
-        if (!force && this._pkRepAt && now - this._pkRepAt < 60000) return;
-        this._pkRepAt = now;
-        this.orm.call("crm.lead", "vd_pancake_dist_reports", [])
-            .then((rep) => {
-                if (rep) Object.assign(this.state, rep);
-                // Mặc định xem 7 ngày → nạp sẵn ma trận tổng hợp để hiện ngay.
-                if (this.isDailyPeriod(this.state.distPeriodSel) && !this.state.combinedRep) {
-                    this.loadCombined(parseInt(this.state.distPeriodSel.slice(1), 10));
-                }
-            })
-            .catch(() => {});
+        if (this._distRepAt && now - this._distRepAt < 60000) return;
+        this._distRepAt = now;
+        try {
+            this.state.distRep = await this.orm.call("crm.lead", "vd_dist_report", []);
+            this.state.distDay = null;
+        } catch (e) {
+            this._distRepAt = 0;
+            this.notification.add(e.message || "Lỗi tải báo cáo chia số", { type: "danger" });
+        }
     }
 
-    // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (tab Chia số) =====
+    // View model: ô tổng (cả tuần | 1 ngày đang chọn), 7 cột/ngày, bảng FB tự
+    // đẩy, bảng theo nguồn (chip). Tên NV đã bỏ tiền tố phòng ban từ server.
+    distView() {
+        const rep = this.state.distRep;
+        if (!rep) return null;
+        const sum = (a) => a.reduce((x, y) => x + y, 0);
+        const srcs = ["zalo", "tiktok", "facebook", "quet"];
+        const table = (pick) => {
+            const rows = rep.nvs.map((nv) => {
+                const cells = pick(nv);
+                return { uid: nv.uid, name: nv.name, off: !nv.can_receive, cells, total: sum(cells) };
+            });
+            const col = rep.dates.map((_, i) => sum(rows.map((r) => r.cells[i])));
+            return { rows, col, total: sum(col) };
+        };
+        const all = table((nv) => rep.dates.map((_, i) => sum(srcs.map((k) => nv.cells[k][i]))));
+        const sel = this.state.distDay;
+        const week = sel === null;
+        const max = Math.max(1, ...all.col);
+        const bars = rep.dates.map((d, i) => ({
+            iso: d.iso, day: d.day, total: all.col[i], today: d.is_today, sel: i === sel,
+            pct: Math.round((all.col[i] * 100) / max),
+        }));
+        const src = this.state.distSrc;
+        const chips = [["all", "Tất cả"], ["zalo", "Zalo"], ["tiktok", "TikTok"], ["facebook", "Facebook"], ["quet", "Quét"]]
+            .map(([key, label]) => ({
+                key, label, on: key === src,
+                total: key === "all" ? all.total : sum(rep.nvs.map((nv) => sum(nv.cells[key]))),
+            }));
+        const [fy, fm, fd] = rep.dates[0].iso.split("-");
+        const [ly, lm, ld] = rep.dates[rep.dates.length - 1].iso.split("-");
+        const range = fy !== ly ? `${fd}/${fm}/${fy} – ${ld}/${lm}/${ly}`
+            : fm !== lm ? `${fd}/${fm} – ${ld}/${lm}/${ly}` : `${fd} – ${ld}/${lm}/${ly}`;
+        return {
+            days: rep.dates.length, range, bars, chips, sel,
+            hero: {
+                week,
+                label: week ? "Cả tuần" : (bars[sel].today ? "Hôm nay " : "Ngày ") + bars[sel].day,
+                total: week ? all.total : all.col[sel],
+                nv: all.rows.filter((r) => (week ? r.total : r.cells[sel]) > 0).length,
+            },
+            fb: table((nv) => nv.cells.facebook),
+            src: src === "all" ? all : table((nv) => nv.cells[src]),
+        };
+    }
+
+    setDistDay(i) {
+        this.state.distDay = i === null || this.state.distDay === i ? null : i;
+    }
+
+    setDistSrc(key) {
+        this.state.distSrc = key;
+    }
+
+    // ⚙️ công tắc | 📋 báo cáo gửi Zalo | "Thử chi phí mẫu": mở 1, bấm lại để đóng.
+    toggleDistPanel(which) {
+        this.state.distPanel = this.state.distPanel === which ? null : which;
+        if (!this.state.distPanel || which === "toggles") return;
+        if (!this.state.adspend) this.loadAdspend(this.state.adspendDate);
+        if (which === "cost") this.loadPeriods();
+    }
+
+    // Cột công tắc theo nguồn trong danh sách ⚙️.
+    get distSrcFlags() {
+        return [
+            { key: "can_receive_zalo", src: "zalo", label: "Zalo" },
+            { key: "can_receive_tiktok", src: "tiktok", label: "TikTok" },
+            { key: "can_receive_facebook", src: "facebook", label: "Facebook" },
+        ];
+    }
+
+    // Bật/tắt nhận số 1 NV (cả kênh hoặc 1 nguồn): đổi NGAY trên màn hình, server
+    // trả trạng thái thật; lỗi (vd không đủ quyền) → trả lại như cũ + báo lỗi.
+    async toggleDistFlag(uid, field) {
+        const rep = this.state.distRep;
+        const row = rep && rep.toggles.find((r) => r.uid === uid);
+        if (!row) return;
+        const method = {
+            can_receive: "vd_toggle_pancake_receive",
+            can_receive_zalo: "vd_toggle_zalo_receive",
+            can_receive_tiktok: "vd_toggle_tiktok_receive",
+            can_receive_facebook: "vd_toggle_facebook_receive",
+        }[field];
+        const set = (v) => {
+            row[field] = v;
+            if (field === "can_receive") {
+                for (const nv of rep.nvs) if (nv.uid === uid) nv.can_receive = v;
+            }
+        };
+        const old = row[field];
+        set(!old);
+        try {
+            set(await this.orm.call("res.users", method, [uid]));
+        } catch (e) {
+            set(old);
+            this.notification.add(e.message || "Không đổi được trạng thái nhận số", { type: "danger" });
+        }
+    }
+
+    // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (📋 gửi Zalo / "Thử chi phí mẫu") =====
     async loadAdspend(dateIso) {
         try {
             const r = await this.orm.call("crm.lead", "vd_adspend_daily", [dateIso || null]);
@@ -759,10 +838,6 @@ export class VdCrmDashboard extends Component {
         this.state.adspendInput = digits ? parseInt(digits, 10).toLocaleString("vi-VN") : "";
     }
     // ===== PHÂN BỔ CHI PHÍ DATA THEO KỲ NẠP (user 2026-10-12) =====
-    setAdspendTab(tab) {
-        this.state.adspendTab = tab;
-        if (tab === "cost" && this.state.is_manager && !this.state.periods) this.loadPeriods();
-    }
     async loadPeriods() {
         this.state.periodsLoading = true;
         try {
@@ -776,7 +851,7 @@ export class VdCrmDashboard extends Component {
         const amt = parseInt((this.state.adspendInput || "0").replace(/\D/g, ""), 10) || 0;
         try {
             await this.orm.call("vd.ad.spend", "vd_adspend_set", [this.state.adspendDate, amt]);
-            await this.loadAdspend(this.state.adspendDate);
+            await Promise.all([this.loadAdspend(this.state.adspendDate), this.loadPeriods()]);
             this.notification.add("Đã lưu tiền quảng cáo FB.", { type: "success" });
         } catch (e) {
             this.notification.add("Lưu tiền QC lỗi.", { type: "danger" });
@@ -791,170 +866,6 @@ export class VdCrmDashboard extends Component {
         } catch (e) {
             this.notification.add("Không copy được, bạn bôi đen chép tay nhé.", { type: "warning" });
         }
-    }
-    formatVnd(x) {
-        return Math.round(x || 0).toLocaleString("vi-VN") + "đ";
-    }
-
-    // ===== BẬT/TẮT nhận số Pancake cho 1 NV (nút trên báo cáo chia số) =====
-    onTogglePancakeNV(uid) {
-        if (!uid) return;
-        // OPTIMISTIC (user 2026-08-28): lật trạng thái NGAY → toggle đổi TỨC THÌ,
-        // KHÔNG đợi RPC / KHÔNG tải lại. Rows nằm trong state.pancake_report[key].
-        // Gán lại mảng rows để chắc chắn OWL re-render.
-        const rep = this.state.pancake_report;
-        if (rep) {
-            for (const key of ["today", "yesterday", "month", "d7", "d15", "d30"]) {
-                const day = rep[key];
-                if (day && Array.isArray(day.rows)) {
-                    day.rows = day.rows.map((r) =>
-                        r.uid === uid ? { ...r, can_receive: !r.can_receive } : r);
-                }
-            }
-        }
-        this.orm.call("res.users", "vd_toggle_pancake_receive", [uid]).catch((e) => {
-            console.warn("Toggle Pancake NV lỗi:", e);
-        });
-    }
-    // ===== BẬT/TẮT nhận số theo NGUỒN TikTok / Facebook cho 1 NV (2026-09-16) =====
-    _toggleSourceNV(uid, field, method) {
-        if (!uid) return;
-        const rep = this.state.pancake_report;
-        if (rep) {
-            for (const key of ["today", "yesterday", "month", "d7", "d15", "d30"]) {
-                const day = rep[key];
-                if (day && Array.isArray(day.rows)) {
-                    day.rows = day.rows.map((r) =>
-                        r.uid === uid ? { ...r, [field]: !r[field] } : r);
-                }
-            }
-        }
-        this.orm.call("res.users", method, [uid]).catch((e) => {
-            console.warn("Toggle nguồn NV lỗi:", e);
-        });
-    }
-    onToggleTiktokNV(uid) {
-        this._toggleSourceNV(uid, "can_receive_tiktok", "vd_toggle_tiktok_receive");
-    }
-    onToggleFacebookNV(uid) {
-        this._toggleSourceNV(uid, "can_receive_facebook", "vd_toggle_facebook_receive");
-    }
-    onToggleZaloNV(uid) {
-        this._toggleSourceNV(uid, "can_receive_zalo", "vd_toggle_zalo_receive");
-    }
-
-    // BỘ LỌC KỲ cho bảng chia số (Hôm nay | Hôm qua | Tháng này) — 1 bảng thay
-    // vì nhiều bảng (user 2026-08-28).
-    setDistPeriod(p) {
-        if (this.state.distPeriodSel !== p) this.state.distPeriodSel = p;
-        // Kỳ NHIỀU NGÀY (7/15/30) dùng bảng khác + phải hỏi server → nạp riêng.
-        if (this.isDailyPeriod(p)) this.loadCombined(parseInt(p.slice(1), 10));
-    }
-
-    // ===== BỘ LỌC LỊCH: báo cáo theo nguồn cho khoảng ngày tùy chọn =====
-    async onDistDateApply() {
-        const f = this.state.distDateFrom, t = this.state.distDateTo;
-        if (!f || !t) {
-            this.notification.add("Chọn cả Từ ngày và Đến ngày.", { type: "warning" });
-            return;
-        }
-        this.state.customLoading = true;
-        this.state.distPeriodSel = "custom";
-        try {
-            this.state.customRep = await this.orm.call(
-                "crm.lead", "vd_pancake_custom_report", [f, t]);
-        } catch (e) {
-            this.state.customRep = null;
-            this.notification.add(e.message || "Lỗi tải báo cáo theo ngày",
-                                  { type: "danger" });
-        }
-        this.state.customLoading = false;
-    }
-    clearDistDate() {
-        this.state.distDateFrom = "";
-        this.state.distDateTo = "";
-        this.state.customRep = null;
-        if (this.state.distPeriodSel === "custom") this.setDistPeriod("d7");
-    }
-
-    // ===== BÁO CÁO SỐ PANCAKE THEO TỪNG NGÀY (user spec 2026-09-30) =====
-    // 7 / 15 / 30 ngày, mỗi ngày 1 dòng, số chính = Zalo + TikTok + Facebook
-    // (KHÔNG tính Quét số vì đó là số nhập tay, không do Pancake tự đẩy).
-    isDailyPeriod(p) {
-        return p === 'd7' || p === 'd15' || p === 'd30';
-    }
-
-    // Tô nền ô theo MỨC số trong ngày (user spec 2026-10-01):
-    //   0 số      -> đỏ đậm   (cảnh báo: NV không nhận được số nào)
-    //   1-2 số    -> đỏ nhạt  (ít)
-    //   3-4 số    -> xanh nhạt (tạm đủ)
-    //   từ 5 trở lên -> xanh đậm (tốt)
-    // Chỉ áp cho ô NGÀY; cột Tổng và dòng Cộng để trung tính cho dễ đọc.
-    cellTone(n) {
-        const v = n || 0;
-        if (!v) return " o_t0";
-        if (v <= 2) return " o_t12";
-        if (v <= 4) return " o_t34";
-        return " o_t5";
-    }
-
-    // MA TRẬN TỔNG HỢP: NV × ngày × nguồn (1 bảng duy nhất) — user 2026-10-04.
-    async loadCombined(days) {
-        if (this.state.combinedRep && this.state.combinedRep.days === days) return;
-        this.state.combinedLoading = true;
-        try {
-            this.state.combinedRep = await this.orm.call(
-                "crm.lead", "vd_pancake_combined_report", [days]);
-        } catch (e) {
-            this.state.combinedRep = null;
-            this.notification.add(e.message || "Lỗi tải ma trận tổng hợp",
-                                  { type: "danger" });
-        }
-        this.state.combinedLoading = false;
-    }
-    // Lọc NV trong ma trận tổng hợp: NV đang bật HOẶC có số trong kỳ + khớp tìm kiếm.
-    combinedNvRows(rep) {
-        if (!rep || !Array.isArray(rep.nvs)) return [];
-        return rep.nvs.filter((nv) => (nv.can_receive || (nv.total || 0) > 0) && this._distMatch(nv));
-    }
-
-    distPeriodReport(rep) {
-        const sel = this.state.distPeriodSel || 'today';
-        if (sel === 'custom') return this.state.customRep || null;
-        return (rep && rep[sel]) || null;
-    }
-
-    // ===== TÌM KIẾM + LỌC NV trong bảng chia số (user 2026-10-04) =====
-    onDistSearch(ev) {
-        this.state.distSearch = (ev && ev.target && ev.target.value) || "";
-    }
-    _distMatch(r) {
-        const q = (this.state.distSearch || "").trim().toLowerCase();
-        if (!q) return true;
-        return ((r && r.name) || "").toLowerCase().includes(q);
-    }
-    // MA TRẬN: NV đang BẬT, HOẶC NV đã tắt NHƯNG có nhận số trong kỳ (để tổng
-    // khớp header, không bị thiếu). NV tắt + 0 số thì ẩn cho gọn. + khớp tìm kiếm.
-    distMatrixRows(dsel) {
-        if (!dsel || !Array.isArray(dsel.rows)) return [];
-        return dsel.rows.filter((r) => (r.can_receive || (r.count || 0) > 0) && this._distMatch(r));
-    }
-    // DANH SÁCH CÀI ĐẶT: ĐỦ NV (bật + tắt) + khớp tìm kiếm → để bật/tắt công tắc.
-    distSettingsRows(dsel) {
-        if (!dsel || !Array.isArray(dsel.rows)) return [];
-        return dsel.rows.filter((r) => this._distMatch(r));
-    }
-    // Cộng tổng theo nguồn CHỈ trên các dòng đang hiển thị (khớp lọc).
-    distRowsTotals(rows) {
-        const t = { zalo: 0, tiktok: 0, facebook: 0, quet: 0, total: 0 };
-        for (const r of rows || []) {
-            t.zalo += r.zalo || 0;
-            t.tiktok += r.tiktok || 0;
-            t.facebook += r.facebook || 0;
-            t.quet += r.quet || 0;
-            t.total += r.count || 0;
-        }
-        return t;
     }
     // ===== 📢 CHIẾN DỊCH SPAM ZALO (gate khoá dashboard) =====
     // Render HTML thô (nội dung admin soạn) an toàn qua markup.
@@ -1229,7 +1140,6 @@ export class VdCrmDashboard extends Component {
     get vmIsManager() { return this.state.is_manager && !this.state.viewAsNV; }
     get vmTeamLeader() { return this.state.is_team_leader && !this.state.viewAsNV; }
     get vmCanReassign() { return this.state.can_reassign && !this.state.viewAsNV; }
-    get vmIsLocSo() { return this.state.is_loc_so && !this.state.viewAsNV; }
     get canViewAsNV() { return !!(this.state.is_manager && this.state.selected_user_id); }
     toggleViewAsNV() { this.state.viewAsNV = !this.state.viewAsNV; }
     // Nút "Báo cáo" trên header → dropdown copy gửi Zalo (Lọc số/Quỳnh Anh + QL).
@@ -1276,12 +1186,7 @@ export class VdCrmDashboard extends Component {
 
     setDashSubView(mode) {
         if (this.state.dashSubView !== mode) this.state.dashSubView = mode;
-    }
-
-    // ⚙️ Hiện/ẩn công tắc Bật/Tắt chia số trong bảng NV (user spec 2026-10-04):
-    // mặc định ẩn cho gọn; bấm Cài đặt mới hiện để chỉnh.
-    togglePancakeToggles() {
-        this.state.distShowToggles = !this.state.distShowToggles;
+        if (mode === "dist") this.loadDistReport();
     }
 
     /**

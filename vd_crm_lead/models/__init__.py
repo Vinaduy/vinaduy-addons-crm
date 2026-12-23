@@ -14,7 +14,6 @@ from . import vd_nego_problem
 from . import vd_lead_problem
 from . import vd_pancake_page
 from . import vd_pancake_conversation
-from . import vd_pancake_rate_override
 from . import vd_house_design
 from . import vd_bonus_config
 from . import vd_broadcast

@@ -10189,102 +10189,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
 .o_vd_tc_audio { height: 30px; flex: 1 1 auto; min-width: 220px; max-width: 360px; }
 
 /* ===== Popup THÙNG RÁC CÔNG TY (full màn hình) — KH đã duyệt hủy ===== */
-// ===== 📊 Nut mo bang 30 ngay (trong popover bao cao chia so) =====
-.o_vd_pk_matrix_bar { padding: 0.5rem 0.95rem 0; }
-.o_vd_pk_matrix_btn {
-    width: 100%;
-    border: 0; cursor: pointer;
-    background: linear-gradient(135deg, #7c3aed, #db2777);
-    color: #fff; font-weight: 800; font-size: 0.92rem;
-    padding: 0.55rem 0.8rem; border-radius: 10px;
-    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.32);
-    span { font-weight: 700; opacity: 0.9; font-size: 0.82rem; }
-    &:hover { filter: brightness(1.06); }
-}
-
-// ===== 📊 BANG CHI TIET 30 NGAY (modal to, moi cot 1 ngay) =====
-.o_vd_pkmx_overlay {
-    position: fixed; inset: 0; z-index: 4300;
-    background: rgba(15, 23, 42, 0.55);
-    display: flex; align-items: center; justify-content: center;
-    padding: 2vh 1.5vw;
-}
-.o_vd_pkmx {
-    width: 97vw; max-width: 1900px; height: 94vh;
-    background: #fff; border-radius: 14px; overflow: hidden;
-    display: flex; flex-direction: column;
-    box-shadow: 0 24px 70px rgba(2, 6, 23, 0.45);
-}
-.o_vd_pkmx_head {
-    flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0.75rem 1.1rem;
-    background: linear-gradient(135deg, #4c1d95, #831843);
-    color: #fff; font-weight: 800; font-size: 1.02rem;
-    .o_vd_pkmx_legend { font-size: 0.8rem; font-weight: 700; margin-left: 0.6rem; opacity: 0.95; }
-    .o_vd_pkmx_legend .o_tt { color: #fbcfe8; }
-    .o_vd_pkmx_legend .o_fb { color: #bfdbfe; }
-}
-.o_vd_pkmx_body { flex: 1 1 auto; min-height: 0; display: flex; }
-.o_vd_pkmx_scroll { flex: 1 1 auto; overflow: auto; }
-
-.o_vd_pkmx_tbl {
-    border-collapse: separate; border-spacing: 0;
-    font-size: 0.78rem; white-space: nowrap;
-    // cot NV (sticky trai) + cot Tong (sticky ke tiep)
-    th, td { border-bottom: 1px solid #eef1f5; border-right: 1px solid #eef1f5; }
-    thead th {
-        position: sticky; top: 0; z-index: 3;
-        background: #f1f5f9; color: #334155; font-weight: 800;
-        text-align: center; padding: 0.4rem 0.5rem; vertical-align: middle;
-    }
-    .o_vd_pkmx_nv {
-        position: sticky; left: 0; z-index: 2;
-        width: 168px; min-width: 168px; max-width: 168px;
-        white-space: normal; text-align: left; background: #fff;
-        padding: 0.4rem 0.6rem;
-    }
-    thead .o_vd_pkmx_nv { z-index: 4; background: #e8edf5; }
-    .o_vd_pkmx_sum {
-        position: sticky; left: 168px; z-index: 2;
-        width: 78px; min-width: 78px; background: #fbfcfe;
-        text-align: center; padding: 0.35rem 0.35rem; font-weight: 700;
-    }
-    thead .o_vd_pkmx_sum { z-index: 4; background: #e8edf5; }
-    .o_vd_pkmx_day {
-        min-width: 54px;
-        .o_vd_pkmx_dl { font-size: 0.76rem; }
-        .o_vd_pkmx_dw { font-size: 0.62rem; color: #94a3b8; font-weight: 700; }
-        &.o_today { background: #fff7ed; color: #9a3412; }
-    }
-    tbody td { background: #fff; }
-    tbody tr:nth-child(even) td { background: #fafbfd; }
-    tbody tr:nth-child(even) .o_vd_pkmx_nv { background: #fafbfd; }
-    tbody tr:hover td { background: #eef6ff; }
-    tbody tr:hover .o_vd_pkmx_nv { background: #eef6ff; }
-    .o_vd_pkmx_cell {
-        text-align: center; padding: 0.3rem 0.4rem; font-weight: 700;
-        &.o_today { background: #fff7ed; }
-        &.o_zero { color: #cbd5e1; font-weight: 500; }
-    }
-    .o_vd_pkmx_name { font-weight: 700; color: #0f172a; display: block; line-height: 1.2; }
-    .o_vd_pkmx_role {
-        display: inline-block; margin-top: 2px; font-size: 0.62rem; font-weight: 800;
-        color: #92610a; background: #fef3c7; padding: 1px 6px; border-radius: 8px;
-    }
-    .o_tt { color: #db2777; }
-    .o_fb { color: #2563eb; }
-    .o_sep { color: #cbd5e1; margin: 0 3px; font-weight: 400; }
-    .o_zero .o_tt, .o_zero .o_fb { color: inherit; }
-    tfoot td {
-        position: sticky; bottom: 0; z-index: 3;
-        background: #eef2f9; font-weight: 800; text-align: center;
-        padding: 0.45rem 0.4rem; border-top: 2px solid #cbd5e1;
-    }
-    tfoot .o_vd_pkmx_nv { left: 0; z-index: 5; text-align: left; }
-    tfoot .o_vd_pkmx_sum { left: 168px; z-index: 5; }
-}
-
 .o_vd_trashpop_overlay {
     position: fixed;
     inset: 0;
@@ -10374,313 +10278,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
 .o_vd_trash_restore { background: #2b8a3e; margin-right: 0.4rem; &:hover:not(:disabled) { filter: brightness(1.08); } }
 .o_vd_trash_del { background: #c92a2a; &:hover:not(:disabled) { filter: brightness(1.08); } }
 
-/* ============================================================
-   FILTER PANCAKE (user spec 2026-06-05) — giữa tab & bảng NV.
-   Hover → báo cáo chia số hôm nay/tháng. Chia không đều → đỏ.
-   ============================================================ */
-/* 2 filter cạnh nhau, mỗi cái GỌN vừa chữ */
-.o_vd_dist_filters { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.7rem; }
-/* ===== TAB CHIA SỐ: báo cáo dạng BẢNG TĨNH đầy đủ (không hover popover) ===== */
-.o_vd_kh_dist_col { padding: 0.2rem 0.1rem 1.2rem; }
-.o_vd_pancake_filter.o_vd_pancake_filter_panel {
-    display: block;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    cursor: default;
-    animation: none;
-}
-.o_vd_pancake_pop.o_vd_pancake_pop_static {
-    position: static;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    width: 100%;
-    max-width: 100%;   /* dùng hết bề rộng panel — không để trống khoảng hồng bên phải */
-    max-height: none;
-    overflow: visible;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
-    border: 1px solid #ffe3a3;
-    &::before { content: none; }
-}
-.o_vd_pancake_filter {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.85rem;
-    background: linear-gradient(135deg, #e7f5ff 0%, #d0ebff 100%);
-    border: 2px solid #4dabf7;
-    border-radius: 12px;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(77, 171, 247, 0.22);
-    .o_vd_pancake_ico { font-size: 1.5rem; color: #1971c2; }
-    .o_vd_pancake_lbl { display: flex; flex-direction: column; line-height: 1.1; }
-    /* Tiêu đề TO + đậm */
-    .o_vd_pancake_title { font-weight: 900; font-size: 1.25rem; color: #1864ab; letter-spacing: 0.3px; white-space: nowrap; }
-    .o_vd_pancake_warn { font-size: 0.74rem; font-weight: 800; color: #c92a2a; white-space: nowrap; }
-}
-/* CHIA KHÔNG ĐỀU → đỏ + nhấp nháy */
-.o_vd_pancake_filter.o_vd_pancake_uneven {
-    background: linear-gradient(135deg, #ffe3e3 0%, #ffc9c9 100%);
-    border-color: #e03131;
-    box-shadow: 0 2px 10px rgba(224, 49, 49, 0.35);
-    animation: vd-pf-pulse 1.8s ease-in-out infinite;
-    .o_vd_pancake_ico { color: #c92a2a; }
-    .o_vd_pancake_title { color: #c92a2a; }
-    .o_vd_pancake_warn { font-size: 0.78rem; font-weight: 800; color: #c92a2a; }
-    .o_vd_pancake_badge { background: #e03131; }
-}
-/* Popover báo cáo — hover thuần CSS */
-.o_vd_pancake_pop {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 80;
-    width: 360px;
-    max-height: 78vh;
-    overflow-y: auto;
-    background: #fff;
-    border: 1px solid #dee2e6;
-    border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
-    transition: opacity 0.14s ease, transform 0.14s ease;
-    cursor: default;
-    /* Cầu nối trong suốt che khoảng hở 6px → di chuột XUỐNG popover không mất
-       hover (popover là con của filter nên :hover giữ nguyên khi ở trong cầu). */
-    &::before {
-        content: '';
-        position: absolute;
-        top: -8px; left: 0; right: 0; height: 8px;
-    }
-}
-/* KÊNH PANCAKE: popover rộng (+30%) để chứa cột TikTok/FB/Tổng + nút bật-tắt
-   + ô tỷ lệ xin số 7 ngày. Chữ to hơn cho dễ đọc. */
-.o_vd_pancake_pop_wide {
-    width: 700px; max-width: 96vw;
-    .o_vd_pancake_pop_head { font-size: 1.02rem; padding: 0.7rem 0.95rem; }
-    .o_vd_pancake_sec_head { font-size: 0.95rem; }
-}
-.o_vd_pancake_filter:hover .o_vd_pancake_pop {
-    opacity: 1; visibility: visible; transform: translateY(0);
-}
-.o_vd_pancake_pop_head {
-    padding: 0.6rem 0.85rem; font-weight: 800; font-size: 0.9rem; color: #fff;
-    background: linear-gradient(135deg, #1971c2, #1864ab); border-radius: 12px 12px 0 0;
-}
-.o_vd_pancake_pop_warn {
-    margin: 0.4rem 0.7rem 0; padding: 0.35rem 0.55rem;
-    background: #fff0f0; border: 1px solid #ffc9c9; border-radius: 6px;
-    font-size: 0.76rem; font-weight: 700; color: #c92a2a;
-}
-.o_vd_pancake_sec { padding: 0.5rem 0.7rem; border-bottom: 1px solid #f1f3f5; &:last-child { border-bottom: none; } }
-.o_vd_pancake_sec_head { font-size: 0.82rem; font-weight: 700; color: #1f2a44; margin-bottom: 0.35rem; b { color: #1971c2; } }
-.o_vd_pancake_empty { font-size: 0.78rem; color: #adb5bd; font-style: italic; }
-/* Badge "X/Y NV chưa đủ N khách" trên nút PANCAKE */
-.o_vd_pancake_under {
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: #c92a2a;
-    line-height: 1.15;
-    margin-top: 1px;
-}
-/* ⛔ DỪNG CHIA SỐ PANCAKE — chip trên nhãn (thấy ngay không cần hover) */
-@keyframes vdStopBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
-.o_vd_pancake_stopchip {
-    display: inline-block; margin-top: 2px;
-    background: #c92a2a; color: #fff;
-    font-size: 0.7rem; font-weight: 900; letter-spacing: 0.2px;
-    padding: 1px 7px; border-radius: 6px; white-space: nowrap;
-    animation: vdStopBlink 1.3s ease-in-out infinite;
-}
-/* ⚠️ Nguồn Zalo/TikTok thiếu số theo ngày — chip VÀNG (phân biệt DỪNG đỏ) */
-.o_vd_pancake_silentchip {
-    background: #e8590c; color: #fff;
-    animation: vdStopBlink 1.6s ease-in-out infinite;
-}
-/* ⚠️ Banner nguồn thiếu số — cam/vàng thay vì đỏ */
-.o_vd_pk_silent {
-    background: #fff4e6; border-color: #ffc078; border-left-color: #e8590c;
-    .o_vd_pk_stopped_ttl { color: #d9480f; }
-    .o_vd_pk_stopped_sub { color: #8a3d0b; }
-}
-/* ⛔ Banner trong popover báo cáo chia số */
-.o_vd_pk_stopped {
-    margin: 0.55rem 0.7rem 0.2rem; padding: 0.6rem 0.75rem;
-    background: #fff1f0; border: 1.5px solid #ffa39e; border-left: 5px solid #c92a2a;
-    border-radius: 9px;
-    .o_vd_pk_stopped_ttl { font-size: 0.95rem; font-weight: 900; color: #c92a2a; letter-spacing: 0.3px; }
-    .o_vd_pk_stopped_sub { font-size: 0.78rem; color: #7a1f1f; line-height: 1.45; margin-top: 3px; }
-}
-
-/* ===== Ô TRÊN CÙNG: TỶ LỆ XIN ĐƯỢC SỐ + biểu đồ 7 ngày (kênh Pancake) ===== */
-.o_vd_pk_rate {
-    margin: 0.6rem 0.7rem 0.2rem;
-    padding: 0.7rem 0.8rem;
-    background: linear-gradient(135deg, #fff9db 0%, #ffec99 100%);
-    border: 2px solid #ffd43b;
-    border-radius: 14px;
-    box-shadow: 0 2px 8px rgba(250, 176, 5, 0.18);
-}
-.o_vd_pk_rate_head {
-    font-size: 0.92rem; font-weight: 900; color: #b35309; letter-spacing: 0.4px;
-    margin-bottom: 0.5rem;
-}
-.o_vd_pk_rate_today { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
-.o_vd_pk_rate_big {
-    font-size: 2.6rem; font-weight: 900; line-height: 1; color: #e8590c;
-    text-shadow: 0 1px 0 #fff;
-}
-.o_vd_pk_rate_today_lbl { font-size: 0.9rem; color: #1f2a44; b { font-size: 1rem; } }
-.o_vd_pk_rate_sub { font-size: 0.82rem; font-weight: 600; color: #846a1f; }
-.o_vd_pk_rate_tot {
-    margin-top: 0.2rem; font-size: 0.84rem; font-weight: 600; color: #1f2a44;
-    background: #fff7e6; border: 1px solid #ffe3a3; border-radius: 6px;
-    padding: 0.25rem 0.5rem; display: inline-block;
-    b { color: #e8590c; font-weight: 800; }
-}
-// Nút "Xem danh sách" SĐT bị loại + panel liệt kê + tag lý do.
-.o_vd_pk_excl_btn {
-    margin-left: 0.4rem; padding: 0.08rem 0.5rem; font-size: 0.78rem; font-weight: 700;
-    color: #1971c2; background: #e7f5ff; border: 1px solid #a5d8ff; border-radius: 999px;
-    cursor: pointer;
-    &:hover { background: #d0ebff; }
-}
-.o_vd_pk_excl_pop { max-width: 920px; }
-.o_vd_pk_excl_sum {
-    display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem;
-}
-.o_vd_pk_excl_tag {
-    font-size: 0.78rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 999px;
-    white-space: nowrap; display: inline-block;
-    b { margin-left: 0.2rem; }
-    &.o_merged     { background: #fff4e6; color: #d9480f; border: 1px solid #ffd8a8; }
-    &.o_unassigned { background: #fff9db; color: #e67700; border: 1px solid #ffec99; }
-    &.o_lost       { background: #fff0f0; color: #c92a2a; border: 1px solid #ffc9c9; }
-    &.o_won        { background: #ebfbee; color: #2b8a3e; border: 1px solid #b2f2bb; }
-    &.o_archived   { background: #f1f3f5; color: #495057; border: 1px solid #dee2e6; }
-}
-.o_vd_pk_rate_chips { display: flex; flex-direction: column; gap: 0.3rem; margin-left: auto; }
-.o_vd_pk_chip {
-    font-size: 0.82rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
-    white-space: nowrap;
-    b { margin: 0 0.15rem; }
-}
-.o_vd_pk_chip.o_vd_pk_tt { background: #f3f0ff; color: #6741d9; border: 1px solid #d0bfff; }
-.o_vd_pk_chip.o_vd_pk_fb { background: #e7f5ff; color: #1971c2; border: 1px solid #a5d8ff; }
-
-/* Biểu đồ cột 7 ngày */
-.o_vd_pk_trend { margin-top: 0.7rem; border-top: 1px dashed #ffd43b; padding-top: 0.5rem; }
-.o_vd_pk_trend_title { font-size: 0.78rem; font-weight: 800; color: #b35309; margin-bottom: 0.35rem;
-    display: flex; align-items: center; gap: 0.4rem; justify-content: space-between; }
-.o_vd_pk_trend_tabs { display: inline-flex; gap: 3px; }
-.o_vd_pk_trend_tab {
-    border: 1px solid #f0b27a; background: #fff; color: #b35309;
-    border-radius: 6px; padding: 1px 7px; font-size: 0.7rem; font-weight: 700; cursor: pointer;
-    &:hover { background: #fff3e0; }
-    &.o_active { background: #e8590c; color: #fff; border-color: #e8590c; }
-}
-/* "Tỷ lệ xin số —" + Ngày/Tuần/Tháng CÙNG 1 HÀNG (user 2026-08-28). */
-.o_vd_pk_trend_title {
-    display: flex; align-items: center; justify-content: space-between;
-    flex-wrap: nowrap; gap: 0.5rem; margin-bottom: 0.4rem;
-}
-.o_vd_pk_trend_title > .o_vd_pk_trend_tabs { flex: 0 0 auto; margin-left: auto; }
-/* 2 Ô GRID: [biểu đồ cột] | [biểu đồ đường] (user 2026-08-28). */
-.o_vd_pk_trend_grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-    align-items: stretch;
-}
-.o_vd_pk_trend_cell {
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px solid #ffe3b3;
-    border-radius: 10px;
-    padding: 0.5rem 0.6rem 0.4rem;
-    min-width: 0;
-    overflow: hidden;   /* CHỨA GỌN — không cho biểu đồ tràn ra ngoài (fix lỗi) */
-}
-.o_vd_pk_trend_cell_ttl {
-    font-size: 0.72rem; font-weight: 800; color: #b35309;
-    text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 0.35rem;
-}
-/* Ô ĐƯỜNG: SVG chiều cao CỐ ĐỊNH, không tràn, KHÔNG filter (nhẹ, đỡ lag). */
-.o_vd_pk_linechart { display: block; }
-.o_vd_pk_line_svg {
-    display: block; width: 100%; height: 8.5rem; overflow: hidden;
-}
-.o_vd_pk_line_lbls { display: flex; justify-content: space-between; margin-top: 0.3rem; }
-.o_vd_pk_line_lbl {
-    display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
-    .o_vd_pk_line_pct { font-size: 0.8rem; font-weight: 800; color: #b35309; }
-    .o_vd_pk_line_day { font-size: 0.66rem; color: #adb5bd; white-space: nowrap; }
-    &.o_vd_pk_line_today .o_vd_pk_line_pct { color: #e8590c; }
-    &.o_vd_pk_line_today .o_vd_pk_line_day { color: #e8590c; font-weight: 800; }
-}
-/* Cột gần lại nhau (user 2026-08-28): gap 0.55rem → 0.12rem. */
-.o_vd_pk_trend_bars { display: flex; align-items: flex-end; gap: 0.12rem; height: 12rem; }
-.o_vd_pk_barcol {
-    flex: 1 1 0; display: flex; flex-direction: column; align-items: center;
-    height: 100%; justify-content: flex-end; cursor: default;
-}
-.o_vd_pk_barpct { font-size: 0.92rem; font-weight: 800; color: #b35309; margin-bottom: 2px; }
-.o_vd_pk_barwrap {
-    width: 100%; max-width: 2.8rem; flex: 1 1 auto; display: flex; align-items: flex-end;
-    background: rgba(255, 255, 255, 0.55); border-radius: 6px 6px 0 0; overflow: hidden;
-}
-.o_vd_pk_bar {
-    width: 100%; min-height: 2px;
-    background: linear-gradient(180deg, #ffa94d, #f76707);
-    border-radius: 6px 6px 0 0; transition: height 0.3s ease;
-}
-/* Dòng số liệu dưới mỗi cột: số điện thoại xin được + số khách nhắn */
-.o_vd_pk_barstat {
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
-    margin-top: 4px; line-height: 1.15;
-    .o_vd_pk_stat_ph { font-size: 0.74rem; font-weight: 800; color: #2b8a3e; white-space: nowrap; }
-    .o_vd_pk_stat_msg { font-size: 0.7rem; font-weight: 700; color: #1971c2; white-space: nowrap; }
-}
-.o_vd_pk_barlbl { font-size: 0.78rem; font-weight: 700; color: #495057; margin-top: 3px; }
-.o_vd_pk_barday { font-size: 0.66rem; color: #adb5bd; }
-.o_vd_pk_barcol.o_vd_pk_bartoday {
-    .o_vd_pk_barpct { color: #e8590c; }
-    .o_vd_pk_bar { background: linear-gradient(180deg, #ff922b, #e8590c); }
-    .o_vd_pk_barlbl { color: #e8590c; font-weight: 900; }
-    .o_vd_pk_barwrap { box-shadow: 0 0 0 2px #ffd43b inset; }
-}
-/* Cột đã SỬA TAY: viền xanh + nền nhạt cho biết số do người sửa */
-.o_vd_pk_barcol.o_vd_pk_baredited .o_vd_pk_barwrap {
-    box-shadow: 0 0 0 2px #1c7ed6 inset; background: #e7f5ff;
-}
-/* Icon cây bút trên mỗi cột */
-.o_vd_pk_baredit {
-    margin-top: 2px; border: none; background: transparent; cursor: pointer;
-    font-size: 0.8rem; line-height: 1; padding: 1px 3px; border-radius: 4px;
-    opacity: 0.45; transition: opacity 0.15s;
-    &:hover { opacity: 1; background: #fff3bf; }
-}
-.o_vd_pk_barcol:hover .o_vd_pk_baredit { opacity: 0.9; }
-/* Hộp sửa tay số liệu */
-.o_vd_pk_editbox {
-    margin-top: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 8px;
-    background: #fff; border: 1px solid #74c0fc; box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    .o_vd_pk_editbox_title { font-weight: 800; color: #1971c2; margin-bottom: 0.5rem; font-size: 0.9rem; }
-    .o_vd_pk_editbox_row {
-        display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.4rem;
-        .o_form_label { font-weight: 700; color: #333; margin: 0; }
-    }
-    .o_vd_pk_editinput {
-        width: 7rem; padding: 0.25rem 0.5rem; border: 1px solid #ced4da;
-        border-radius: 6px; font-size: 0.95rem; font-weight: 700; text-align: right;
-    }
-    .o_vd_pk_editbox_btns { display: flex; gap: 0.4rem; margin-top: 0.5rem; align-items: center; }
-}
-
 /* ===== TREO THƯỞNG (trang cá nhân) — admin cấu hình ===== */
 /* Viền SÁNG NHẤP NHÁY liên tục để thu hút NV (user spec 2026-07-01). */
 @keyframes vdBonusGlowGold {
@@ -10720,67 +10317,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
 .o_vd_bonusbox_amt_big { font-size: 1.2rem; font-weight: 900; color: #1c7ed6; line-height: 1.1; }
 .o_vd_bonusbox_cond { font-size: 0.8rem; font-weight: 700; color: #343a40; }
 .o_vd_bonusbox_name { font-size: 0.74rem; color: #868e96; font-style: italic; }
-
-.o_vd_pk_role {
-    margin-left: 0.4rem; padding: 0.02rem 0.4rem; border-radius: 999px;
-    background: #1c4ed8; color: #fff; font-size: 0.62rem; font-weight: 800;
-    vertical-align: middle;
-}
-.o_vd_pk_boss_tag { color: #adb5bd; font-weight: 700; }
-
-/* ===== NÚT BẬT/TẮT nhận số (switch đẹp) ===== */
-.o_vd_pk_toggle {
-    flex: 0 0 auto;
-    position: relative;
-    width: 2.4rem; height: 1.25rem;
-    border: none; border-radius: 999px; padding: 0; cursor: pointer;
-    background: #ced4da;
-    transition: background 0.2s ease;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18);
-    .o_vd_pk_knob {
-        position: absolute; top: 2px; left: 2px;
-        width: 1.0rem; height: 1.0rem; border-radius: 50%;
-        background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-        transition: transform 0.2s ease;
-    }
-    &.o_on {
-        background: linear-gradient(135deg, #40c057, #2f9e44);
-        .o_vd_pk_knob { transform: translateX(1.15rem); }
-    }
-    /* TẮT = XÁM (không đỏ) để không nhầm là cảnh báo — user 2026-10-04. */
-    &.o_off { background: #adb5bd; .o_vd_pk_knob { transform: translateX(0); } }
-    &:hover { filter: brightness(1.05); }
-}
-
-/* Toggle NHỎ nhận số theo NGUỒN (TikTok / Facebook) trong từng ô cột (2026-09-16) */
-.o_vd_src_toggle {
-    flex: 0 0 auto;
-    position: relative;
-    display: inline-block;
-    vertical-align: middle;
-    margin-left: 0.28rem;
-    width: 1.6rem; height: 0.85rem;
-    border: none; border-radius: 999px; padding: 0; cursor: pointer;
-    background: #ced4da;
-    transition: background 0.2s ease;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
-    .o_vd_src_knob {
-        position: absolute; top: 1px; left: 1px;
-        width: 0.65rem; height: 0.65rem; border-radius: 50%;
-        background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-        transition: transform 0.2s ease;
-    }
-    &.o_on {
-        background: linear-gradient(135deg, #40c057, #2f9e44);
-        .o_vd_src_knob { transform: translateX(0.75rem); }
-    }
-    /* TẮT = XÁM (không đỏ) — user 2026-10-04. */
-    &.o_off { background: #adb5bd; .o_vd_src_knob { transform: translateX(0); } }
-    &:hover { filter: brightness(1.05); }
-    /* Khi NV TẮT nhận số hẳn → công tắc nguồn bị KHÓA (mờ, không bấm được) để
-       tránh nhầm "tắt tổng mà nguồn vẫn bật". */
-    &:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
-}
 
 /* ===== BẢNG TRƯỞNG NHÓM: NV dưới quyền (user spec 2026-06-14) =====
    Gọn: bỏ tiêu đề + tên cột; sát các bảng quanh nó. */
@@ -12034,251 +11570,6 @@ $vd-rose:      #b06a6a;
     }
 }
 
-/* Bộ lọc kỳ bảng chia số (Hôm nay | Hôm qua | Tháng này) — user 2026-08-28. */
-/* Thanh công cụ: tab kỳ (trái) + ô tìm kiếm NV (phải) — user 2026-10-04 */
-.o_vd_pk_toolbar {
-    display: flex; align-items: center; justify-content: space-between;
-    flex-wrap: wrap; gap: 0.5rem; margin: 0.3rem 0 0.6rem;
-}
-.o_vd_pk_periodtabs {
-    display: flex; gap: 0.4rem;
-}
-.o_vd_pk_search {
-    display: inline-flex; align-items: center; gap: 0.4rem;
-    border: 1px solid #ced4da; background: #fff; border-radius: 999px;
-    padding: 0.22rem 0.7rem; min-width: 220px;
-    .fa-search { color: #adb5bd; font-size: 0.82rem; }
-    input {
-        border: none; outline: none; background: none; flex: 1 1 auto;
-        font-size: 0.86rem; color: #343a40; min-width: 0;
-        &::placeholder { color: #adb5bd; }
-    }
-    &:focus-within { border-color: #4dabf7; box-shadow: 0 0 0 2px rgba(77,171,247,0.18); }
-}
-.o_vd_pk_search_clear {
-    border: none; background: #e9ecef; color: #868e96; cursor: pointer;
-    width: 1.1rem; height: 1.1rem; line-height: 1; border-radius: 50%;
-    font-size: 0.9rem; font-weight: 700; padding: 0;
-    &:hover { background: #dee2e6; color: #495057; }
-}
-
-/* ===== DANH SÁCH CÀI ĐẶT (⚙️): đủ NV + công tắc theo nguồn — user 2026-10-04 ===== */
-.o_vd_pk_setlist {
-    border: 1px solid #e8eaf0; border-radius: 10px; background: #fff; overflow: hidden;
-}
-.o_vd_pk_setrow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 6rem 6rem 6rem 6rem;
-    align-items: center; gap: 0.4rem;
-    padding: 0.32rem 0.7rem; border-bottom: 1px solid #f1f2f6;
-    &:last-child { border-bottom: none; }
-    &.o_off { background: #f8f9fa; .o_vd_pk_setname { color: #adb5bd; text-decoration: line-through; } }
-    &:not(.o_vd_pk_sethead):hover { background: #fafbff; }
-}
-.o_vd_pk_sethead {
-    background: #f8fafc; font-size: 0.74rem; font-weight: 800;
-    color: #6b7280; text-transform: none;
-    .o_vd_pk_setcell { color: #6b7280; }
-    position: sticky; top: 0; z-index: 2;
-}
-.o_vd_pk_setname {
-    font-size: 0.86rem; font-weight: 700; color: #374151;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.o_vd_pk_setcell { text-align: center; display: inline-flex; align-items: center; justify-content: center; }
-/* Tiêu đề NHÓM PHÒNG BAN trong danh sách cài đặt (user 2026-10-04) */
-.o_vd_pk_setgrp {
-    background: #eef2ff; color: #3730a3; font-size: 0.72rem; font-weight: 800;
-    letter-spacing: 0.3px; text-transform: uppercase;
-    padding: 0.2rem 0.7rem; border-bottom: 1px solid #e0e7ff;
-}
-
-/* Nhóm bên phải toolbar: tìm kiếm + lọc lịch */
-.o_vd_pk_tools_right { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.o_vd_pk_datefilter {
-    display: inline-flex; align-items: center; gap: 0.3rem;
-    border: 1px solid #ced4da; background: #fff; border-radius: 999px;
-    padding: 0.16rem 0.55rem;
-    .fa-calendar { color: #adb5bd; font-size: 0.8rem; }
-    input[type="date"] {
-        border: none; outline: none; background: none; font-size: 0.8rem;
-        color: #343a40; width: 7.6rem; cursor: pointer;
-    }
-    &.o_active { border-color: #4dabf7; background: #eff6ff; box-shadow: 0 0 0 2px rgba(77,171,247,0.18); }
-}
-.o_vd_pk_date_sep { color: #adb5bd; font-size: 0.8rem; }
-.o_vd_pk_date_apply {
-    border: none; background: #4dabf7; color: #fff; cursor: pointer;
-    font-size: 0.78rem; font-weight: 700; padding: 0.18rem 0.6rem; border-radius: 999px;
-    &:hover { background: #339af0; }
-}
-
-/* ===== Tiêu đề NHÓM PHÒNG BAN trong MA TRẬN (dòng gộp, user 2026-10-04) ===== */
-.o_vd_pk_mx_grp td {
-    background: #eef2ff !important; color: #3730a3; font-weight: 800;
-    font-size: 0.72rem; letter-spacing: 0.3px; text-transform: uppercase;
-    text-align: left !important; padding: 0.18rem 0.6rem !important;
-}
-/* MA TRẬN NGUỒN "chỉ kẻ bảng": KHÔNG tô màu ô, chỉ viền ngang + dọc cho rõ cột. */
-.o_vd_pk_mx_plain {
-    th, td { border-right: 1px solid #f1f2f6; }
-    th:last-child, td:last-child { border-right: none; }
-    .o_vd_pk_mx_c { background: #fff; color: #1f2937; font-weight: 600; }
-    tbody tr:hover td { background: #fafbff; }
-}
-.o_vd_pk_periodtab {
-    border: 1px solid #ffd8a8; background: #fff7ed; color: #9a3412;
-    border-radius: 999px; padding: 0.25rem 0.9rem; font-size: 0.82rem;
-    font-weight: 700; cursor: pointer; transition: all 0.12s ease;
-    &:hover { background: #ffedd5; }
-    &.o_active { background: linear-gradient(135deg, #fb923c, #ea580c); color: #fff; border-color: #ea580c; }
-}
-
-/* ============================================================
-   BÁO CÁO SỐ PANCAKE THEO TỪNG NGÀY (7 / 15 / 30 ngày) — user 2026-09-30.
-   Mỗi ngày 1 dòng, cột TỔNG là con số chính; 3 cột nguồn để nhạt. Dùng gam
-   indigo dịu của dashboard, KHÔNG đỏ/chói.
-   ============================================================ */
-.o_vd_pk_tabsep {
-    display: inline-block; width: 1px; height: 18px;
-    background: #e5e7eb; margin: 0 0.35rem; vertical-align: middle;
-}
-.o_vd_pk_tab_days {
-    border-color: #c7d2fe; background: #eef2ff; color: #3730a3;
-    &:hover { background: #e0e7ff; }
-    &.o_active {
-        background: linear-gradient(135deg, #6366f1, #4f46e5);
-        color: #fff; border-color: #4338ca;
-    }
-}
-.o_vd_pk_daily_loading {
-    padding: 1.4rem; text-align: center; color: #6b7280; font-size: 0.9rem;
-}
-/* MA TRẬN TỔNG HỢP (NV × ngày × nguồn): cột tên ghim trái, ngày cuộn ngang.
-   Ô 0 để dấu chấm mờ cho mắt bám được hàng. */
-.o_vd_pk_mx_wrap {
-    overflow-x: auto; border: 1px solid #e8eaf0; border-radius: 10px;
-    background: #fff;
-}
-/* Tiêu đề từng bảng ma trận chia số */
-.o_vd_pk_srcday_head {
-    margin: 0.8rem 0 0.4rem; font-size: 0.82rem; font-weight: 800; color: #3730a3;
-}
-/* ===== BẢNG 2 — MA TRẬN THEO NGUỒN: NV (dòng) × NGÀY (mỗi ngày 4 cột con) ===== */
-.o_vd_pk_mx_comb {
-    th, td { padding: 0.28rem 0.3rem; font-size: 0.78rem; }
-    /* Tiêu đề NHÓM NGÀY (span 4 cột con) + hàng icon nguồn bên dưới. */
-    .o_vd_pk_mx_dgrp {
-        font-weight: 800; color: #374151; border-bottom: 1px solid #e5e7eb;
-        &.o_today { background: #eef2ff; color: #4338ca; }
-        &.o_weekend { background: #fbfbfd; }
-    }
-    .o_vd_pk_mx_sub { font-size: 0.8rem; color: #9ca3af; min-width: 26px; }
-    /* Vạch ngăn giữa các NGÀY (cột con đầu của mỗi ngày). */
-    .o_vd_pk_dstart { border-left: 2px solid #e5e7eb; }
-    .o_vd_pk_mx_c { min-width: 26px; }
-    .o_vd_pk_grandfoot td {
-        font-weight: 800; color: #3730a3; background: #eef2ff !important;
-        border-top: 2px solid #c7d2fe; position: static;
-    }
-}
-.o_vd_pk_lg_note { color: #9ca3af; font-style: italic; font-weight: 500; }
-.o_vd_pk_mx {
-    border-collapse: separate; border-spacing: 0; width: 100%;
-    font-size: 0.84rem;
-
-    th, td {
-        padding: 0.3rem 0.45rem; text-align: center; white-space: nowrap;
-        border-bottom: 1px solid #f1f2f6;
-    }
-    thead th {
-        position: sticky; top: 0; z-index: 2;
-        background: #f8fafc; color: #6b7280;
-        font-size: 0.74rem; font-weight: 700;
-        border-bottom: 1px solid #e5e7eb;
-    }
-    tbody tr:hover td { background: #fafbff; }
-    tbody tr.o_off { opacity: 0.45; }
-}
-/* Cột tên NV — ghim trái cả khi cuộn ngang. */
-.o_vd_pk_mx_nv {
-    position: sticky; left: 0; z-index: 3;
-    background: #fff; text-align: left !important;
-    font-weight: 700; color: #374151;
-    min-width: 168px; max-width: 220px;
-    overflow: hidden; text-overflow: ellipsis;
-    box-shadow: 1px 0 0 #eceef3;
-}
-.o_vd_pk_mx thead .o_vd_pk_mx_nv { z-index: 4; background: #f8fafc; }
-.o_vd_pk_mx_d { min-width: 42px; }
-.o_vd_pk_mx_c {
-    color: #1f2937; font-variant-numeric: tabular-nums; font-weight: 600;
-}
-/* TÔ NỀN THEO MỨC SỐ/NGÀY (user 2026-10-01). Dùng tông dịu, đủ tương phản để
-   quét mắt cả bảng 30 cột mà không chói. */
-.o_vd_pk_mx_c.o_t0  { background: #f7b0b0; color: #6d1414; font-weight: 800; }
-.o_vd_pk_mx_c.o_t12 { background: #fde0e0; color: #96272c; }
-.o_vd_pk_mx_c.o_t34 { background: #dcf3e0; color: #1f6b38; }
-.o_vd_pk_mx_c.o_t5  { background: #9fdcb0; color: #0f4f27; font-weight: 800; }
-/* Ngày hôm nay: giữ màu mức, chỉ thêm khung để biết đang ở cột nào. */
-.o_vd_pk_mx_c.o_today { box-shadow: inset 0 0 0 2px #4338ca; }
-.o_vd_pk_mx_d.o_weekend { background: #fbfbfd; }
-.o_vd_pk_mx_d.o_today {
-    background: #eef2ff; color: #4338ca; font-weight: 800;
-}
-.o_vd_pk_mx_sum {
-    position: sticky; right: 0; z-index: 3;
-    background: #f8fafc; font-weight: 800; color: #3730a3;
-    min-width: 54px; box-shadow: -1px 0 0 #eceef3;
-}
-.o_vd_pk_mx thead .o_vd_pk_mx_sum { z-index: 4; }
-.o_vd_pk_mx tfoot td {
-    position: sticky; bottom: 0; z-index: 2;
-    background: #f8fafc; font-weight: 800; color: #3730a3;
-    border-top: 2px solid #e5e7eb; border-bottom: 0;
-}
-.o_vd_pk_mx tfoot .o_vd_pk_mx_nv { z-index: 3; }
-.o_vd_pk_mx_legend {
-    display: flex; flex-wrap: wrap; gap: 0.85rem;
-    margin-top: 0.5rem; font-size: 0.76rem; color: #6b7280; font-weight: 600;
-}
-.o_vd_pk_lg { display: inline-flex; align-items: center; gap: 0.3rem; }
-.o_vd_pk_sw {
-    width: 15px; height: 15px; border-radius: 4px; display: inline-block;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    &.o_t0  { background: #f7b0b0; }
-    &.o_t12 { background: #fde0e0; }
-    &.o_t34 { background: #dcf3e0; }
-    &.o_t5  { background: #9fdcb0; }
-}
-.o_vd_pk_daily_note {
-    margin-top: 0.45rem; font-size: 0.76rem; color: #9ca3af; font-style: italic;
-}
-/* Biến thể MA TRẬN CHIA SỐ THEO NGUỒN (NV × Zalo/TikTok/FB/Quét) — ô vừa tô màu
-   theo mức vừa chứa công tắc nhỏ khi bấm ⚙️ (user 2026-10-04). Chỉ 6–7 cột nên
-   KHÔNG ghim cột Tổng/Bật-Tắt (tránh đè nhau khi màn hẹp). */
-/* MA TRẬN THEO NGUỒN (chỉ xem): 6 cột nên KHÔNG ghim cột Tổng (tránh đè khi hẹp). */
-.o_vd_pk_mx_src {
-    .o_vd_pk_mx_c { min-width: 66px; }
-    .o_vd_pk_mx_sum { position: static; box-shadow: none; }
-}
-
-/* ============================================================
-   BÁO CÁO CHIA SỐ (tab) — scope .o_vd_kh_dist_col: công tắc TỔNG trong ma trận
-   nhỏ gọn bằng công tắc nguồn, bỏ mọi hiệu ứng cho nhẹ (user 2026-10-04).
-   ============================================================ */
-.o_vd_kh_dist_col {
-    .o_vd_pk_toggle, .o_vd_pk_knob { transition: none !important; animation: none !important; }
-    .o_vd_pk_toggle {
-        width: 1.9rem !important; height: 1.05rem !important; cursor: pointer; margin: 0 !important;
-        .o_vd_pk_knob {
-            width: 0.78rem !important; height: 0.78rem !important; top: 0.135rem !important; left: 0.135rem !important;
-        }
-        &.o_on  { background: #2f9e44 !important; .o_vd_pk_knob { transform: translateX(0.85rem) !important; } }
-        &.o_off { background: #adb5bd !important; .o_vd_pk_knob { transform: translateX(0) !important; } }
-    }
-}
-
 /* Ô "THÁNG NÀY" hover ra ghi âm >3' — gợi ý bấm được (user 2026-09-05) */
 .o_vd_kh_tcell.o_vd_kh_tcell_rec {
     cursor: pointer;
@@ -12532,18 +11823,6 @@ $vd-rose:      #b06a6a;
     50% { box-shadow: 0 2px 12px rgba(240, 140, 0, 0.45); }
 }
 
-
-/* ===== DỌN BẢNG CHIA SỐ — gọn kiểu Harvard + nút ⚙️ Cài đặt (user 2026-10-04) ===== */
-.o_vd_pancake_sec_head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
-.o_vd_pk_head_info { flex: 1 1 auto; min-width: 0; }
-.o_vd_pk_setbtn {
-    flex: 0 0 auto; border: 1px solid #ced4da; background: #f8f9fa; color: #495057;
-    border-radius: 6px; padding: 0.28rem 0.62rem; font-size: 0.78rem; font-weight: 700;
-    cursor: pointer; white-space: nowrap; transition: background .12s;
-    &:hover { background: #eef1f4; }
-    &.o_on { background: #e7f0ff; border-color: #4dabf7; color: #1864ab; }
-}
-
 /* ===== CHỌN KH BẰNG KÉO CHUỘT PHẢI → CHIA SỐ (user 2026-10-07) ===== */
 .o_vd_dsel_bar {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -12574,123 +11853,200 @@ $vd-rose:      #b06a6a;
 body.o_vd_dragselecting { user-select: none !important; }
 [data-vd-lead-id] { cursor: pointer; }
 
-/* ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (tab Chia số, user 2026-10-10) ===== */
-.o_vd_adsp {
-    border: 1px solid #e4e6ef; border-radius: 12px; padding: 12px 14px;
-    margin-bottom: 14px; background: #fcfcfe;
-    .o_vd_adsp_bar {
-        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+/* ===== TAB CHIA SỐ — "Quảng cáo & chia số" (user 2026-12-23, theo ảnh mẫu, nền tối) ===== */
+.o_vd_ds {
+    --ds-bg: #1c2230;
+    --ds-card: #232a39;
+    --ds-head: #1b212d;
+    --ds-line: #2f3748;
+    --ds-text: #e9edf5;
+    --ds-sub: #9aa4b8;
+    --ds-mute: #6b7589;
+    --ds-blue: #3f63dd;
+    --ds-blue-txt: #8fb0ff;
+    --ds-blue-soft: #283656;
+    --ds-bar: #4a68a3;
+    display: flex; flex-direction: column; gap: 18px;
+    padding: 22px; border-radius: 20px;
+    background: var(--ds-bg); color: var(--ds-text); font-size: 15px;
+
+    h2, h3 { margin: 0; color: var(--ds-text); }
+    button { font: inherit; }
+
+    .o_vd_ds_alert {
+        padding: 12px 16px; border-radius: 12px; line-height: 1.5;
+        background: rgba(224, 49, 49, 0.14); border: 1px solid rgba(255, 107, 107, 0.45);
+        border-left: 5px solid #fa5252; color: #ffc9c9;
+        b { color: #fff; }
     }
-    .o_vd_adsp_lbl { font-weight: 800; font-size: 15px; color: #1f2a44; }
-    .o_vd_adsp_date {
-        height: 34px; border: 1px solid #ccc; border-radius: 7px; padding: 0 10px; font-size: 14px;
+
+    .o_vd_ds_head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .o_vd_ds_title { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -0.3px; }
+    .o_vd_ds_sub { margin-top: 6px; font-size: 16px; color: var(--ds-sub); }
+    .o_vd_ds_actions { display: flex; gap: 10px; }
+    .o_vd_ds_btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        height: 44px; padding: 0 18px; border-radius: 12px;
+        border: 1px solid var(--ds-line); background: var(--ds-card);
+        color: var(--ds-blue-txt); font-weight: 600; cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+        .fa { font-size: 17px; }
+        &:hover, &.o_on { background: var(--ds-blue-soft); border-color: #3a4d7a; }
+        &:disabled { opacity: 0.5; cursor: default; }
     }
-    /* Tab bar: Báo cáo | Chi phí quảng cáo (user 2026-10-12) */
-    .o_vd_adsp_tabs {
-        display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 2px solid #eceef3;
+    .o_vd_ds_btn_icon {
+        width: 44px; padding: 0; color: var(--ds-sub);
+        &:hover, &.o_on { color: var(--ds-blue-txt); }
     }
-    .o_vd_adsp_tab {
-        height: 38px; padding: 0 18px; border: none; background: transparent; cursor: pointer;
-        font-weight: 700; font-size: 14px; color: #868e96; border-bottom: 3px solid transparent;
-        margin-bottom: -2px;
-        &:hover { color: #1f2a44; }
-        &.o_act { color: #714B67; border-bottom-color: #714B67; }
+    .o_vd_ds_btn_primary {
+        background: var(--ds-blue); border-color: var(--ds-blue); color: #fff;
+        &:hover { background: #4c70ea; border-color: #4c70ea; }
     }
-    .o_vd_adsp_grid {
-        display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0;
-        > div {
-            border: 1px solid #eceef3; border-radius: 9px; padding: 8px 14px;
-            font-size: 14px; color: #444; background: #fff;
-            b { font-size: 17px; color: #1f2a44; margin-left: 4px; }
+    .o_vd_ds_input {
+        height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--ds-line);
+        background: var(--ds-head); color: var(--ds-text); color-scheme: dark;
+        &:focus { outline: none; border-color: var(--ds-blue); }
+    }
+
+    .o_vd_ds_card { background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 18px; padding: 18px; overflow: hidden; }
+    .o_vd_ds_loading, .o_vd_ds_empty { color: var(--ds-sub); text-align: center; padding: 24px; }
+    .o_vd_ds_h3 { font-size: 20px; font-weight: 700; }
+    .o_vd_ds_grow { flex: 1 1 auto; }
+    .o_vd_ds_card_head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .o_vd_ds_card_sub { margin-top: 4px; color: var(--ds-sub); font-size: 15px; }
+    .o_vd_ds_ico {
+        flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        svg { width: 100%; height: 100%; }
+    }
+    .o_vd_ds_ico_box {
+        border-radius: 12px; background: var(--ds-blue-soft); color: var(--ds-blue-txt);
+        svg { width: 24px; height: 24px; }
+    }
+
+    /* --- Ô tổng (hero) + biểu đồ cột 7 ngày --- */
+    .o_vd_ds_overview { display: grid; grid-template-columns: minmax(240px, 330px) 1fr; gap: 22px; }
+    .o_vd_ds_hero {
+        position: relative; overflow: hidden; min-height: 230px; padding: 26px 22px;
+        border-radius: 16px; background: linear-gradient(140deg, #4469e6 0%, #2d4cc2 100%); color: #fff;
+        display: flex; flex-direction: column; justify-content: center; gap: 12px;
+        > :not(.o_vd_ds_hero_art) { position: relative; z-index: 1; }
+    }
+    .o_vd_ds_hero_lbl { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+    .o_vd_ds_hero_num {
+        display: flex; align-items: baseline; gap: 8px;
+        b { font-size: 54px; font-weight: 800; line-height: 1; }
+        span { font-size: 19px; }
+    }
+    .o_vd_ds_hero_nv { font-size: 16px; opacity: 0.92; }
+    .o_vd_ds_hero_art { position: absolute; right: -10px; bottom: -8px; height: 106%; width: auto; pointer-events: none; }
+
+    .o_vd_ds_chart { display: flex; flex-direction: column; min-width: 0; }
+    .o_vd_ds_chart_head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .o_vd_ds_pill {
+        height: 40px; padding: 0 16px; border-radius: 10px; border: 0;
+        background: transparent; color: var(--ds-sub); font-weight: 600; cursor: pointer;
+        &:hover, &.o_on { background: var(--ds-blue-soft); color: var(--ds-blue-txt); }
+    }
+    .o_vd_ds_bars { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end; margin-top: 12px; }
+    .o_vd_ds_bar {
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+        &.o_dim { opacity: 0.45; }
+        &:hover .o_vd_ds_bar_fill { filter: brightness(1.18); }
+    }
+    .o_vd_ds_bar_val { font-size: 19px; font-weight: 700; }
+    .o_vd_ds_bar_col { display: flex; align-items: flex-end; width: 100%; max-width: 58px; height: 120px; }
+    .o_vd_ds_bar_fill { width: 100%; min-height: 4px; border-radius: 6px 6px 2px 2px; background: var(--ds-bar); transition: height 0.25s; }
+    .o_vd_ds_bar_day { font-size: 14px; color: var(--ds-sub); }
+    .o_vd_ds_bar.o_today {
+        .o_vd_ds_bar_fill { background: var(--ds-blue); }
+        .o_vd_ds_bar_day { color: var(--ds-blue-txt); font-weight: 700; }
+    }
+    .o_vd_ds_bar.o_sel .o_vd_ds_bar_fill { background: #5b84ff; box-shadow: 0 0 0 2px rgba(143, 176, 255, 0.35); }
+
+    /* --- Chip nguồn --- */
+    .o_vd_ds_chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .o_vd_ds_chip {
+        height: 46px; padding: 0 20px; border-radius: 10px; border: 1px solid transparent;
+        background: var(--ds-head); color: var(--ds-sub); font-size: 16px; cursor: pointer;
+        b { margin-left: 8px; color: var(--ds-text); }
+        &:hover { border-color: var(--ds-line); }
+        &.o_on { background: var(--ds-blue); color: #fff; b { color: #fff; } }
+    }
+
+    /* --- Bảng NV × ngày (sát mép trái thẻ, rộng theo nội dung) --- */
+    .o_vd_ds_tblwrap { overflow-x: auto; margin: 0 -18px -18px; }
+    .o_vd_ds_tbl {
+        border-collapse: collapse; white-space: nowrap; font-size: 16px;
+        th, td { padding: 14px; text-align: center; border-bottom: 1px solid var(--ds-line); }
+        thead th { padding: 16px 14px; background: var(--ds-head); color: var(--ds-sub); font-size: 15px; font-weight: 500; }
+        td { min-width: 52px; color: var(--ds-text); font-weight: 600; }
+        .o_zero { color: var(--ds-mute); font-weight: 400; }
+        .o_sel { background: rgba(63, 99, 221, 0.14); }
+        thead .o_sel { color: var(--ds-blue-txt); }
+        .o_vd_ds_nv { min-width: 200px; padding-left: 18px; padding-right: 28px; text-align: left; font-weight: 500; }
+        thead .o_vd_ds_nv { color: var(--ds-sub); }
+        .o_vd_ds_sum { min-width: 64px; background: var(--ds-blue-soft); color: var(--ds-blue-txt); font-weight: 700; }
+        tfoot td { border-bottom: 0; font-weight: 800; }
+        tr.o_off td { opacity: 0.5; }
+    }
+
+    /* --- ⚙️ Bật/tắt nhận số --- */
+    .o_vd_ds_panel .o_vd_ds_card_head { margin-bottom: 14px; }
+    .o_vd_ds_toggles {
+        th, td { padding: 10px 16px; }
+        .o_vd_ds_srch { display: inline-flex; align-items: center; gap: 6px; }
+        tr.o_vd_ds_grp td {
+            padding: 8px 18px; background: var(--ds-head); color: var(--ds-sub); text-align: left;
+            font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
         }
-        .o_vd_adsp_tot { background: #f3eef1; border-color: #e0cfdb; b { color: #714B67; } }
+        .o_vd_ds_role { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--ds-blue-soft); color: var(--ds-blue-txt); font-size: 12px; }
     }
-    .o_vd_srcico {
-        width: 16px; height: 16px; vertical-align: -3px; flex: 0 0 auto;
+    .o_vd_ds_sw {
+        position: relative; width: 42px; height: 24px; padding: 0; border: 0; border-radius: 12px;
+        background: #3a4354; vertical-align: middle; cursor: pointer; transition: background 0.15s;
+        &::after {
+            content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+            border-radius: 50%; background: #fff; transition: transform 0.15s;
+        }
+        &.o_on { background: #37b24d; &::after { transform: translateX(18px); } }
+        &:disabled { opacity: 0.35; cursor: not-allowed; }
     }
-    .o_vd_adsp_copywrap { position: relative; }
-    .o_vd_adsp_toggle {
-        height: 36px; padding: 0 16px; border: 1px solid #ccc; border-radius: 8px;
-        background: #fff; cursor: pointer; font-weight: 700; color: #2f9e44;
-        &:hover { background: #f4f8f5; border-color: #2f9e44; }
-    }
-    .o_vd_adsp_drop {
-        margin-top: 8px; border: 1px solid #d4d4d8; border-radius: 10px;
-        background: #fff; padding: 10px; max-width: 520px;
-        box-shadow: 0 6px 20px rgba(0,0,0,.1);
-    }
-    .o_vd_adsp_pre {
-        margin: 0 0 10px; white-space: pre-wrap; word-break: break-word;
-        font-family: inherit; font-size: 13px; color: #222; line-height: 1.5; max-height: 50vh; overflow: auto;
-    }
-    .o_vd_adsp_copy {
-        height: 38px; padding: 0 18px; border: none; border-radius: 8px;
-        cursor: pointer; background: #2f9e44; color: #fff; font-weight: 700;
-        &:hover { background: #2b8a3e; }
-    }
-}
+    .o_vd_ds_sw_main.o_on { background: var(--ds-blue); }
+    .o_vd_ds_note { margin-top: 12px; color: var(--ds-mute); font-size: 13px; }
 
-/* ===== TAB CHI PHÍ QUẢNG CÁO — 2 cột (user 2026-10-12) ===== */
-.o_vd_crm_dashboard .o_vd_cost {
-    .o_vd_cost_cols { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-    .o_vd_cost_form {
-        flex: 0 0 300px; max-width: 300px;
-        border: 1px solid #e0cfdb; border-radius: 12px; padding: 14px 16px; background: #faf6f9;
-        display: flex; flex-direction: column;
+    /* --- 📋 Báo cáo data ngày gửi Zalo --- */
+    .o_vd_ds_pre {
+        margin: 0; padding: 14px 16px; border-radius: 12px; max-height: 360px; overflow: auto;
+        background: var(--ds-head); color: var(--ds-text); font: 14px/1.6 inherit; white-space: pre-wrap;
     }
-    .o_vd_cost_alloc { flex: 1 1 420px; min-width: 320px; }
-    .o_vd_cost_h { font-weight: 800; font-size: 15px; color: #714B67; margin-bottom: 12px; }
-    .o_vd_cost_alloc .o_vd_cost_h { color: #92400e; }
-    .o_vd_cost_lbl { font-size: 12px; font-weight: 700; color: #868e96; margin: 8px 0 4px; }
-    .o_vd_cost_date, .o_vd_cost_in {
-        height: 40px; border: 1px solid #ccc; border-radius: 8px; padding: 0 12px; font-size: 15px;
-        &:focus { outline: none; border-color: #714B67; }
-    }
-    .o_vd_cost_in { font-weight: 700; letter-spacing: .3px; }
-    .o_vd_cost_save {
-        margin-top: 14px; height: 42px; border: none; border-radius: 8px; cursor: pointer;
-        background: #714B67; color: #fff; font-weight: 800; font-size: 15px;
-        &:hover { background: #5c3d54; }
-    }
-    .o_vd_cost_now {
-        margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: #e7f5ff;
-        color: #1864ab; font-size: 13px; line-height: 1.6; b { color: #1864ab; }
-    }
-    .o_vd_cost_loading { color: #868e96; font-size: 14px; padding: 12px 0; }
-}
 
-/* ===== BẢNG PHÂN BỔ CHI PHÍ DATA THEO KỲ NẠP — user 2026-10-12 ===== */
-.o_vd_crm_dashboard .o_vd_cost_alloc {
-    .o_vd_period_sub { display: block; font-size: 13px; color: #555; margin-bottom: 10px; b { color: #1f2a44; } }
-    .o_vd_period_tbl {
-        width: 100%; border-collapse: collapse; font-size: 14px; background: #fff;
-        border-radius: 10px; overflow: hidden;
-        th, td { padding: 9px 12px; border-bottom: 1px solid #f0ead9; text-align: left; }
-        thead th { background: #fdf3e3; color: #7c5a1e; font-weight: 700; font-size: 13px; }
-        .o_vd_r { text-align: right; }
-        tbody tr:last-child td { border-bottom: none; }
-        tbody tr.o_vd_period_cur { background: #fff8ec; }
-        b { color: #1f2a44; }
+    /* --- "Thử chi phí mẫu": nhập tiền nạp QC FB + phân bổ theo kỳ --- */
+    .o_vd_ds_cost { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 24px; }
+    .o_vd_ds_cost_form {
+        display: flex; flex-direction: column; gap: 8px;
+        label { margin-top: 6px; color: var(--ds-sub); font-size: 13px; }
+        .o_vd_ds_btn { margin-top: 10px; }
     }
-    .o_vd_period_na { color: #adb5bd; font-weight: 500; }
-    .o_vd_period_tag {
-        padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;
-        &.o_vd_period_run { background: #fff3bf; color: #a16207; }
-        &.o_vd_period_done { background: #ebfbee; color: #2b8a3e; }
+    .o_vd_ds_cost_now {
+        margin-top: 8px; padding: 10px 12px; border-radius: 10px; line-height: 1.5;
+        background: var(--ds-blue-soft); color: var(--ds-blue-txt);
+        b { color: #fff; }
     }
-    .o_vd_period_note { margin-top: 8px; font-size: 12px; color: #868e96; }
-}
+    .o_vd_ds_cost_alloc {
+        min-width: 0;
+        .o_vd_ds_card_sub { margin: 6px 0 12px; b { color: var(--ds-text); } }
+        .o_vd_ds_tbl { width: 100%; font-size: 14px; th, td { padding: 10px 12px; } td { font-weight: 500; } }
+        .o_vd_ds_tblwrap { margin: 0; }
+        .o_vd_ds_r { text-align: right; }
+        tr.o_cur td { background: rgba(63, 99, 221, 0.12); }
+    }
+    .o_vd_ds_tag { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .o_vd_ds_tag_run { background: rgba(250, 176, 5, 0.16); color: #ffd43b; }
+    .o_vd_ds_tag_done { background: rgba(55, 178, 77, 0.16); color: #8ce99a; }
 
-/* ===== PANEL BÁO CÁO CHIA SỐ ở layout thường (đội Lọc số) — user 2026-10-10 ===== */
-.o_vd_crm_dashboard .o_vd_losorep {
-    margin: 10px 0 14px;
-    .o_vd_losorep_btn {
-        height: 40px; padding: 0 18px; border: 1px solid #714B67; border-radius: 10px;
-        background: #f3eef1; color: #714B67; font-weight: 800; font-size: 15px; cursor: pointer;
-        &:hover { background: #ebe2e8; }
-    }
-    .o_vd_losorep_body {
-        margin-top: 10px; border: 1px solid #e8eaf0; border-radius: 12px;
-        padding: 12px; background: #fff;
+    @media (max-width: 900px) {
+        .o_vd_ds_overview, .o_vd_ds_cost { grid-template-columns: 1fr; }
     }
 }

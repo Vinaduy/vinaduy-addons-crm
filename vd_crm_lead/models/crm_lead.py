@@ -6914,249 +6914,12 @@ class CrmLead(models.Model):
             })
         return out
 
-    def _vd_distribution_report(self, pancake=True, custom_from=None, custom_to=None):
-        """Báo cáo CHIA SỐ (user spec 2026-06-05). pancake=True → KH Pancake tự
-        động; False → KH nhập TAY.
-
-        custom_from/custom_to ('YYYY-MM-DD') → thêm key 'custom' cho bộ lọc LỊCH
-        (user 2026-10-04): báo cáo theo nguồn trong khoảng ngày tùy chọn.
-
-        Cửa sổ "hôm nay" theo MỐC 15h: tính từ 15h ngày D đến 24h ngày D, hiển
-        thị (kèm cảnh báo) tới 15h ngày D+1 thì reset. Trước 15h hôm nay → đang
-        xem lô NGÀY HÔM QUA (label 'Hôm qua'); từ 15h → 'Hôm nay'.
-
-        Mỗi section: total, eligible, uneven, rows[{name,count,eval}] — eval ∈
-        few/ok/many; rows sắp NV ÍT số nhất lên đầu."""
-        import pytz
-        from datetime import datetime as _dt, time as _time, timedelta as _tdd
-        Users = self.env['res.users'].sudo()
-        salesman_gid = self.env.ref('sales_team.group_sale_salesman').id
-        sales = Users.search([
-            ('share', '=', False), ('active', '=', True),
-            ('groups_id', 'in', salesman_gid),
-        ])
-        # CHỈ tính NV THẬT: loại admin / quản lý / trưởng phòng (user 2026-06-05).
-        leader_gid = self.env.ref('vd_crm_lead.vd_crm_group_team_leader', raise_if_not_found=False)
-        mgr_gid = self.env.ref('sales_team.group_sale_manager', raise_if_not_found=False)
-
-        def _is_real_nv(u):
-            # NV THẬT = không phải admin/quản lý/trưởng nhóm. KHÔNG lọc theo cờ
-            # vd_can_receive_pancake ở đây nữa (user spec 2026-06-23): NV bị TẮT
-            # vẫn phải HIỆN trong báo cáo (xám + nút BẬT lại), chỉ là không nhận số.
-            if u._is_admin() or u.has_group('base.group_system'):
-                return False
-            if mgr_gid and u.has_group('sales_team.group_sale_manager'):
-                return False
-            if leader_gid and u.has_group('vd_crm_lead.vd_crm_group_team_leader'):
-                return False
-            return True
-
-        # TẤT CẢ NV thật (kể cả đang TẮT nhận) → hiển thị + có nút bật/tắt.
-        all_nv = sales.filtered(_is_real_nv)
-        # TRƯỞNG NHÓM + GIÁM ĐỐC (user spec 2026-06-30): cũng có nút BẬT/TẮT nhận số
-        # GIỐNG NV — khi BẬT thì vào vòng chia như NV. Loại admin kỹ thuật.
-        boss_nv = Users.search([
-            ('share', '=', False), ('active', '=', True),
-        ]).filtered(lambda u: u.vd_crm_role in ('team_leader', 'director'))
-        role_lbl = {'team_leader': 'Trưởng nhóm', 'director': 'Giám đốc'}
-        role_by = {u.id: role_lbl.get(u.vd_crm_role, '') for u in boss_nv}
-        # POOL chia số = NV + Trưởng nhóm + Giám đốc. Ai đang BẬT nhận = eligible.
-        pool = all_nv | boss_nv
-        eligible = pool.filtered('vd_can_receive_pancake')
-        can_recv = {u.id: bool(u.vd_can_receive_pancake) for u in pool}
-        # Cờ nhận theo NGUỒN (user spec 2026-09-16) — nút bật/tắt riêng TikTok/FB.
-        can_recv_tt = {u.id: bool(u.vd_can_receive_tiktok) for u in pool}
-        can_recv_fb = {u.id: bool(u.vd_can_receive_facebook) for u in pool}
-        can_recv_zalo = {u.id: bool(u.vd_can_receive_zalo) for u in pool}
-        name_by = {u.id: (u.name or '') for u in (sales | boss_nv)}
-        # PHÒNG BAN hiệu lực (vd_team_label: thẻ hoặc suy từ tiền tố tên) — để
-        # GOM NHÓM + sắp xếp theo phòng cho dễ quản lý (user 2026-10-04).
-        team_by = {u.id: (u.vd_team_label or 'KHÁC') for u in pool}
-        # GỘP kênh QUÉT SỐ (đẩy file Excel / dán danh sách → vd_from_excel) vào
-        # báo cáo Pancake (user spec 2026-07-24): 1 view duy nhất, cột riêng "Quét số".
-        if pancake:
-            src_dom = ['|', ('vd_pancake_page_id', '!=', False),
-                       ('vd_from_excel', '=', True)]
-        else:
-            src_dom = [('vd_pancake_page_id', '=', False)]
-        # Map page_id -> platform để tách cột TikTok / Facebook (user spec 2026-06-23).
-        plat_by_page = {}
-        if pancake:
-            for pg in self.env['vd.pancake.page'].sudo().search([]):
-                plat_by_page[pg.id] = pg.platform or 'other'
-
-        # HIỂN THỊ tách bạch HÔM NAY và HÔM QUA (cả ngày 0h→24h theo giờ VN) để
-        # GĐ/TP xem được NGAY hôm nay có bao nhiêu số + chia cho ai, không phải
-        # chờ tới mốc 15h mới thấy (user spec 2026-06-24). Đếm theo create_date.
-        vn = pytz.timezone('Asia/Ho_Chi_Minh')
-        now_vn = pytz.utc.localize(fields.Datetime.now()).astimezone(vn)
-        today_d = now_vn.date()
-        yest_d = today_d - _tdd(days=1)
-
-        def _utc(d, t):
-            return vn.localize(_dt.combine(d, t)).astimezone(pytz.utc).replace(tzinfo=None)
-
-        today_since = _utc(today_d, _time(0, 0))                    # 0h hôm nay
-        today_until = _utc(today_d + _tdd(days=1), _time(0, 0))     # 24h hôm nay
-        yest_since = _utc(yest_d, _time(0, 0))                      # 0h hôm qua
-        yest_until = today_since                                    # = 0h hôm nay
-        month_since = _utc(now_vn.date().replace(day=1), _time(0, 0))
-        month_until = fields.Datetime.now() + _tdd(days=1)
-
-        n = len(eligible)
-        # MỐC ĐỦ KHÁCH/NGÀY (user spec 2026-06-20): mặc định 5 khách FB/TikTok/NV/ngày.
-        daily_target = int(self.env['ir.config_parameter'].sudo().get_param(
-            'vd_crm_lead.daily_pancake_target', 5) or 5)
-
-        Conv = self.env['vd.pancake.conversation'].sudo()
-
-        def _build(since, until, eval_even, label):
-            leads = self.sudo().search(src_dom + [
-                ('create_date', '>=', since),
-                ('create_date', '<', until),
-                ('user_id', '!=', False),
-            ])
-            per = {}        # tổng theo NV
-            per_zalo = {}   # Zalo theo NV
-            per_tt = {}     # TikTok theo NV
-            per_fb = {}     # Facebook theo NV
-            per_quet = {}   # QUÉT SỐ (đẩy file/dán) theo NV
-            # Phân loại theo KÊNH NGUỒN (vd_lead_channel, suy ra nếu trống). Zalo,
-            # TikTok, Facebook, Quét số TÁCH RIÊNG (user spec 2026-09-27).
-            _bucket = {'zalo': per_zalo, 'tiktok': per_tt,
-                       'facebook': per_fb, 'quet': per_quet}
-            for l in leads:
-                uid = l.user_id.id
-                per[uid] = per.get(uid, 0) + 1
-                b = _bucket.get(l._vd_lead_channel())
-                if b is not None:
-                    b[uid] = b.get(uid, 0) + 1
-            total = sum(per.values())
-            # TỔNG lead TẠO trong khoảng (kể cả đã GỘP trùng SĐT / chưa gán NV) —
-            # để giải thích vì sao "số" (lead active còn lại) ÍT hơn "lượt cho số"
-            # ở ô tỷ lệ phía trên: chênh lệch = SĐT trùng đã gộp + lead chưa gán.
-            created_all = self.sudo().with_context(active_test=False).search_count(
-                src_dom + [('create_date', '>=', since), ('create_date', '<', until)])
-            merged = max(0, created_all - total)
-            # Cân bằng chỉ tính trên NV ĐANG BẬT nhận (eligible) — NV tắt cố ý = 0.
-            fair_low = total // n if n else 0
-            fair_high = -(-total // n) if n else 0   # ceil
-            rows = []
-            under_count = 0
-            # POOL = NV + Trưởng nhóm + Giám đốc — tất cả có nút BẬT/TẮT giống nhau.
-            for u in pool:
-                c = per.get(u.id, 0)
-                # Kênh THỦ CÔNG không phụ thuộc cờ Pancake → coi như luôn "bật".
-                on = can_recv.get(u.id, True) if pancake else True
-                ev = 'few' if c < fair_low else ('many' if c > fair_high else 'ok')
-                # Đang TẮT → không tính "chưa đủ" (cố ý không nhận).
-                under = on and (c < daily_target)
-                if under:
-                    under_count += 1
-                rows.append({'uid': u.id,
-                             'name': name_by.get(u.id) or 'NV #%s' % u.id,
-                             'count': c,
-                             'zalo': per_zalo.get(u.id, 0),
-                             'tiktok': per_tt.get(u.id, 0),
-                             'facebook': per_fb.get(u.id, 0),
-                             'quet': per_quet.get(u.id, 0),
-                             'eval': ev, 'under_target': under,
-                             'can_receive': on,
-                             'can_receive_tiktok': can_recv_tt.get(u.id, True),
-                             'can_receive_facebook': can_recv_fb.get(u.id, True),
-                             'can_receive_zalo': can_recv_zalo.get(u.id, True),
-                             'is_boss': bool(role_by.get(u.id)),
-                             'role': role_by.get(u.id, ''),
-                             'team': team_by.get(u.id, 'KHÁC')})
-            # GOM THEO PHÒNG BAN (thứ tự cố định cho dễ quản lý), trong mỗi phòng
-            # xếp theo TỔNG SỐ tăng dần (ít → nhiều), rồi tên (user 2026-10-04).
-            _team_order = {t: i for i, t in enumerate(
-                ['HN', 'HN2', 'HCM1', 'HCM2', 'CTV', 'VINADUY', 'Lọc số'])}
-            rows.sort(key=lambda r: (_team_order.get(r['team'], 99),
-                                     r['team'], r['count'], r['name']))
-            uneven = False
-            if eval_even and total > 0 and n:
-                counts = [per.get(u.id, 0) for u in eligible]
-                uneven = (max(counts) - min(counts)) > 1
-            block = {'total': total, 'nv_count': len(per), 'eligible': n,
-                     'created_all': created_all, 'merged': merged,
-                     'rows': rows, 'uneven': uneven, 'label': label,
-                     'target': daily_target, 'under_count': under_count,
-                     # Tổng theo NGUỒN (cho dòng Cộng của ma trận theo nguồn).
-                     'src_totals': {
-                         'zalo': sum(per_zalo.values()),
-                         'tiktok': sum(per_tt.values()),
-                         'facebook': sum(per_fb.values()),
-                         'quet': sum(per_quet.values()),
-                         'total': total}}
-            # TỶ LỆ XIN SỐ (chỉ kênh Pancake): hội thoại có SĐT / tổng hội thoại.
-            if pancake:
-                block['rate'] = Conv._vd_rate_block(
-                    fields.Datetime.to_string(since),
-                    fields.Datetime.to_string(until))
-            return block
-
-        # SỬA TAY số liệu tỷ lệ xin số theo ngày (icon cây bút) — admin/quản lý.
-        Ovr = self.env['vd.pancake.rate.override'].sudo()
-        ovr_map = Ovr._vd_overrides_map() if pancake else {}
-
-        def _apply_override(rate_block, d):
-            """Nếu ngày d có dòng sửa tay → thay total/with_phone/pct của 'all'."""
-            if not rate_block or not ovr_map:
-                return
-            o = ovr_map.get(d.isoformat())
-            if not o:
-                return
-            a = rate_block.get('all')
-            if not a:
-                return
-            a['total'] = o['khach']
-            a['with_phone'] = o['xin']
-            a['pct'] = int(round(o['xin'] * 100.0 / o['khach'])) if o['khach'] else 0
-
-        result = {
-            'today': _build(today_since, today_until, True, 'Hôm nay'),
-            'yesterday': _build(yest_since, yest_until, True, 'Hôm qua'),
-            'month': _build(month_since, month_until, False, 'Tháng này'),
-            # Kỳ NHIỀU NGÀY cho bảng nguồn (Zalo/TikTok/FB/Quét theo NV) — gộp
-            # trong 7/15/30 ngày gần nhất (user spec 2026-10-04).
-            'd7': _build(_utc(today_d - _tdd(days=6), _time(0, 0)),
-                         today_until, False, '7 ngày qua'),
-            'd15': _build(_utc(today_d - _tdd(days=14), _time(0, 0)),
-                          today_until, False, '15 ngày qua'),
-            'd30': _build(_utc(today_d - _tdd(days=29), _time(0, 0)),
-                          today_until, False, '30 ngày qua'),
-        }
-        # BỘ LỌC LỊCH (khoảng ngày tùy chọn) — báo cáo theo nguồn cho [từ, đến].
-        if custom_from and custom_to:
-            from datetime import date as _date
-            try:
-                cf = _date.fromisoformat(custom_from)
-                ct = _date.fromisoformat(custom_to)
-                if ct < cf:
-                    cf, ct = ct, cf
-                result['custom'] = _build(
-                    _utc(cf, _time(0, 0)), _utc(ct + _tdd(days=1), _time(0, 0)),
-                    False, '%s → %s' % (cf.strftime('%d/%m/%Y'),
-                                        ct.strftime('%d/%m/%Y')))
-            except Exception:
-                result['custom'] = None
-        # ⛔ CẢNH BÁO DỪNG CHIA SỐ PANCAKE (chỉ kênh Pancake).
-        if pancake:
-            result['alert'] = self._vd_pancake_sync_alert()
-            result['can_edit_rate'] = Ovr._vd_can_edit()
-            _apply_override(result['today'].get('rate'), today_d)
-            _apply_override(result['yesterday'].get('rate'), yest_d)
-        return result
-
     @api.model
     def vd_adspend_daily(self, date_iso=None):
-        """BÁO CÁO DATA 1 NGÀY (tab Chia số, user 2026-10-10): tổng theo nguồn
-        (quét/FB/TikTok/Zalo) + chia mỗi NV + tiền QC FB & chi phí/1 data FB +
-        văn bản copy gửi Zalo.
-        TỔNG nguồn = MỌI số về (cả trùng/archive) khớp 'SĐT mới' Pancake; PER-NV =
-        chỉ lead THẬT (active) để chia hiện đúng đều, không bị số trùng dồn lệch
-        (user 2026-10-10/11)."""
+        """BÁO CÁO DATA 1 NGÀY (user 2026-10-10): văn bản copy gửi Zalo (tổng theo
+        nguồn quét/FB/TikTok/Zalo + chia mỗi NV) + tiền QC FB & chi phí/1 data FB.
+        Chỉ đếm SĐT MỚI = lead THẬT (active) — số trùng/đã hủy bị archive không
+        tính lại (user 2026-10-12)."""
         import pytz
         from datetime import datetime as _dt, time as _time, timedelta as _td
         vn = pytz.timezone('Asia/Ho_Chi_Minh')
@@ -7181,24 +6944,17 @@ class CrmLead(models.Model):
                       WHEN l.vd_pancake_page_id IS NOT NULL THEN 'facebook'
                       ELSE 'other'
                     END) AS kenh,
-                   l.active AS act,
                    COUNT(*) AS n
               FROM crm_lead l
-             WHERE l.user_id IS NOT NULL
+             WHERE l.active AND l.user_id IS NOT NULL
                AND (l.vd_pancake_page_id IS NOT NULL OR l.vd_from_excel)
                AND l.create_date >= %s AND l.create_date < %s
-             GROUP BY 1, 2, 3
+             GROUP BY 1, 2
         """, (day_s, day_e))
-        # ĐẾM CHỈ SĐT MỚI (user 2026-10-12): src_total + per_nv CHỈ đếm lead THẬT
-        # (active). Số TRÙNG (đã có khách → bị archive) + số đã HỦY (lost/archive)
-        # KHÔNG đếm lại → "số mới" đúng nghĩa. Đối soát với Pancake dùng query riêng
-        # (đếm cả archive) ở dưới (recon), không đụng src_total.
-        src_total = {'quet': 0, 'facebook': 0, 'tiktok': 0, 'zalo': 0}  # SĐT MỚI (active)
+        src_total = {'quet': 0, 'facebook': 0, 'tiktok': 0, 'zalo': 0}
         per_nv = {}
-        for uid, kenh, act, n in self.env.cr.fetchall():
+        for uid, kenh, n in self.env.cr.fetchall():
             if kenh not in src_total:
-                continue
-            if not act:
                 continue
             src_total[kenh] += n
             pv = per_nv.setdefault(uid, {'total': 0, 'quet': 0, 'facebook': 0,
@@ -7275,7 +7031,7 @@ class CrmLead(models.Model):
                      src_total['quet'], src_total['facebook'],
                      src_total['tiktok'], src_total['zalo'])]
         # Báo cáo copy gửi Zalo KHÔNG kèm chi phí/data (user 2026-10-12) — chi phí
-        # xem ở tab "Phân bổ chi phí data theo kỳ", không gửi ra ngoài.
+        # chỉ xem ở phần "Thử chi phí mẫu" của tab Chia số, không gửi ra ngoài.
         if nv_rows:
             lines.append('')
             lines.append('Chia cho NV:')
@@ -7289,11 +7045,9 @@ class CrmLead(models.Model):
                     nm = nm.split(' - ', 1)[1]
                 lines.append('• %s: %d' % (nm, r['total']))
         return {
-            'date': d.isoformat(), 'date_label': d.strftime('%d/%m/%Y'),
-            'src_total': src_total, 'total_data': total_data,
+            'date': d.isoformat(), 'summary_text': '\n'.join(lines),
             'topup_today': topup_today, 'alloc_spend': alloc_spend, 'alloc_info': alloc_info,
             'fb_count': fb_count, 'cost_per_fb': cost_per_fb,
-            'nv_rows': nv_rows, 'summary_text': '\n'.join(lines),
         }
 
     @api.model
@@ -7361,31 +7115,29 @@ class CrmLead(models.Model):
         }
 
     @api.model
-    def vd_pancake_combined_report(self, days=7):
-        """MA TRẬN TỔNG HỢP (user 2026-10-04): MỘT bảng duy nhất gồm NHÂN VIÊN ×
-        NGÀY × NGUỒN. Mỗi NV: 1 dòng TỔNG (theo ngày) + 4 dòng nguồn (Zalo /
-        TikTok / Facebook / Quét) theo ngày. Chân bảng: Cộng theo nguồn × ngày.
-        Đếm lead THẬT (active) đã gán NV — số TRÙNG bị archive KHÔNG tính (user
-        2026-10-11) để ma trận per-NV hiện ĐÚNG chia đều, không bị trùng dồn lệch.
-        Nguồn Pancake hoặc Quét. days in 7|15|30."""
+    def vd_dist_report(self):
+        """Tab CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) — 7 ngày gần nhất.
+
+        - nvs: số đã chia theo NV × nguồn × ngày. Đếm lead THẬT (active) đã gán
+          NV, từ Pancake hoặc Excel, theo ngày tạo (giờ VN). Gồm NV có số trong
+          kỳ + NV trong vòng chia đang bật nhận số.
+        - toggles: danh sách ⚙️ bật/tắt nhận số = NV thật (không admin / quản lý /
+          trưởng phòng) + Trưởng nhóm / Giám đốc.
+        - alert: Pancake ngừng đẩy số / nguồn Zalo-TikTok thiếu số (băng đỏ)."""
+        if not self._dashboard_is_manager():
+            raise AccessError(_('Chỉ quản lý mới xem được báo cáo chia số.'))
         import pytz
-        from datetime import datetime as _dt, time as _time, timedelta as _td
-        try:
-            days = int(days)
-        except Exception:
-            days = 7
-        if days not in (7, 15, 30):
-            days = 7
+        from datetime import datetime as _dt, time as _time
         vn = pytz.timezone('Asia/Ho_Chi_Minh')
-        now_vn = pytz.utc.localize(fields.Datetime.now()).astimezone(vn)
-        today_d = now_vn.date()
-        first_d = today_d - _td(days=days - 1)
+        today = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
+        days = [today - timedelta(days=i) for i in range(6, -1, -1)]
 
         def _utc(d):
             return vn.localize(_dt.combine(d, _time(0, 0))).astimezone(
                 pytz.utc).replace(tzinfo=None)
 
-        self.env['crm.lead'].flush_model()
+        srcs = ('zalo', 'tiktok', 'facebook', 'quet')
+        self.flush_model()
         self.env.cr.execute("""
             SELECT (l.create_date AT TIME ZONE 'UTC'
                         AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d,
@@ -7407,91 +7159,61 @@ class CrmLead(models.Model):
                AND (l.vd_pancake_page_id IS NOT NULL OR l.vd_from_excel)
                AND l.create_date >= %s AND l.create_date < %s
              GROUP BY 1, 2, 3
-        """, (_utc(first_d), _utc(today_d + _td(days=1))))
-        cube = {}   # cube[uid][kenh][date] = n
+        """, (_utc(days[0]), _utc(today + timedelta(days=1))))
+        col = {d: i for i, d in enumerate(days)}
+        cube = {}   # cube[uid][kenh] = [n × 7 ngày]
         for d, uid, kenh, n in self.env.cr.fetchall():
-            if kenh in ('zalo', 'tiktok', 'facebook', 'quet'):
-                cube.setdefault(uid, {}).setdefault(kenh, {})[d] = n
-
-        dates = []
-        for i in range(days):
-            d = first_d + _td(days=i)
-            dates.append({'iso': d.isoformat(), 'day': '%d/%d' % (d.day, d.month),
-                          'is_today': (d == today_d), 'is_weekend': d.weekday() >= 5,
-                          '_d': d})
-        day_keys = [c['_d'] for c in dates]
+            if kenh in srcs:
+                cube.setdefault(uid, {k: [0] * 7 for k in srcs})[kenh][col[d]] = n
 
         Users = self.env['res.users'].sudo()
+        internal = [('share', '=', False), ('active', '=', True)]
+        nv = Users.search(internal + [
+            ('groups_id', 'in', self.env.ref('sales_team.group_sale_salesman').id),
+        ]).filtered(lambda u: not (
+            u._is_admin() or u.has_group('base.group_system')
+            or u.has_group('sales_team.group_sale_manager')
+            or u.has_group('vd_crm_lead.vd_crm_group_team_leader')))
+        bosses = Users.search(internal).filtered(
+            lambda u: u.vd_crm_role in ('team_leader', 'director'))
+        pool = nv | bosses
         role_lbl = {'team_leader': 'Trưởng nhóm', 'director': 'Giám đốc'}
-        on_ids = set(Users.search([
-            ('share', '=', False), ('active', '=', True),
-            ('vd_can_receive_pancake', '=', True)]).ids)
-        uids = set(cube.keys()) | on_ids
-        srcs = [('zalo', '💬 Zalo'), ('tiktok', '🎵 TikTok'),
-                ('facebook', '📘 Facebook'), ('quet', '🧲 Quét')]
-        nvs = []
-        for u in Users.browse(sorted(uids)).exists():
-            uc = cube.get(u.id, {})
-            sources = []
-            nv_total = 0
-            for key, label in srcs:
-                per = uc.get(key, {})
-                cells = [per.get(dk, 0) for dk in day_keys]
-                nv_total += sum(cells)
-                sources.append({'key': key, 'label': label,
-                                'cells': cells, 'total': sum(cells)})
-            if not nv_total and u.id not in on_ids:
-                continue
-            # CHỈ FACEBOOK theo ngày (user 2026-10-12): bảng ma trận "tự đẩy" chỉ
-            # đếm số FB để SO SÁNH với kết quả chạy QC Facebook. (sources[2]=facebook)
-            auto_cells = [sources[2]['cells'][i] for i in range(days)]
-            nvs.append({
-                'uid': u.id, 'name': u.name or ('NV #%s' % u.id),
-                'team': u.vd_team_label or 'KHÁC',
-                'is_boss': u.vd_crm_role in ('team_leader', 'director'),
-                'role': role_lbl.get(u.vd_crm_role, ''),
-                'can_receive': bool(u.vd_can_receive_pancake),
-                'total': nv_total, 'sources': sources,
-                'auto_cells': auto_cells, 'auto_total': sum(auto_cells),
-            })
-        _team_order = {t: i for i, t in enumerate(
-            ['HN', 'HN2', 'HCM1', 'HCM2', 'CTV', 'VINADUY', 'Lọc số'])}
-        nvs.sort(key=lambda r: (_team_order.get(r['team'], 99),
-                                r['team'], r['total'], r['name']))
+        rank = {t: i for i, t in enumerate(
+            ['HN', 'HN2', 'HCM1', 'HCM2', 'HCM3', 'QN', 'CTV', 'VINADUY', 'Lọc số'])}
 
-        src_day = []
-        for si, (key, label) in enumerate(srcs):
-            cells = [0] * days
-            for nv in nvs:
-                sc = nv['sources'][si]['cells']
-                for i in range(days):
-                    cells[i] += sc[i]
-            src_day.append({'key': key, 'label': label, 'cells': cells,
-                            'total': sum(cells)})
-        grand = sum(s['total'] for s in src_day)
-        # Cộng TỔNG PANCAKE TỰ ĐẨY (Z+T+F) theo ngày + tổng (cho bảng có màu).
-        auto_col = [sum(nv['auto_cells'][i] for nv in nvs) for i in range(days)]
-        for c in dates:
-            c.pop('_d', None)
-        return {'days': days, 'dates': dates, 'nvs': nvs, 'src_day': src_day,
-                'grand': grand, 'auto_col': auto_col, 'auto_grand': sum(auto_col)}
+        def _short(u):
+            name = u.name or 'NV #%s' % u.id
+            return name.split(' - ', 1)[1] if ' - ' in name else name
 
-    @api.model
-    def vd_pancake_dist_reports(self):
-        """Wrapper PUBLIC cho JS: trả lại 2 báo cáo chia số sau khi bật/tắt NV."""
+        def _team(u):
+            t = u.vd_team_label or 'KHÁC'
+            return rank.get(t, 99), t
+
+        toggles = [{
+            'uid': u.id, 'name': _short(u), 'team': _team(u)[1],
+            'role': role_lbl.get(u.vd_crm_role, ''),
+            'can_receive': u.vd_can_receive_pancake,
+            'can_receive_zalo': u.vd_can_receive_zalo,
+            'can_receive_tiktok': u.vd_can_receive_tiktok,
+            'can_receive_facebook': u.vd_can_receive_facebook,
+        } for u in pool.sorted(lambda u: (_team(u), _short(u)))]
+
+        rows = []
+        for u in Users.browse(list(cube)) | pool.filtered('vd_can_receive_pancake'):
+            cells = cube.get(u.id) or {k: [0] * 7 for k in srcs}
+            total = sum(sum(c) for c in cells.values())
+            rows.append(((_team(u), total, _short(u)), {
+                'uid': u.id, 'name': _short(u),
+                'can_receive': u.vd_can_receive_pancake, 'cells': cells,
+            }))
+        rows.sort(key=lambda r: r[0])
         return {
-            'pancake_report': self._vd_distribution_report(pancake=True),
-            'manual_report': {},
+            'dates': [{'iso': d.isoformat(), 'day': '%d/%d' % (d.day, d.month),
+                       'is_today': d == today} for d in days],
+            'nvs': [r for _k, r in rows],
+            'toggles': toggles,
+            'alert': self._vd_pancake_sync_alert(),
         }
-
-    @api.model
-    def vd_pancake_custom_report(self, date_from, date_to):
-        """PUBLIC cho JS — BỘ LỌC LỊCH: báo cáo CHIA SỐ THEO NGUỒN (Zalo/TikTok/
-        Facebook/Quét) cho khoảng ngày tùy chọn [date_from, date_to] (YYYY-MM-DD).
-        Trả về block cùng cấu trúc với d7/d15/d30 (rows + src_totals + rate…)."""
-        rep = self._vd_distribution_report(
-            pancake=True, custom_from=date_from, custom_to=date_to)
-        return rep.get('custom') or {}
 
     def _vd_inbound_today_chips(self, call_user_domain, scope_user=None, limit=400):
         """KHÁCH GỌI ĐẾN / GỌI NHỠ — gộp theo SĐT (1 KH = 1 chip). Hiện cả gọi nhỡ
@@ -8094,14 +7816,6 @@ class CrmLead(models.Model):
             # vd_crm_lead.zalo_lock_enabled = 1.
             'zalo_lock_enabled': (self.env['ir.config_parameter'].sudo()
                                   .get_param('vd_crm_lead.zalo_lock_enabled', '0') == '1'),
-            # CHIA SỐ (2026-06-05): báo cáo chia số tự động (Pancake) + thủ công.
-            # HOÃN (2026-08-05): _vd_distribution_report tốn ~1.56s (24× _vd_rate_block)
-            # → BỎ khỏi tải chính, client nạp NỀN qua vd_pancake_dist_reports sau khi
-            # dashboard đã hiện (chỉ dùng ở TAB CHIA SỐ + dialog chia số, không phải
-            # màn mặc định). Nhờ vậy mỗi lần load/reload (kể cả sau chuyển số) nhanh
-            # hơn ~1.5s.
-            'pancake_report': {},
-            'manual_report': {},
             'performance': performance,
             # BẢO MẬT (user spec 2026-06-18): buộc NV đổi mật khẩu khi hết chu kỳ
             # 30 ngày — frontend chặn dashboard tới khi đổi xong.

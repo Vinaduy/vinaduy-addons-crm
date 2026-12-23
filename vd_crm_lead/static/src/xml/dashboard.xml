@@ -673,10 +673,8 @@
                                             <span class="o_vd_dash_subview_sub">Hiệu suất từng NV</span>
                                         </span>
                                     </button>
-                                    <!-- Tab CHIA SỐ — CHỈ Quản lý/GĐ (is_manager). Quỳnh Anh (Lọc
-                                         số) dùng panel copy riêng, không xem bảng. Gate theo QUYỀN
-                                         CỐ ĐỊNH (không theo pancake_report async → hết nhấp nháy).
-                                         NV thường không thấy. (user 2026-10-12) -->
+                                    <!-- Tab CHIA SỐ — CHỈ Quản lý/GĐ (is_manager). Lọc số (Quỳnh Anh)
+                                         copy báo cáo qua nút "Báo cáo" trên header. (user 2026-10-12) -->
                                     <button t-if="vmIsManager"
                                             t-att-class="'o_vd_dash_subview_chip o_vd_dash_subview_chip_dist ' + (state.dashSubView === 'dist' ? 'o_active' : '')"
                                             t-on-click="() => this.setDashSubView('dist')">
@@ -892,10 +890,8 @@
                                 </div>
                             </div>
 
-                            <!-- ===== TAB CHIA SỐ: bảng báo cáo đầy đủ (2026-07-24) ===== -->
-                            <div t-if="state.dashSubView === 'dist'" class="o_vd_kh_dist_col">
-                                <t t-call="vd_crm_lead.DistReportFull"/>
-                            </div>
+                            <!-- ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) ===== -->
+                            <t t-if="state.dashSubView === 'dist'" t-call="vd_crm_lead.DistPage"/>
                             </div><!-- /.o_vd_kh_grid -->
 
                             <!-- NV focus: 5 KPI về NV (active/closed/idle/conversion/training) -->
@@ -2439,16 +2435,6 @@
         </div>
     </t>
 
-    <!-- ============================================================
-         LOCK MINI — phủ 1 THẺ trong bảng tổng khi bảng đó của NV bị khoá.
-         Chặn click thẻ + icon ổ khoá + nút admin gỡ. Dùng: t-set cellNv,
-         cellWhich ('new'|'urgent'|'xlvd'), cellLocked rồi t-call.
-         ============================================================ -->
-    <!-- ============================================================
-         FILTER CHIA SỐ (PANCAKE / THỦ CÔNG) — vars: distRep, distTitle, distIcon.
-         Gọn vừa chữ; hover ra báo cáo hôm nay + tháng; chia không đều → đỏ.
-         ============================================================ -->
-    <!-- BÁO CÁO CHIA SỐ ĐẦY ĐỦ (dùng chung: tab admin + panel Lọc số) -->
     <!-- ICON NGUỒN dùng chung (logo thương hiệu SVG, màu đúng) — user 2026-10-11.
          Dùng: <t t-set="src" t-value="'zalo'|'tiktok'|'facebook'|'quet'"/>
                <t t-call="vd_crm_lead.SrcIco"/> -->
@@ -2467,441 +2453,283 @@
         </t>
     </t>
 
-    <t t-name="vd_crm_lead.DistReportFull">
-        <!-- ===== BÁO CÁO DATA NGÀY — 2 TAB: Báo cáo | Chi phí QC (user 2026-10-12) ===== -->
-        <div t-if="state.adspend" class="o_vd_adsp">
-            <!-- Tab bar: CHỈ Quản lý mới có 2 tab. Lọc số (Quỳnh Anh) chỉ xem Báo cáo. -->
-            <div t-if="vmIsManager" class="o_vd_adsp_tabs">
-                <button t-att-class="'o_vd_adsp_tab' + (state.adspendTab === 'report' ? ' o_act' : '')"
-                        t-on-click="() => this.setAdspendTab('report')">📊 Báo cáo</button>
-                <button t-att-class="'o_vd_adsp_tab' + (state.adspendTab === 'cost' ? ' o_act' : '')"
-                        t-on-click="() => this.setAdspendTab('cost')">💰 Chi phí quảng cáo</button>
+    <!-- ============================================================
+         TAB CHIA SỐ — "Quảng cáo & chia số" (user 2026-12-23, theo ảnh mẫu).
+         Data: state.distRep (vd_dist_report, 7 ngày) → distView().
+         ⚙️ = bật/tắt nhận số từng NV · 📋 = báo cáo data ngày gửi Zalo ·
+         "Thử chi phí mẫu" = nhập tiền nạp QC FB + phân bổ theo kỳ ·
+         băng đỏ CHỈ hiện khi có sự cố.
+         ============================================================ -->
+    <t t-name="vd_crm_lead.DistPage">
+        <t t-set="rep" t-value="state.distRep"/>
+        <t t-set="dv" t-value="distView()"/>
+        <div class="o_vd_ds">
+            <t t-if="rep">
+                <div t-if="rep.alert.stopped" class="o_vd_ds_alert">
+                    <b>⛔ Dừng chia số Pancake</b> — đã <b t-esc="rep.alert.hours"/> giờ không bắt được số nào dù vẫn có
+                    <b t-esc="rep.alert.convs_24h"/> hội thoại về trong 24h. Lần cuối có số: <b t-esc="rep.alert.last_phone or '—'"/>.
+                    Kiểm tra Pancake (tự lấy SĐT / webhook).
+                </div>
+                <div t-foreach="rep.alert.silent" t-as="s" t-key="s.platform" class="o_vd_ds_alert">
+                    <b>⚠️ Nguồn <t t-esc="s.label"/> thiếu số</b> — <t t-esc="s.n"/> ngày không có số
+                    (<t t-esc="s.empty_days.join(', ')"/>), lần cuối có số <b t-esc="s.last_date"/>. Chủ nhật không tính.
+                </div>
+            </t>
+
+            <div class="o_vd_ds_head">
+                <div>
+                    <h2 class="o_vd_ds_title">Quảng cáo &amp; chia số</h2>
+                    <div t-if="dv" class="o_vd_ds_sub"><t t-esc="dv.days"/> ngày · <t t-esc="dv.range"/></div>
+                </div>
+                <div class="o_vd_ds_actions">
+                    <button type="button" t-att-class="'o_vd_ds_btn o_vd_ds_btn_icon' + (state.distPanel === 'toggles' ? ' o_on' : '')"
+                            title="Bật/tắt nhận số cho nhân viên"
+                            t-on-click="() => this.toggleDistPanel('toggles')"><i class="fa fa-cog"/></button>
+                    <button type="button" t-att-class="'o_vd_ds_btn o_vd_ds_btn_icon' + (state.distPanel === 'report' ? ' o_on' : '')"
+                            title="Báo cáo data ngày gửi Zalo"
+                            t-on-click="() => this.toggleDistPanel('report')"><i class="fa fa-clipboard"/></button>
+                    <button type="button" t-att-class="'o_vd_ds_btn' + (state.distPanel === 'cost' ? ' o_on' : '')"
+                            t-on-click="() => this.toggleDistPanel('cost')"><i class="fa fa-calculator"/> Thử chi phí mẫu</button>
+                </div>
             </div>
 
-            <!-- ===== TAB BÁO CÁO ===== -->
-            <div t-if="!vmIsManager or state.adspendTab === 'report'" class="o_vd_adsp_pane">
-                <div class="o_vd_adsp_bar">
-                    <span class="o_vd_adsp_lbl">📊 Báo cáo data ngày</span>
-                    <input type="date" class="o_vd_adsp_date"
-                           t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
-                </div>
-                <div t-if="vmIsManager" class="o_vd_adsp_grid">
-                    <div class="o_vd_adsp_tot">Tổng <b t-esc="state.adspend.total_data"/></div>
-                    <div class="o_vd_adsp_src"><t t-set="src" t-value="'quet'"/><t t-call="vd_crm_lead.SrcIco"/> Quét <b t-esc="state.adspend.src_total.quet"/></div>
-                    <div class="o_vd_adsp_src"><t t-set="src" t-value="'facebook'"/><t t-call="vd_crm_lead.SrcIco"/> FB <b t-esc="state.adspend.src_total.facebook"/></div>
-                    <div class="o_vd_adsp_src"><t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/> TikTok <b t-esc="state.adspend.src_total.tiktok"/></div>
-                    <div class="o_vd_adsp_src"><t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/> Zalo <b t-esc="state.adspend.src_total.zalo"/></div>
-                </div>
-                <!-- COPY gửi Zalo — Admin/GĐ + Lọc số/Quỳnh Anh. -->
-                <div t-if="vmIsManager or vmIsLocSo" class="o_vd_adsp_copywrap">
-                    <button class="o_vd_adsp_toggle"
-                            t-on-click="() => state.adspendOpen = !state.adspendOpen">
-                        📋 Báo cáo gửi Zalo <t t-esc="state.adspendOpen ? '▲' : '▼'"/>
-                    </button>
-                    <div t-if="state.adspendOpen" class="o_vd_adsp_drop">
-                        <pre class="o_vd_adsp_pre" t-esc="state.adspend.summary_text"/>
-                        <button class="o_vd_adsp_copy" t-on-click="() => this.copyAdspend()">📋 Copy</button>
+            <t t-if="state.distPanel === 'toggles'" t-call="vd_crm_lead.DistToggles"/>
+            <t t-if="state.distPanel === 'report'" t-call="vd_crm_lead.DistCopy"/>
+            <t t-if="state.distPanel === 'cost'" t-call="vd_crm_lead.DistCost"/>
+
+            <div t-if="!dv" class="o_vd_ds_card o_vd_ds_loading">Đang tải…</div>
+            <t t-else="">
+                <section class="o_vd_ds_card o_vd_ds_overview">
+                    <div class="o_vd_ds_hero">
+                        <div class="o_vd_ds_hero_lbl"><i class="fa fa-calendar"/> <t t-esc="dv.hero.label"/></div>
+                        <div class="o_vd_ds_hero_num"><b t-esc="dv.hero.total"/><span>số đã chia</span></div>
+                        <div class="o_vd_ds_hero_nv"><t t-esc="dv.hero.nv"/> nhân viên nhận số</div>
+                        <svg class="o_vd_ds_hero_art" viewBox="0 0 230 300" aria-hidden="true">
+                            <g fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.4)" stroke-width="1.2" stroke-linejoin="round">
+                                <path d="M30 64 L92 86 V300 H30 Z"/>
+                                <path d="M92 86 L120 74 V300 H92 Z" fill="rgba(255,255,255,.12)"/>
+                                <path d="M30 64 L58 52 L120 74 L92 86 Z" fill="rgba(255,255,255,.16)"/>
+                                <path d="M136 120 L214 96 V300 H136 Z"/>
+                                <path d="M118 112 L136 120 V300 H118 Z" fill="rgba(255,255,255,.12)"/>
+                                <path d="M118 112 L196 88 L214 96 L136 120 Z" fill="rgba(255,255,255,.16)"/>
+                            </g>
+                            <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1">
+                                <path d="M30 88 L92 110 M30 112 L92 134 M30 136 L92 158 M30 160 L92 182 M30 184 L92 206 M30 208 L92 230 M30 232 L92 254 M30 256 L92 278 M51 71 V300 M71 79 V300"/>
+                                <path d="M92 110 L120 98 M92 134 L120 122 M92 158 L120 146 M92 182 L120 170 M92 206 L120 194 M92 230 L120 218 M92 254 L120 242 M92 278 L120 266"/>
+                                <path d="M136 144 L214 120 M136 168 L214 144 M136 192 L214 168 M136 216 L214 192 M136 240 L214 216 M136 264 L214 240 M136 288 L214 264 M162 112 V300 M188 104 V300"/>
+                                <path d="M118 136 L136 144 M118 160 L136 168 M118 184 L136 192 M118 208 L136 216 M118 232 L136 240 M118 256 L136 264 M118 280 L136 288"/>
+                            </g>
+                        </svg>
                     </div>
-                </div>
-            </div>
-
-            <!-- ===== TAB CHI PHÍ QUẢNG CÁO (CHỈ Quản lý) — 2 cột ===== -->
-            <div t-if="vmIsManager and state.adspendTab === 'cost'" class="o_vd_cost">
-                <div class="o_vd_cost_cols">
-                    <!-- Cột TRÁI: nhập chi phí QC FB -->
-                    <div class="o_vd_cost_form">
-                        <div class="o_vd_cost_h">💰 Nhập chi phí QC FB</div>
-                        <label class="o_vd_cost_lbl">Ngày nạp</label>
-                        <input type="date" class="o_vd_cost_date"
-                               t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
-                        <label class="o_vd_cost_lbl">Số tiền nạp (VNĐ)</label>
-                        <input type="text" inputmode="numeric" class="o_vd_cost_in"
-                               t-att-value="state.adspendInput" t-on-input="onAdspendInput"
-                               placeholder="VD 10.000.000"/>
-                        <button class="o_vd_cost_save" t-on-click="() => this.saveAdspend()">Lưu chi phí</button>
-                        <div t-if="state.adspend.alloc_info and state.adspend.cost_per_fb" class="o_vd_cost_now">
-                            Chi phí/1 data FB hôm nay: <b t-esc="formatVnd(state.adspend.cost_per_fb)"/>
-                            <t t-if="state.adspend.fb_count"><br/><t t-esc="state.adspend.fb_count"/> data = <b t-esc="formatVnd(state.adspend.alloc_spend)"/></t>
+                    <div class="o_vd_ds_chart">
+                        <div class="o_vd_ds_chart_head">
+                            <h3 class="o_vd_ds_h3">Số đã chia mỗi ngày</h3>
+                            <button type="button" t-att-class="'o_vd_ds_pill' + (dv.hero.week ? ' o_on' : '')"
+                                    t-on-click="() => this.setDistDay(null)">Cả tuần</button>
+                        </div>
+                        <div class="o_vd_ds_bars">
+                            <button type="button" t-foreach="dv.bars" t-as="b" t-key="b.iso"
+                                    t-att-class="'o_vd_ds_bar' + (b.today ? ' o_today' : '') + (b.sel ? ' o_sel' : '') + (!dv.hero.week and !b.sel ? ' o_dim' : '')"
+                                    t-att-title="'Xem riêng ngày ' + b.day"
+                                    t-on-click="() => this.setDistDay(b_index)">
+                                <span class="o_vd_ds_bar_val" t-esc="b.total"/>
+                                <span class="o_vd_ds_bar_col"><span class="o_vd_ds_bar_fill" t-att-style="'height:' + b.pct + '%'"/></span>
+                                <span class="o_vd_ds_bar_day" t-esc="b.day"/>
+                            </button>
                         </div>
                     </div>
-                    <!-- Cột PHẢI: phân bổ chi phí data theo kỳ -->
-                    <div class="o_vd_cost_alloc">
-                        <div class="o_vd_cost_h">💸 Phân bổ theo kỳ nạp</div>
-                        <div t-if="state.periodsLoading" class="o_vd_cost_loading">Đang tính…</div>
-                        <t t-elif="state.periods and state.periods.periods.length">
-                            <div class="o_vd_period_sub">Tổng từ 1/10: nạp <b t-esc="formatVnd(state.periods.total_spend)"/>
-                                · <b t-esc="state.periods.total_data"/> data FB · TB <b t-esc="formatVnd(state.periods.avg_cost)"/>/data</div>
-                            <table class="o_vd_period_tbl">
+                </section>
+
+                <section class="o_vd_ds_card">
+                    <div class="o_vd_ds_card_head">
+                        <span class="o_vd_ds_ico">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#fff"/><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-2.9 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.4 0-1.9.9-1.9 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>
+                        </span>
+                        <div>
+                            <h3 class="o_vd_ds_h3">Số Facebook tự động đẩy về</h3>
+                            <div class="o_vd_ds_card_sub">Đối chiếu với báo cáo quảng cáo Facebook</div>
+                        </div>
+                    </div>
+                    <t t-set="tbl" t-value="dv.fb"/>
+                    <t t-call="vd_crm_lead.DistTable"/>
+                </section>
+
+                <section class="o_vd_ds_card">
+                    <div class="o_vd_ds_card_head">
+                        <span class="o_vd_ds_ico o_vd_ds_ico_box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                        </span>
+                        <div>
+                            <h3 class="o_vd_ds_h3">Số đã chia theo nguồn</h3>
+                            <div class="o_vd_ds_card_sub">Tổng đã bao gồm các số Facebook ở bảng trên</div>
+                        </div>
+                    </div>
+                    <div class="o_vd_ds_chips">
+                        <button type="button" t-foreach="dv.chips" t-as="c" t-key="c.key"
+                                t-att-class="'o_vd_ds_chip' + (c.on ? ' o_on' : '')"
+                                t-on-click="() => this.setDistSrc(c.key)"><t t-esc="c.label"/><b t-esc="c.total"/></button>
+                    </div>
+                    <t t-set="tbl" t-value="dv.src"/>
+                    <t t-call="vd_crm_lead.DistTable"/>
+                </section>
+            </t>
+        </div>
+    </t>
+
+    <!-- Bảng NV × 7 ngày + Tổng (dùng chung 2 thẻ). vars: dv, tbl {rows, col, total} -->
+    <t t-name="vd_crm_lead.DistTable">
+        <div t-if="!tbl.rows.length" class="o_vd_ds_empty">Chưa có số nào trong <t t-esc="dv.days"/> ngày.</div>
+        <div t-else="" class="o_vd_ds_tblwrap">
+            <table class="o_vd_ds_tbl">
+                <thead>
+                    <tr>
+                        <th class="o_vd_ds_nv">Nhân viên</th>
+                        <th t-foreach="dv.bars" t-as="b" t-key="b.iso" t-att-class="b.sel ? 'o_sel' : ''" t-esc="b.day"/>
+                        <th class="o_vd_ds_sum">Tổng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="tbl.rows" t-as="r" t-key="r.uid" t-att-class="r.off ? 'o_off' : ''"
+                        t-att-title="r.off ? 'Đang tắt nhận số' : ''">
+                        <td class="o_vd_ds_nv" t-esc="r.name"/>
+                        <td t-foreach="r.cells" t-as="n" t-key="n_index"
+                            t-att-class="(n ? '' : 'o_zero') + (n_index === dv.sel ? ' o_sel' : '')" t-esc="n"/>
+                        <td class="o_vd_ds_sum" t-esc="r.total"/>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="o_vd_ds_nv">Tổng cộng</td>
+                        <td t-foreach="tbl.col" t-as="n" t-key="n_index" t-att-class="n_index === dv.sel ? 'o_sel' : ''" t-esc="n"/>
+                        <td class="o_vd_ds_sum" t-esc="tbl.total"/>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </t>
+
+    <!-- ⚙️ Bật/tắt nhận số từng NV: từng nguồn hoặc tắt hẳn (cột "Nhận số"). -->
+    <t t-name="vd_crm_lead.DistToggles">
+        <section class="o_vd_ds_card o_vd_ds_panel">
+            <div class="o_vd_ds_card_head">
+                <div>
+                    <h3 class="o_vd_ds_h3">Bật/tắt nhận số</h3>
+                    <div class="o_vd_ds_card_sub">Tắt riêng từng nguồn, hoặc tắt hẳn ở cột "Nhận số". NV đang tắt không được chia số tự động.</div>
+                </div>
+            </div>
+            <div t-if="!rep" class="o_vd_ds_loading">Đang tải…</div>
+            <div t-elif="!rep.toggles.length" class="o_vd_ds_empty">Chưa có nhân viên nào trong vòng chia số.</div>
+            <div t-else="" class="o_vd_ds_tblwrap">
+                <table class="o_vd_ds_tbl o_vd_ds_toggles">
+                    <thead>
+                        <tr>
+                            <th class="o_vd_ds_nv">Nhân viên</th>
+                            <th t-foreach="distSrcFlags" t-as="f" t-key="f.key">
+                                <span class="o_vd_ds_srch"><t t-set="src" t-value="f.src"/><t t-call="vd_crm_lead.SrcIco"/> <t t-esc="f.label"/></span>
+                            </th>
+                            <th>Nhận số</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="rep.toggles" t-as="r" t-key="r.uid">
+                            <tr t-if="r_index === 0 or r.team !== rep.toggles[r_index - 1].team" class="o_vd_ds_grp">
+                                <td colspan="5" t-esc="r.team"/>
+                            </tr>
+                            <tr t-att-class="r.can_receive ? '' : 'o_off'">
+                                <td class="o_vd_ds_nv"><t t-esc="r.name"/><span t-if="r.role" class="o_vd_ds_role" t-esc="r.role"/></td>
+                                <td t-foreach="distSrcFlags" t-as="f" t-key="f.key">
+                                    <button type="button" t-att-class="'o_vd_ds_sw' + (r.can_receive and r[f.key] ? ' o_on' : '')"
+                                            t-att-disabled="!r.can_receive" t-att-title="'Bật/tắt nhận ' + f.label"
+                                            t-on-click="() => this.toggleDistFlag(r.uid, f.key)"/>
+                                </td>
+                                <td>
+                                    <button type="button" t-att-class="'o_vd_ds_sw o_vd_ds_sw_main' + (r.can_receive ? ' o_on' : '')"
+                                            t-att-title="r.can_receive ? 'Đang nhận số — bấm để TẮT hẳn' : 'Đang tắt — bấm để BẬT nhận số'"
+                                            t-on-click="() => this.toggleDistFlag(r.uid, 'can_receive')"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </t>
+
+    <!-- 📋 Báo cáo data ngày (văn bản copy gửi Zalo). -->
+    <t t-name="vd_crm_lead.DistCopy">
+        <section class="o_vd_ds_card o_vd_ds_panel">
+            <div class="o_vd_ds_card_head">
+                <h3 class="o_vd_ds_h3 o_vd_ds_grow">Báo cáo data ngày gửi Zalo</h3>
+                <input type="date" class="o_vd_ds_input" t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
+                <button type="button" class="o_vd_ds_btn o_vd_ds_btn_primary" t-att-disabled="!state.adspend"
+                        t-on-click="() => this.copyAdspend()"><i class="fa fa-copy"/> Copy</button>
+            </div>
+            <pre t-if="state.adspend" class="o_vd_ds_pre" t-esc="state.adspend.summary_text"/>
+            <div t-else="" class="o_vd_ds_loading">Đang tải…</div>
+        </section>
+    </t>
+
+    <!-- "Thử chi phí mẫu": nhập tiền nạp QC FB thật + phân bổ chi phí theo kỳ nạp. -->
+    <t t-name="vd_crm_lead.DistCost">
+        <section class="o_vd_ds_card o_vd_ds_panel">
+            <div t-if="!state.adspend" class="o_vd_ds_loading">Đang tải…</div>
+            <div t-else="" class="o_vd_ds_cost">
+                <div class="o_vd_ds_cost_form">
+                    <h3 class="o_vd_ds_h3">Nhập chi phí QC Facebook</h3>
+                    <label>Ngày nạp</label>
+                    <input type="date" class="o_vd_ds_input" t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
+                    <label>Số tiền nạp (VNĐ)</label>
+                    <input type="text" inputmode="numeric" class="o_vd_ds_input" placeholder="VD 10.000.000"
+                           t-att-value="state.adspendInput" t-on-input="onAdspendInput"/>
+                    <button type="button" class="o_vd_ds_btn o_vd_ds_btn_primary" t-on-click="() => this.saveAdspend()">Lưu chi phí</button>
+                    <div t-if="state.adspend.alloc_info and state.adspend.cost_per_fb" class="o_vd_ds_cost_now">
+                        Chi phí/1 data FB ngày này: <b><t t-esc="formatVnd(state.adspend.cost_per_fb)"/>đ</b>
+                        <t t-if="state.adspend.fb_count"><br/><t t-esc="state.adspend.fb_count"/> data = <b><t t-esc="formatVnd(state.adspend.alloc_spend)"/>đ</b></t>
+                    </div>
+                </div>
+                <div class="o_vd_ds_cost_alloc">
+                    <h3 class="o_vd_ds_h3">Phân bổ theo kỳ nạp</h3>
+                    <div t-if="state.periodsLoading and !state.periods" class="o_vd_ds_loading">Đang tính…</div>
+                    <t t-elif="state.periods and state.periods.periods.length">
+                        <t t-set="pp" t-value="state.periods.periods"/>
+                        <div class="o_vd_ds_card_sub">Tổng từ <t t-esc="pp[pp.length - 1].start_short"/>: nạp <b><t t-esc="formatVnd(state.periods.total_spend)"/>đ</b>
+                            · <b t-esc="state.periods.total_data"/> data FB · TB <b><t t-esc="formatVnd(state.periods.avg_cost)"/>đ</b>/data</div>
+                        <div class="o_vd_ds_tblwrap">
+                            <table class="o_vd_ds_tbl">
                                 <thead>
                                     <tr>
-                                        <th>Kỳ nạp</th>
-                                        <th class="o_vd_r">Ngày</th>
-                                        <th class="o_vd_r">Tiền nạp</th>
-                                        <th class="o_vd_r">Data FB</th>
-                                        <th class="o_vd_r">Chi phí/data</th>
+                                        <th class="o_vd_ds_nv">Kỳ nạp</th>
+                                        <th class="o_vd_ds_r">Ngày</th>
+                                        <th class="o_vd_ds_r">Tiền nạp</th>
+                                        <th class="o_vd_ds_r">Data FB</th>
+                                        <th class="o_vd_ds_r">Chi phí/data</th>
                                         <th>Trạng thái</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.periods.periods" t-as="p" t-key="p.start"
-                                        t-att-class="p.current ? 'o_vd_period_cur' : ''">
-                                        <td><b t-esc="p.start_short"/> → <t t-esc="p.end_short"/></td>
-                                        <td class="o_vd_r" t-esc="p.days"/>
-                                        <td class="o_vd_r" t-esc="formatVnd(p.topup)"/>
-                                        <td class="o_vd_r"><b t-esc="p.fb_data"/></td>
-                                        <td class="o_vd_r">
-                                            <b t-if="p.cost_per" t-esc="formatVnd(p.cost_per)"/>
-                                            <span t-else="" class="o_vd_period_na">chưa có data</span>
+                                    <tr t-foreach="pp" t-as="p" t-key="p.start" t-att-class="p.current ? 'o_cur' : ''">
+                                        <td class="o_vd_ds_nv"><b t-esc="p.start_short"/> → <t t-esc="p.end_short"/></td>
+                                        <td class="o_vd_ds_r" t-esc="p.days"/>
+                                        <td class="o_vd_ds_r"><t t-esc="formatVnd(p.topup)"/>đ</td>
+                                        <td class="o_vd_ds_r"><b t-esc="p.fb_data"/></td>
+                                        <td class="o_vd_ds_r">
+                                            <b t-if="p.cost_per"><t t-esc="formatVnd(p.cost_per)"/>đ</b>
+                                            <span t-else="" class="o_zero">chưa có data</span>
                                         </td>
                                         <td>
-                                            <span t-if="p.current" class="o_vd_period_tag o_vd_period_run">⏳ Đang chạy</span>
-                                            <span t-else="" class="o_vd_period_tag o_vd_period_done">✅ Đã chốt</span>
+                                            <span t-if="p.current" class="o_vd_ds_tag o_vd_ds_tag_run">⏳ Đang chạy</span>
+                                            <span t-else="" class="o_vd_ds_tag o_vd_ds_tag_done">✅ Đã chốt</span>
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
-                            <div class="o_vd_period_note">Chi phí/1 data = tiền nạp kỳ ÷ data FB mới trong kỳ. Kỳ đang chạy sẽ CHỐT khi nạp lần kế tiếp.</div>
-                        </t>
-                        <div t-else="" class="o_vd_cost_loading">Chưa có kỳ nạp nào.</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Ma trận chia số đầy đủ — CHỈ Quản lý/GĐ (user 2026-10-12). -->
-        <t t-if="vmIsManager">
-            <t t-set="distRep" t-value="state.pancake_report"/>
-            <t t-set="distTitle" t-value="'CHIA SỐ'"/>
-            <t t-set="distIcon" t-value="'fa-bolt'"/>
-            <t t-set="distShowTarget" t-value="true"/>
-            <t t-set="distPanel" t-value="true"/>
-            <t t-call="vd_crm_lead.DistFilter"/>
-        </t>
-    </t>
-
-    <t t-name="vd_crm_lead.DistFilter">
-        <div t-if="distRep and distRep.today"
-             t-att-class="'o_vd_pancake_filter' + (distRep.today.uneven ? ' o_vd_pancake_uneven' : '') + (distPanel ? ' o_vd_pancake_filter_panel' : '')">
-            <!-- Chip nhãn (icon + cảnh báo) — CHỈ khi là filter hover, ẩn ở chế độ TAB -->
-            <i t-if="!distPanel" t-att-class="'fa o_vd_pancake_ico ' + distIcon"/>
-            <div t-if="!distPanel" class="o_vd_pancake_lbl">
-                <span class="o_vd_pancake_title"><t t-esc="distTitle"/></span>
-                <span t-if="distRep.today.uneven" class="o_vd_pancake_warn">Chia không đều số</span>
-                <span t-if="distShowTarget and distRep.today.under_count"
-                      class="o_vd_pancake_under">
-                    ⚠️ <t t-esc="distRep.today.under_count"/>/<t t-esc="distRep.today.eligible"/> NV
-                    chưa đủ <t t-esc="distRep.today.target"/> khách hôm nay
-                </span>
-                <span t-if="distShowTarget and distRep.alert and distRep.alert.stopped"
-                      class="o_vd_pancake_stopchip">⛔ DỪNG CHIA SỐ PANCAKE</span>
-                <span t-if="distShowTarget and distRep.alert and distRep.alert.silent and distRep.alert.silent.length"
-                      class="o_vd_pancake_stopchip o_vd_pancake_silentchip">⚠️ Nguồn <t t-foreach="distRep.alert.silent" t-as="s" t-key="s.platform"><t t-if="s_index"> + </t><t t-esc="s.label"/></t> thiếu số</span>
-            </div>
-            <!-- Nội dung báo cáo: hover popover (filter) HOẶC bảng tĩnh full (tab). -->
-            <div t-att-class="'o_vd_pancake_pop' + (distShowTarget ? ' o_vd_pancake_pop_wide' : '') + (distPanel ? ' o_vd_pancake_pop_static' : '')">
-                <div class="o_vd_pancake_pop_head">⚡ BÁO CÁO CHIA SỐ — <t t-esc="distTitle"/></div>
-
-
-                <!-- ⛔ BANNER DỪNG CHIA SỐ PANCAKE: webhook còn nhận hội thoại nhưng
-                     lâu rồi không bắt được số nào → pipeline xin số hỏng. -->
-                <div t-if="distShowTarget and distRep.alert and distRep.alert.stopped"
-                     class="o_vd_pk_stopped">
-                    <div class="o_vd_pk_stopped_ttl">⛔ DỪNG CHIA SỐ PANCAKE</div>
-                    <div class="o_vd_pk_stopped_sub">
-                        Đã <b><t t-esc="distRep.alert.hours"/> giờ</b> không nhận được số nào
-                        dù vẫn có <b><t t-esc="distRep.alert.convs_24h"/></b> hội thoại về trong 24h.
-                        Lần cuối có số: <b><t t-esc="distRep.alert.last_phone"/></b>.
-                        → Kiểm tra Pancake (cấu hình tự lấy SĐT / webhook gửi phone_info).
-                    </div>
-                </div>
-
-                <!-- ⚠️ BANNER NGUỒN ZALO/TIKTOK THIẾU SỐ THEO NGÀY (Chủ nhật không tính). -->
-                <div t-if="distShowTarget and distRep.alert and distRep.alert.silent and distRep.alert.silent.length"
-                     class="o_vd_pk_stopped o_vd_pk_silent">
-                    <div class="o_vd_pk_stopped_ttl">⚠️ NGUỒN THIẾU SỐ THEO NGÀY</div>
-                    <div class="o_vd_pk_stopped_sub" t-foreach="distRep.alert.silent" t-as="s" t-key="s.platform">
-                        <b><t t-esc="s.label"/></b>: <t t-esc="s.n"/> ngày không có số
-                        (<t t-esc="s.empty_days.join(', ')"/>) — lần cuối có số <b><t t-esc="s.last_date"/></b>.
-                    </div>
-                    <div class="o_vd_pk_stopped_sub">Chủ nhật không tính. → Kiểm tra token Zalo / webhook TikTok trên Pancake.</div>
-                </div>
-
-                <!-- ===== Ô TRÊN CÙNG: TỶ LỆ XIN ĐƯỢC SỐ + 7 NGÀY GẦN NHẤT ===== -->
-
-                <!-- ===== BẢNG CHIA SỐ GỘP + BỘ LỌC KỲ (user 2026-08-28):
-                     1 bảng duy nhất, chọn Hôm nay / Hôm qua / Tháng này. ===== -->
-                <div class="o_vd_pancake_sec">
-                    <!-- 📊 XIN SỐ TỪ ĐẦU THÁNG — đã có số / chưa có số + danh sách
-                         khách chưa có số để NV check (user spec 2026-09-27). -->
-                    <div class="o_vd_pk_toolbar">
-                        <div class="o_vd_pk_periodtabs">
-                            <button type="button"
-                                    t-att-class="'o_vd_pk_periodtab o_vd_pk_tab_days' + (state.distPeriodSel === 'd7' ? ' o_active' : '')"
-                                    t-on-click.stop="() => this.setDistPeriod('d7')">7 ngày qua</button>
-                            <button type="button"
-                                    t-att-class="'o_vd_pk_periodtab o_vd_pk_tab_days' + (state.distPeriodSel === 'd15' ? ' o_active' : '')"
-                                    t-on-click.stop="() => this.setDistPeriod('d15')">15 ngày qua</button>
-                            <button type="button"
-                                    t-att-class="'o_vd_pk_periodtab o_vd_pk_tab_days' + (state.distPeriodSel === 'd30' ? ' o_active' : '')"
-                                    t-on-click.stop="() => this.setDistPeriod('d30')">30 ngày qua</button>
                         </div>
-                        <div class="o_vd_pk_tools_right">
-                            <div class="o_vd_pk_search">
-                                <i class="fa fa-search"/>
-                                <input type="text" placeholder="Tìm nhân viên…"
-                                       t-att-value="state.distSearch"
-                                       t-on-input="(ev) => this.onDistSearch(ev)"/>
-                                <button t-if="state.distSearch" type="button" class="o_vd_pk_search_clear"
-                                        t-on-click.stop="() => { this.state.distSearch = ''; }" title="Xóa tìm kiếm">×</button>
-                            </div>
-                            <div t-att-class="'o_vd_pk_datefilter' + (state.distPeriodSel === 'custom' ? ' o_active' : '')">
-                                <i class="fa fa-calendar"/>
-                                <input type="date" t-att-value="state.distDateFrom"
-                                       t-on-change="(ev) => { this.state.distDateFrom = ev.target.value; }" title="Từ ngày"/>
-                                <span class="o_vd_pk_date_sep">→</span>
-                                <input type="date" t-att-value="state.distDateTo"
-                                       t-on-change="(ev) => { this.state.distDateTo = ev.target.value; }" title="Đến ngày"/>
-                                <button type="button" class="o_vd_pk_date_apply"
-                                        t-on-click.stop="() => this.onDistDateApply()" title="Xem khoảng ngày đã chọn">Xem</button>
-                                <button t-if="state.distPeriodSel === 'custom' or state.distDateFrom or state.distDateTo"
-                                        type="button" class="o_vd_pk_search_clear"
-                                        t-on-click.stop="() => this.clearDistDate()" title="Bỏ lọc ngày">×</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ===== MA TRẬN SỐ FACEBOOK: NV (dòng) × NGÀY (cột) =====
-                         Ô = số FACEBOOK tự đẩy về NV đó trong ngày đó (để so sánh
-                         kết quả chạy QC FB — user 2026-10-12).
-                         Cột tên NV ghim trái, phần ngày cuộn ngang khi 30 ngày.
-                         user 2026-09-30 -->
-                    <t t-if="isDailyPeriod(state.distPeriodSel) and !state.distShowToggles">
-                        <div t-if="state.combinedLoading" class="o_vd_pk_daily_loading">
-                            Đang tải ma trận…
-                        </div>
-                        <t t-elif="state.combinedRep">
-                            <t t-set="cr" t-value="state.combinedRep"/>
-                            <t t-set="cnvs" t-value="combinedNvRows(cr)"/>
-
-                            <!-- ===== BẢNG 1 (CÓ MÀU): CHỈ FACEBOOK theo ngày — để so
-                                 sánh với kết quả chạy QC FB (user 2026-10-12). ===== -->
-                            <div class="o_vd_pk_srcday_head">📊 Số Facebook tự đẩy theo ngày <span style="font-weight:400;opacity:.7">(để so sánh kết quả chạy QC)</span></div>
-                            <div class="o_vd_pk_mx_wrap">
-                                <table class="o_vd_pk_mx">
-                                    <thead>
-                                        <tr>
-                                            <th class="o_vd_pk_mx_nv">Nhân viên</th>
-                                            <th t-foreach="cr.dates" t-as="c" t-key="c.iso"
-                                                t-att-class="'o_vd_pk_mx_d' + (c.is_today ? ' o_today' : '') + (c.is_weekend ? ' o_weekend' : '')">
-                                                <t t-esc="c.day"/>
-                                            </th>
-                                            <th class="o_vd_pk_mx_sum">Tổng</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-foreach="cnvs" t-as="nv" t-key="nv.uid">
-                                            <tr t-if="nv_index === 0 or nv.team !== cnvs[nv_index - 1].team" class="o_vd_pk_mx_grp">
-                                                <td t-att-colspan="cr.dates.length + 2"><t t-esc="nv.team"/></td>
-                                            </tr>
-                                            <tr t-att-class="nv.can_receive ? '' : 'o_off'">
-                                                <td class="o_vd_pk_mx_nv" t-att-title="nv.can_receive ? '' : 'Đang TẮT nhận số'"><t t-esc="nv.name"/><span t-if="nv.is_boss" class="o_vd_pk_role"><t t-esc="nv.role"/></span></td>
-                                                <td t-foreach="nv.auto_cells" t-as="n" t-key="n_index"
-                                                    t-att-class="'o_vd_pk_mx_c' + cellTone(n) + (cr.dates[n_index].is_today ? ' o_today' : '')">
-                                                    <t t-esc="n || '·'"/>
-                                                </td>
-                                                <td class="o_vd_pk_mx_sum"><t t-esc="nv.auto_total"/></td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="o_vd_pk_grandfoot">
-                                            <td class="o_vd_pk_mx_nv">Cộng</td>
-                                            <td t-foreach="cr.auto_col" t-as="n" t-key="n_index"
-                                                t-att-class="'o_vd_pk_mx_c' + cellTone(n) + (cr.dates[n_index].is_today ? ' o_today' : '')">
-                                                <t t-esc="n || '·'"/>
-                                            </td>
-                                            <td class="o_vd_pk_mx_sum"><t t-esc="cr.auto_grand"/></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                            <div class="o_vd_pk_mx_legend">
-                                <span class="o_vd_pk_lg"><i class="o_vd_pk_sw o_t0"/>0 số</span>
-                                <span class="o_vd_pk_lg"><i class="o_vd_pk_sw o_t12"/>1–2</span>
-                                <span class="o_vd_pk_lg"><i class="o_vd_pk_sw o_t34"/>3–4</span>
-                                <span class="o_vd_pk_lg"><i class="o_vd_pk_sw o_t5"/>≥5</span>
-                                <span class="o_vd_pk_lg o_vd_pk_lg_note">· Chỉ số Facebook tự đẩy (so sánh QC FB) · Dòng mờ = NV đang tắt</span>
-                            </div>
-
-                            <!-- ===== BẢNG 2 (KHÔNG MÀU): chia theo NGUỒN, mỗi ngày 4 cột con. ===== -->
-                            <div class="o_vd_pk_srcday_head">📋 Chi tiết theo nguồn — mỗi ngày: <t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/> Zalo · <t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/> TikTok · <t t-set="src" t-value="'facebook'"/><t t-call="vd_crm_lead.SrcIco"/> Facebook · <t t-set="src" t-value="'quet'"/><t t-call="vd_crm_lead.SrcIco"/> Quét</div>
-                            <div class="o_vd_pk_mx_wrap">
-                                <table class="o_vd_pk_mx o_vd_pk_mx_comb o_vd_pk_mx_plain">
-                                    <thead>
-                                        <tr>
-                                            <th class="o_vd_pk_mx_nv" rowspan="2">Nhân viên</th>
-                                            <th t-foreach="cr.dates" t-as="c" t-key="c.iso" colspan="4"
-                                                t-att-class="'o_vd_pk_mx_dgrp' + (c.is_today ? ' o_today' : '') + (c.is_weekend ? ' o_weekend' : '')">
-                                                <t t-esc="c.day"/>
-                                            </th>
-                                            <th class="o_vd_pk_mx_sum" rowspan="2">Tổng</th>
-                                        </tr>
-                                        <tr>
-                                            <t t-foreach="cr.dates" t-as="c" t-key="c.iso">
-                                                <th class="o_vd_pk_mx_sub o_vd_pk_dstart" t-att-title="'Zalo ' + c.day"><t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/></th>
-                                                <th class="o_vd_pk_mx_sub" t-att-title="'TikTok ' + c.day"><t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/></th>
-                                                <th class="o_vd_pk_mx_sub" t-att-title="'Facebook ' + c.day"><t t-set="src" t-value="'facebook'"/><t t-call="vd_crm_lead.SrcIco"/></th>
-                                                <th class="o_vd_pk_mx_sub" t-att-title="'Quét ' + c.day"><t t-set="src" t-value="'quet'"/><t t-call="vd_crm_lead.SrcIco"/></th>
-                                            </t>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-foreach="cnvs" t-as="nv" t-key="nv.uid">
-                                            <tr t-if="nv_index === 0 or nv.team !== cnvs[nv_index - 1].team" class="o_vd_pk_mx_grp">
-                                                <td t-att-colspan="cr.dates.length * 4 + 2"><t t-esc="nv.team"/></td>
-                                            </tr>
-                                            <tr t-att-class="nv.can_receive ? '' : 'o_off'">
-                                                <td class="o_vd_pk_mx_nv" t-att-title="nv.can_receive ? '' : 'Đang TẮT nhận số'"><t t-esc="nv.name"/><span t-if="nv.is_boss" class="o_vd_pk_role"><t t-esc="nv.role"/></span></td>
-                                                <t t-foreach="cr.dates" t-as="c" t-key="c.iso">
-                                                    <td t-foreach="nv.sources" t-as="s" t-key="s.key"
-                                                        t-att-class="'o_vd_pk_mx_c' + (s_index === 0 ? ' o_vd_pk_dstart' : '') + (c.is_today ? ' o_today' : '')">
-                                                        <t t-esc="s.cells[c_index] || '·'"/>
-                                                    </td>
-                                                </t>
-                                                <td class="o_vd_pk_mx_sum"><t t-esc="nv.total"/></td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="o_vd_pk_grandfoot">
-                                            <td class="o_vd_pk_mx_nv">Cộng</td>
-                                            <t t-foreach="cr.dates" t-as="c" t-key="c.iso">
-                                                <td t-foreach="cr.src_day" t-as="s" t-key="s.key"
-                                                    t-att-class="(s_index === 0 ? 'o_vd_pk_dstart' : '') + (c.is_today ? ' o_today' : '')">
-                                                    <t t-esc="s.cells[c_index] || '·'"/>
-                                                </td>
-                                            </t>
-                                            <td class="o_vd_pk_mx_sum"><t t-esc="cr.grand"/></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </t>
+                        <div class="o_vd_ds_note">Chi phí/1 data = tiền nạp kỳ ÷ data FB mới trong kỳ. Kỳ đang chạy sẽ CHỐT khi nạp lần kế tiếp.</div>
                     </t>
-
-                    <div t-if="state.customLoading" class="o_vd_pk_daily_loading">Đang tải khoảng ngày đã chọn…</div>
-                    <t t-set="dsel" t-value="distPeriodReport(distRep)"/>
-                    <t t-if="dsel and !state.customLoading">
-                        <div class="o_vd_pancake_sec_head">
-                            <div class="o_vd_pk_head_info">
-                                📅 <b><t t-esc="dsel.label"/></b> — <b><t t-esc="dsel.total"/></b> số
-                                <span t-if="dsel.nv_count != null">, chia cho <b><t t-esc="dsel.nv_count"/></b> NV</span>
-                                <div t-if="dsel.rate" class="o_vd_pk_rate_tot">
-                                    💬 Khách nhắn: <b><t t-esc="dsel.rate.all.total"/></b>
-                                    · 📞 Xin được số: <b><t t-esc="dsel.rate.all.with_phone"/></b>
-                                    · Tỷ lệ xin số: <b><t t-esc="dsel.rate.all.pct"/>%</b>
-                                </div>
-                            </div>
-                            <button t-att-class="'o_vd_pk_setbtn' + (state.distShowToggles ? ' o_on' : '')"
-                                    t-on-click.stop="() => this.togglePancakeToggles()"
-                                    t-att-title="state.distShowToggles ? 'Ẩn công tắc bật/tắt chia số' : 'Hiện công tắc bật/tắt chia số'">
-                                <i class="fa fa-cog me-1"/><t t-esc="state.distShowToggles ? 'Ẩn cài đặt' : 'Cài đặt'"/>
-                            </button>
-                        </div>
-                        <!-- ===== CHẾ ĐỘ CÀI ĐẶT (⚙️): CHỈ danh sách ĐỦ NV + công tắc,
-                             KHÔNG hiện ma trận (user 2026-10-04). ===== -->
-                        <t t-if="state.distShowToggles">
-                            <t t-set="srows" t-value="distSettingsRows(dsel)"/>
-                            <div t-if="!srows.length" class="o_vd_pancake_empty">Không có NV khớp tìm kiếm.</div>
-                            <div t-else="" class="o_vd_pk_setlist">
-                                <div class="o_vd_pk_setrow o_vd_pk_sethead">
-                                    <span class="o_vd_pk_setname">Nhân viên</span>
-                                    <span class="o_vd_pk_setcell"><t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/> Zalo</span>
-                                    <span class="o_vd_pk_setcell"><t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/> TikTok</span>
-                                    <span class="o_vd_pk_setcell"><t t-set="src" t-value="'facebook'"/><t t-call="vd_crm_lead.SrcIco"/> Facebook</span>
-                                    <span class="o_vd_pk_setcell">Nhận số</span>
-                                </div>
-                                <t t-foreach="srows" t-as="r" t-key="r.uid">
-                                    <div t-if="r_index === 0 or r.team !== srows[r_index - 1].team" class="o_vd_pk_setgrp"><t t-esc="r.team"/></div>
-                                    <div t-att-class="'o_vd_pk_setrow' + (r.can_receive ? '' : ' o_off')">
-                                        <span class="o_vd_pk_setname"><t t-esc="r.name"/><span t-if="r.is_boss" class="o_vd_pk_role"><t t-esc="r.role"/></span></span>
-                                        <span class="o_vd_pk_setcell">
-                                            <button t-att-class="'o_vd_src_toggle ' + ((r.can_receive and r.can_receive_zalo) ? 'o_on' : 'o_off')"
-                                                    t-att-disabled="r.can_receive ? false : true"
-                                                    t-on-click.stop.prevent="() => this.onToggleZaloNV(r.uid)" title="Bật/Tắt nhận Zalo"><span class="o_vd_src_knob"/></button>
-                                        </span>
-                                        <span class="o_vd_pk_setcell">
-                                            <button t-att-class="'o_vd_src_toggle ' + ((r.can_receive and r.can_receive_tiktok) ? 'o_on' : 'o_off')"
-                                                    t-att-disabled="r.can_receive ? false : true"
-                                                    t-on-click.stop.prevent="() => this.onToggleTiktokNV(r.uid)" title="Bật/Tắt nhận TikTok"><span class="o_vd_src_knob"/></button>
-                                        </span>
-                                        <span class="o_vd_pk_setcell">
-                                            <button t-att-class="'o_vd_src_toggle ' + ((r.can_receive and r.can_receive_facebook) ? 'o_on' : 'o_off')"
-                                                    t-att-disabled="r.can_receive ? false : true"
-                                                    t-on-click.stop.prevent="() => this.onToggleFacebookNV(r.uid)" title="Bật/Tắt nhận Facebook"><span class="o_vd_src_knob"/></button>
-                                        </span>
-                                        <span class="o_vd_pk_setcell">
-                                            <button t-att-class="'o_vd_pk_toggle ' + (r.can_receive ? 'o_on' : 'o_off')"
-                                                    t-on-click.stop.prevent="() => this.onTogglePancakeNV(r.uid)"
-                                                    t-att-title="r.can_receive ? 'Đang nhận số — bấm để TẮT (tắt hết nguồn)' : 'Đang tắt — bấm để BẬT nhận số'"><span class="o_vd_pk_knob"/></button>
-                                        </span>
-                                    </div>
-                                </t>
-                            </div>
-                            <div class="o_vd_pk_daily_note">Bật/tắt từng nguồn hoặc tắt hẳn (cột "Nhận số"). NV tắt sẽ KHÔNG hiện trong ma trận.</div>
-                        </t>
-
-                        <!-- ===== KỲ LỊCH (từ ngày–đến ngày): bảng NV × nguồn gộp.
-                             Kỳ 7/15/30 đã dùng MA TRẬN TỔNG HỢP ở trên. ===== -->
-                        <t t-elif="state.distPeriodSel === 'custom'">
-                            <t t-set="mrows" t-value="distMatrixRows(dsel)"/>
-                            <t t-set="mtot" t-value="distRowsTotals(mrows)"/>
-                            <div t-if="!mrows.length" class="o_vd_pancake_empty">
-                                Không có NV đang bật nhận số<t t-if="state.distSearch"> khớp "<t t-esc="state.distSearch"/>"</t>.
-                            </div>
-                            <div t-else="" class="o_vd_pk_mx_wrap">
-                                <table class="o_vd_pk_mx o_vd_pk_mx_src o_vd_pk_mx_plain">
-                                    <thead>
-                                        <tr>
-                                            <th class="o_vd_pk_mx_nv">Nhân viên</th>
-                                            <th><t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/> Zalo</th>
-                                            <th><t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/> TikTok</th>
-                                            <th><t t-set="src" t-value="'facebook'"/><t t-call="vd_crm_lead.SrcIco"/> Facebook</th>
-                                            <th><t t-set="src" t-value="'quet'"/><t t-call="vd_crm_lead.SrcIco"/> Quét</th>
-                                            <th class="o_vd_pk_mx_sum">Tổng</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-foreach="mrows" t-as="r" t-key="r.uid">
-                                            <tr t-if="r_index === 0 or r.team !== mrows[r_index - 1].team" class="o_vd_pk_mx_grp">
-                                                <td colspan="6"><t t-esc="r.team"/></td>
-                                            </tr>
-                                            <tr t-att-class="r.can_receive ? '' : 'o_off'">
-                                                <td class="o_vd_pk_mx_nv" t-att-title="r.can_receive ? '' : 'Đang TẮT nhận số (vẫn có số trong kỳ)'"><t t-esc="r.name"/><span t-if="r.is_boss" class="o_vd_pk_role"><t t-esc="r.role"/></span></td>
-                                                <td class="o_vd_pk_mx_c"><t t-esc="r.zalo || '·'"/></td>
-                                                <td class="o_vd_pk_mx_c"><t t-esc="r.tiktok || '·'"/></td>
-                                                <td class="o_vd_pk_mx_c"><t t-esc="r.facebook || '·'"/></td>
-                                                <td class="o_vd_pk_mx_c"><t t-esc="r.quet || '·'"/></td>
-                                                <td class="o_vd_pk_mx_sum"><t t-esc="r.count"/></td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <td class="o_vd_pk_mx_nv">Cộng</td>
-                                            <td><t t-esc="mtot.zalo"/></td>
-                                            <td><t t-esc="mtot.tiktok"/></td>
-                                            <td><t t-esc="mtot.facebook"/></td>
-                                            <td><t t-esc="mtot.quet"/></td>
-                                            <td class="o_vd_pk_mx_sum"><t t-esc="mtot.total"/></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </t>
-                    </t>
+                    <div t-else="" class="o_vd_ds_empty">Chưa có kỳ nạp nào.</div>
                 </div>
             </div>
-        </div>
+        </section>
     </t>
 
     <!-- ============================================================
