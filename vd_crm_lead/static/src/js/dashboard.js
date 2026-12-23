@@ -130,6 +130,19 @@ export class VdOmiDialog extends Component {
 
 // User spec 2026-05-31: nhớ NV manager đang xem qua F5 (sessionStorage, theo tab).
 const VD_DASH_NV_KEY = "vd_dash_selected_nv";
+// Nhớ tab Chia số (qua F5) + trang con đang mở ⚙️ / Chi phí (cả khi mở lại tab)
+// — user 2026-12-23: "reload hay bấm vào tab chia số thì luôn quay về trang báo cáo".
+const VD_DASH_SUB_KEY = "vd_dash_subview";
+const VD_DIST_PANEL_KEY = "vd_dist_panel";
+function vdSessionSet(key, value) {
+    try {
+        if (value) {
+            browser.sessionStorage.setItem(key, value);
+        } else {
+            browser.sessionStorage.removeItem(key);
+        }
+    } catch (_e) { /* sessionStorage bị chặn → bỏ qua */ }
+}
 
 // Phân biệt "F5 / page reload" vs "click menu Dashboard NV trong SPA".
 // Module-scope flag chỉ reset khi bundle JS chạy lại = full page reload (F5).
@@ -273,7 +286,7 @@ export class VdCrmDashboard extends Component {
             distTo: "",             // ô lọc đến ngày
             distDay: null,          // index ngày xem riêng trên biểu đồ (null = cả kỳ)
             distSrc: "all",         // chip nguồn của bảng "theo nguồn"
-            distPanel: null,        // panel đang mở: 'toggles' | 'report' | 'cost' | null
+            distPanel: null,        // trang con đang mở: 'toggles' | 'cost' | null (nhớ qua F5)
             adspend: null,          // vd_adspend_daily: {summary_text, topup_today, cost_per_fb...}
             adspendDate: "",        // iso ngày đang xem (mặc định hôm nay)
             adspendInput: "",       // ô nhập tiền QC FB
@@ -362,9 +375,15 @@ export class VdCrmDashboard extends Component {
                 if (savedNv) {
                     this.state.selected_user_id = savedNv;
                 }
+                this._restoreDist = browser.sessionStorage.getItem(VD_DASH_SUB_KEY) === "dist";
             } else {
                 // Vào lại qua menu → reset về danh sách NV cho đồng bộ với F5 sau đó.
                 browser.sessionStorage.removeItem(VD_DASH_NV_KEY);
+                browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
+            }
+            const distPanel = browser.sessionStorage.getItem(VD_DIST_PANEL_KEY);
+            if (distPanel === "toggles" || distPanel === "cost") {
+                this.state.distPanel = distPanel;
             }
         } catch (_e) { /* sessionStorage bị chặn → bỏ qua, dùng mặc định */ }
 
@@ -594,6 +613,7 @@ export class VdCrmDashboard extends Component {
             this._dirDefaultPersonal = false;
 
             await this.loadDashboard();
+            if (this._restoreDist && this.vmIsManager) this.setDashSubView("dist");
             // (Đã bỏ tải bảng THƯỞNG treo — menu cấu hình tiền thưởng đã gỡ; bonusTier
             //  dùng mốc mặc định. Bớt 1 RPC mỗi lần mở dashboard — 2026-09-18.)
             // Nạp SẴN ghi âm tham khảo (global) → hover ra NGAY. Chạy nền.
@@ -831,13 +851,18 @@ export class VdCrmDashboard extends Component {
         this.state.distSrc = key;
     }
 
-    // ⚙️ công tắc | 📋 báo cáo gửi Zalo | Chi phí quảng cáo: mở RIÊNG 1 nội dung
-    // (ẩn báo cáo); bấm lại nút đó hoặc "← Báo cáo" để quay về.
+    // ⚙️ công tắc | Chi phí quảng cáo: mở RIÊNG 1 nội dung (ẩn báo cáo); bấm lại nút
+    // đó hoặc "← Báo cáo" để quay về. Trang đang mở được nhớ qua F5 / mở lại tab.
     toggleDistPanel(which) {
         this.state.distPanel = this.state.distPanel === which ? null : which;
-        if (!this.state.distPanel || which === "toggles") return;
+        vdSessionSet(VD_DIST_PANEL_KEY, this.state.distPanel);
+        this._loadDistPanelData();
+    }
+
+    _loadDistPanelData() {
+        if (this.state.distPanel !== "cost") return;
         if (!this.state.adspend) this.loadAdspend(this.state.adspendDate);
-        if (which === "cost") this.loadPeriods();
+        this.loadPeriods();
     }
 
     // Cột công tắc theo nguồn trong danh sách ⚙️.
@@ -878,7 +903,7 @@ export class VdCrmDashboard extends Component {
         }
     }
 
-    // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (📋 gửi Zalo / "Chi phí quảng cáo") =====
+    // ===== BÁO CÁO DATA NGÀY (nút "Báo cáo" header Lọc số) + TIỀN QC FB ("Chi phí quảng cáo") =====
     async loadAdspend(dateIso) {
         try {
             const r = await this.orm.call("crm.lead", "vd_adspend_daily", [dateIso || null]);
@@ -916,6 +941,52 @@ export class VdCrmDashboard extends Component {
         } catch (e) {
             this.notification.add("Lưu tiền QC lỗi.", { type: "danger" });
         }
+    }
+    // Điền / xoá NGÀY HẾT TIỀN của 1 kỳ nạp (user 2026-12-23) → tính lại các kỳ.
+    async setAdspendEnd(p, ev) {
+        try {
+            await this.orm.call("vd.ad.spend", "vd_adspend_set_end", [p.start_iso, ev.target.value || false]);
+            await Promise.all([this.loadAdspend(this.state.adspendDate), this.loadPeriods()]);
+        } catch (e) {
+            ev.target.value = p.end_iso || "";
+            this.notification.add((e.data && e.data.message) || e.message || "Lưu ngày hết tiền lỗi.",
+                                  { type: "danger" });
+        }
+    }
+    // Biểu đồ "Chi phí quảng cáo" (user 2026-12-23): cột = số data FB mỗi kỳ nạp,
+    // đường = chi phí/1 data, nét đứt = trung bình. Cũ → mới, tối đa 12 kỳ gần nhất,
+    // bỏ dòng "Không chạy QC"; kỳ chưa có data thì không chấm điểm chi phí.
+    costChart() {
+        const P = this.state.periods;
+        const all = P ? P.periods.filter((p) => !p.gap).reverse() : [];
+        if (!all.length) return null;
+        const list = all.slice(-12);
+        const W = 1200, H = 300, x0 = 60, x1 = W - 86, top = 34, base = H - 52;
+        const band = (x1 - x0) / list.length;
+        const bw = Math.min(64, band * 0.56);
+        const maxN = Math.max(1, ...list.map((p) => p.fb_data));
+        const maxC = Math.max(1, P.avg_cost, ...list.map((p) => p.cost_per));
+        const yN = (v) => base - (v / maxN) * (base - top);
+        const yC = (v) => base - (v / maxC) * (base - top);
+        const short = (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
+        const pts = list.map((p, i) => {
+            const x = x0 + band * (i + 0.5);
+            return {
+                key: p.key, x, label: p.start_short, cur: p.current, n: p.fb_data,
+                bx: x - bw / 2, by: yN(p.fb_data), bw, bh: base - yN(p.fb_data),
+                cost: p.cost_per, cy: yC(p.cost_per), costLbl: short(p.cost_per),
+                tip: `${p.start_short} → ${p.end_short}: nạp ${this.formatVnd(p.topup)}đ · ${p.fb_data} data · `
+                    + (p.cost_per ? `${this.formatVnd(p.cost_per)}đ/data` : "chưa có data"),
+            };
+        });
+        const ticks = (max, y, fmt) => [0, 0.5, 1].map((f) => ({ y: y(max * f), v: fmt(Math.round(max * f)) }));
+        return {
+            W, H, x0, x1, base, pts, more: all.length - list.length,
+            line: pts.filter((p) => p.cost).map((p) => `${p.x.toFixed(1)},${p.cy.toFixed(1)}`).join(" "),
+            avgY: yC(P.avg_cost),
+            ticksN: ticks(maxN, yN, String),
+            ticksC: ticks(maxC, yC, short),
+        };
     }
     async copyAdspend() {
         const txt = (this.state.adspend && this.state.adspend.summary_text) || "";
@@ -1246,7 +1317,11 @@ export class VdCrmDashboard extends Component {
 
     setDashSubView(mode) {
         if (this.state.dashSubView !== mode) this.state.dashSubView = mode;
-        if (mode === "dist") this.loadDistReport();
+        vdSessionSet(VD_DASH_SUB_KEY, mode === "dist" ? mode : null);
+        if (mode === "dist") {
+            this.loadDistReport();
+            this._loadDistPanelData();
+        }
     }
 
     /**

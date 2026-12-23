@@ -6980,13 +6980,16 @@ class CrmLead(models.Model):
         # FB = TỔNG tiền nạp / TỔNG data FB trong KỲ phủ (từ ngày nạp tới lần nạp sau
         # / hôm nay). Tiền tính cho NGÀY đang xem = data FB ngày đó × đơn giá → ngày
         # KHÔNG có data FB thì = 0 (hết cảnh "còn ngân sách mà 0 data"). Trước đây
-        # RẢI ĐỀU theo ngày nên ngày 0 data vẫn gánh tiền → sai.
+        # RẢI ĐỀU theo ngày nên ngày 0 data vẫn gánh tiền → sai. Kỳ có NGÀY HẾT TIỀN
+        # (user 2026-12-23) dừng ở ngày đó; ngày sau đó = không chạy QC → 0 chi phí.
         fb_count = src_total['facebook']
         Spend = self.env['vd.ad.spend'].sudo()
         topup_rec = Spend.search([('date', '=', d)], limit=1)
         topup_today = topup_rec.fb_amount if topup_rec else 0.0
         cover = Spend.search([('date', '<=', d), ('fb_amount', '>', 0)],
                              order='date desc', limit=1)
+        if cover.date_end and cover.date_end < d:
+            cover = Spend
         cost_per_fb = 0.0
         alloc_spend = 0.0
         total_fb_period = 0
@@ -6996,6 +6999,8 @@ class CrmLead(models.Model):
                                order='date asc', limit=1)
             today_vn = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
             end_d = nxt.date if nxt else (today_vn + _td(days=1))
+            if cover.date_end:
+                end_d = min(end_d, cover.date_end + _td(days=1))
 
             def _utc_d(dd):
                 return vn.localize(_dt.combine(dd, _time(0, 0))).astimezone(
@@ -7053,13 +7058,16 @@ class CrmLead(models.Model):
     @api.model
     def vd_adspend_periods(self):
         """PHÂN BỔ CHI PHÍ DATA THEO KỲ NẠP (user 2026-10-12). Mỗi lần nạp tiền QC
-        FB mở 1 KỲ, chạy tới lần nạp KẾ (hoặc tới HÔM NAY = kỳ đang chạy). Trả mỗi
-        kỳ: đầu-cuối, tiền nạp, SỐ DATA FB MỚI (active) trong kỳ, chi phí/1 data.
-        Chốt chi phí chuẩn ở CUỐI kỳ (khi đã biết tổng data)."""
+        FB mở 1 KỲ, chạy tới lần nạp KẾ (hoặc tới HÔM NAY = kỳ đang chạy) — trừ khi
+        đã điền NGÀY HẾT TIỀN (user 2026-12-23): kỳ dừng ở ngày đó, các ngày trống
+        tới lần nạp kế là 1 dòng "Không chạy QC" (data FB lúc đó không gánh chi phí,
+        không vào tổng). Mỗi kỳ: đầu-cuối, tiền nạp, SỐ DATA FB MỚI (active) trong
+        kỳ, chi phí/1 data. Chốt chi phí chuẩn ở CUỐI kỳ (khi đã biết tổng data)."""
         import pytz
         from datetime import datetime as _dt, time as _time, timedelta as _td
         vn = pytz.timezone('Asia/Ho_Chi_Minh')
         today_vn = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
+        tomorrow = today_vn + _td(days=1)
         Spend = self.env['vd.ad.spend'].sudo()
         topups = Spend.search([('fb_amount', '>', 0)], order='date asc')
 
@@ -7083,33 +7091,39 @@ class CrmLead(models.Model):
             """, (s, e))
             return self.env.cr.fetchone()[0] or 0
 
-        periods = []
+        rows = []
         tot_spend = tot_data = 0
         for i, t in enumerate(topups):
-            start_d = t.date
-            if i + 1 < len(topups):
-                end_d = topups[i + 1].date       # tới ngày nạp kế (exclusive)
-                current = False
-                end_label = (end_d - _td(days=1)).strftime('%d/%m')
-            else:
-                end_d = today_vn + _td(days=1)    # kỳ đang chạy → tới hôm nay
-                current = True
-                end_label = today_vn.strftime('%d/%m') + ' (nay)'
-            fb = _fb_count(_utc(start_d), _utc(end_d))
-            cost = round(t.fb_amount / fb) if fb else 0
-            days_n = max(1, (min(end_d, today_vn + _td(days=1)) - start_d).days)
-            periods.append({
-                'start': start_d.strftime('%d/%m/%Y'),
-                'start_short': start_d.strftime('%d/%m'),
-                'end_short': end_label,
+            nxt = topups[i + 1].date if i + 1 < len(topups) else None
+            open_end = nxt or tomorrow                  # hết kỳ nếu không hết tiền sớm (exclusive)
+            stop = min(open_end, t.date_end + _td(days=1)) if t.date_end else open_end
+            gap_end = min(open_end, tomorrow)
+            current = not nxt and not t.date_end
+            fb = _fb_count(_utc(t.date), _utc(stop))
+            rows.append({
+                'key': t.date.isoformat(), 'start_iso': t.date.isoformat(),
+                'start_short': t.date.strftime('%d/%m'),
+                'end_short': (today_vn.strftime('%d/%m') + ' (nay)') if current
+                             else (stop - _td(days=1)).strftime('%d/%m'),
+                'end_iso': t.date_end.isoformat() if t.date_end else False,
+                'end_max': (gap_end - _td(days=1)).isoformat(),
                 'topup': t.fb_amount, 'fb_data': fb,
-                'cost_per': cost, 'days': days_n, 'current': current,
+                'cost_per': round(t.fb_amount / fb) if fb else 0,
+                'days': max(1, (min(stop, tomorrow) - t.date).days), 'current': current,
             })
             tot_spend += t.fb_amount
             tot_data += fb
-        periods.reverse()   # mới nhất lên đầu
+            if stop < gap_end:      # hết tiền trước lần nạp kế / hôm nay → không chạy QC
+                rows.append({
+                    'key': 'gap-' + stop.isoformat(), 'gap': True,
+                    'start_short': stop.strftime('%d/%m'),
+                    'end_short': (gap_end - _td(days=1)).strftime('%d/%m') + ('' if nxt else ' (nay)'),
+                    'days': (gap_end - stop).days,
+                    'fb_data': _fb_count(_utc(stop), _utc(gap_end)),
+                })
+        rows.reverse()   # mới nhất lên đầu
         return {
-            'periods': periods,
+            'periods': rows,
             'total_spend': tot_spend, 'total_data': tot_data,
             'avg_cost': round(tot_spend / tot_data) if tot_data else 0,
         }

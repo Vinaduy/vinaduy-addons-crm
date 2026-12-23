@@ -2456,7 +2456,7 @@
     <!-- ============================================================
          TAB CHIA SỐ — "Quảng cáo & chia số" (user 2026-12-23, theo ảnh mẫu, nền trắng).
          Data: state.distRep (vd_dist_report: Tuần | Tháng | lọc từ–đến) → distView().
-         ⚙️ / 📋 / Chi phí quảng cáo mở RIÊNG nội dung của nút (ẩn báo cáo bên dưới).
+         ⚙️ / Chi phí quảng cáo mở RIÊNG nội dung của nút (ẩn báo cáo bên dưới), nhớ qua F5.
          Màu ô theo ngày (bảng FB): 0 đỏ đậm · 1–2 đỏ nhạt · 3–4 xanh nhạt · ≥5 xanh
          đậm; bảng theo nguồn chỉ kẻ ô; NV tắt = mờ xám. Băng đỏ CHỈ khi có sự cố.
          ============================================================ -->
@@ -2473,16 +2473,12 @@
                     <button type="button" t-att-class="'o_vd_ds_btn o_vd_ds_btn_icon' + (state.distPanel === 'toggles' ? ' o_on' : '')"
                             title="Bật/tắt nhận số cho nhân viên"
                             t-on-click="() => this.toggleDistPanel('toggles')"><i class="fa fa-cog"/></button>
-                    <button type="button" t-att-class="'o_vd_ds_btn o_vd_ds_btn_icon' + (state.distPanel === 'report' ? ' o_on' : '')"
-                            title="Báo cáo data ngày gửi Zalo"
-                            t-on-click="() => this.toggleDistPanel('report')"><i class="fa fa-clipboard"/></button>
                     <button type="button" t-att-class="'o_vd_ds_btn' + (state.distPanel === 'cost' ? ' o_on' : '')"
                             t-on-click="() => this.toggleDistPanel('cost')"><i class="fa fa-bullhorn"/> Chi phí quảng cáo</button>
                 </div>
             </div>
 
             <t t-if="state.distPanel === 'toggles'" t-call="vd_crm_lead.DistToggles"/>
-            <t t-if="state.distPanel === 'report'" t-call="vd_crm_lead.DistCopy"/>
             <t t-if="state.distPanel === 'cost'" t-call="vd_crm_lead.DistCost"/>
 
             <t t-if="!state.distPanel">
@@ -2720,23 +2716,9 @@
         </section>
     </t>
 
-    <!-- 📋 Báo cáo data ngày (văn bản copy gửi Zalo). -->
-    <t t-name="vd_crm_lead.DistCopy">
-        <section class="o_vd_ds_card">
-            <t t-set="panelTitle" t-value="'Báo cáo data ngày gửi Zalo'"/>
-            <t t-set="panelSub" t-value="false"/>
-            <t t-call="vd_crm_lead.DistPanelHead"/>
-            <div class="o_vd_ds_copybar">
-                <input type="date" class="o_vd_ds_input" t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
-                <button type="button" class="o_vd_ds_btn o_vd_ds_btn_primary" t-att-disabled="!state.adspend"
-                        t-on-click="() => this.copyAdspend()"><i class="fa fa-copy"/> Copy</button>
-            </div>
-            <pre t-if="state.adspend" class="o_vd_ds_pre" t-esc="state.adspend.summary_text"/>
-            <div t-else="" class="o_vd_ds_loading">Đang tải…</div>
-        </section>
-    </t>
-
-    <!-- Chi phí quảng cáo: nhập tiền nạp QC FB thật + phân bổ chi phí theo kỳ nạp. -->
+    <!-- Chi phí quảng cáo: nhập tiền nạp QC FB + biểu đồ cột/đường & bảng phân bổ theo kỳ
+         nạp. Mỗi kỳ có "Ngày hết tiền" (user 2026-12-23): kỳ dừng ở ngày đó, các ngày
+         trống tới lần nạp kế = dòng "Không chạy QC" (data FB lúc đó không gánh chi phí). -->
     <t t-name="vd_crm_lead.DistCost">
         <section class="o_vd_ds_card">
             <t t-set="panelTitle" t-value="'Chi phí quảng cáo Facebook'"/>
@@ -2761,8 +2743,39 @@
                     <div t-if="state.periodsLoading and !state.periods" class="o_vd_ds_loading">Đang tính…</div>
                     <t t-elif="state.periods and state.periods.periods.length">
                         <t t-set="pp" t-value="state.periods.periods"/>
+                        <t t-set="cc" t-value="costChart()"/>
                         <div class="o_vd_ds_card_sub">Tổng từ <t t-esc="pp[pp.length - 1].start_short"/>: nạp <b><t t-esc="formatVnd(state.periods.total_spend)"/>đ</b>
                             · <b t-esc="state.periods.total_data"/> data FB · TB <b><t t-esc="formatVnd(state.periods.avg_cost)"/>đ</b>/data</div>
+                        <div t-if="cc" class="o_vd_ds_cchart">
+                            <div class="o_vd_ds_cchart_legend">
+                                <span><i class="o_lg_bar"/>Data FB mỗi kỳ</span>
+                                <span><i class="o_lg_line"/>Chi phí / 1 data</span>
+                                <span><i class="o_lg_avg"/>Trung bình <t t-esc="formatVnd(state.periods.avg_cost)"/>đ</span>
+                                <span t-if="cc.more" class="o_lg_note">(<t t-esc="cc.pts.length"/> kỳ gần nhất)</span>
+                            </div>
+                            <svg class="o_vd_ds_cchart_svg" t-att-viewBox="'0 0 ' + cc.W + ' ' + cc.H" aria-hidden="true">
+                                <line t-foreach="cc.ticksN" t-as="g" t-key="g_index" class="o_cc_grid"
+                                      t-att-x1="cc.x0" t-att-x2="cc.x1" t-att-y1="g.y" t-att-y2="g.y"/>
+                                <text t-foreach="cc.ticksN" t-as="g" t-key="g_index" class="o_cc_axis o_cc_axis_l"
+                                      t-att-x="cc.x0 - 10" t-att-y="g.y + 5" t-esc="g.v"/>
+                                <text t-foreach="cc.ticksC" t-as="g" t-key="g_index" class="o_cc_axis o_cc_axis_r"
+                                      t-att-x="cc.x1 + 10" t-att-y="g.y + 5" t-esc="g.v"/>
+                                <g t-foreach="cc.pts" t-as="p" t-key="p.key" t-att-class="p.cur ? 'o_cc_cur' : ''">
+                                    <title t-esc="p.tip"/>
+                                    <rect class="o_cc_bar" t-att-x="p.bx" t-att-y="p.by" t-att-width="p.bw" t-att-height="p.bh" rx="5"/>
+                                    <text class="o_cc_x" t-att-x="p.x" t-att-y="cc.base + 21" t-esc="p.label"/>
+                                    <text class="o_cc_n" t-att-x="p.x" t-att-y="cc.base + 40"><t t-esc="p.n"/> data</text>
+                                </g>
+                                <line class="o_cc_avg" t-att-x1="cc.x0" t-att-x2="cc.x1" t-att-y1="cc.avgY" t-att-y2="cc.avgY"/>
+                                <polyline class="o_cc_line" t-att-points="cc.line"/>
+                                <t t-foreach="cc.pts" t-as="p" t-key="p.key">
+                                    <t t-if="p.cost">
+                                        <circle class="o_cc_dot" t-att-cx="p.x" t-att-cy="p.cy" r="6"/>
+                                        <text class="o_cc_c" t-att-x="p.x" t-att-y="p.cy - 14" t-esc="p.costLbl"/>
+                                    </t>
+                                </t>
+                            </svg>
+                        </div>
                         <div class="o_vd_ds_tblwrap">
                             <table class="o_vd_ds_tbl">
                                 <thead>
@@ -2773,27 +2786,44 @@
                                         <th class="o_vd_ds_r">Data FB</th>
                                         <th class="o_vd_ds_r">Chi phí/data</th>
                                         <th>Trạng thái</th>
+                                        <th>Ngày hết tiền</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="pp" t-as="p" t-key="p.start" t-att-class="p.current ? 'o_cur' : ''">
+                                    <tr t-foreach="pp" t-as="p" t-key="p.key" t-att-class="p.gap ? 'o_gap' : (p.current ? 'o_cur' : '')">
                                         <td class="o_vd_ds_nv"><b t-esc="p.start_short"/> → <t t-esc="p.end_short"/></td>
                                         <td class="o_vd_ds_r" t-esc="p.days"/>
-                                        <td class="o_vd_ds_r"><t t-esc="formatVnd(p.topup)"/>đ</td>
-                                        <td class="o_vd_ds_r"><b t-esc="p.fb_data"/></td>
-                                        <td class="o_vd_ds_r">
-                                            <b t-if="p.cost_per"><t t-esc="formatVnd(p.cost_per)"/>đ</b>
-                                            <span t-else="" class="o_zero">chưa có data</span>
-                                        </td>
-                                        <td>
-                                            <span t-if="p.current" class="o_vd_ds_tag o_vd_ds_tag_run">⏳ Đang chạy</span>
-                                            <span t-else="" class="o_vd_ds_tag o_vd_ds_tag_done">✅ Đã chốt</span>
-                                        </td>
+                                        <t t-if="p.gap">
+                                            <td class="o_vd_ds_r">—</td>
+                                            <td class="o_vd_ds_r" t-esc="p.fb_data"/>
+                                            <td class="o_vd_ds_r">—</td>
+                                            <td><span class="o_vd_ds_tag o_vd_ds_tag_gap">⛔ Không chạy QC</span></td>
+                                            <td/>
+                                        </t>
+                                        <t t-else="">
+                                            <td class="o_vd_ds_r"><t t-esc="formatVnd(p.topup)"/>đ</td>
+                                            <td class="o_vd_ds_r"><b t-esc="p.fb_data"/></td>
+                                            <td class="o_vd_ds_r">
+                                                <b t-if="p.cost_per"><t t-esc="formatVnd(p.cost_per)"/>đ</b>
+                                                <span t-else="" class="o_zero">chưa có data</span>
+                                            </td>
+                                            <td>
+                                                <span t-if="p.current" class="o_vd_ds_tag o_vd_ds_tag_run">⏳ Đang chạy</span>
+                                                <span t-else="" class="o_vd_ds_tag o_vd_ds_tag_done">✅ Đã chốt</span>
+                                            </td>
+                                            <td>
+                                                <input type="date" class="o_vd_ds_input o_vd_ds_input_sm"
+                                                       title="Ngày QC hết tiền — bỏ trống = chạy tới lần nạp kế"
+                                                       t-att-value="p.end_iso or ''" t-att-min="p.start_iso" t-att-max="p.end_max"
+                                                       t-on-change="(ev) => this.setAdspendEnd(p, ev)"/>
+                                            </td>
+                                        </t>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <div class="o_vd_ds_note">Chi phí/1 data = tiền nạp kỳ ÷ data FB mới trong kỳ. Kỳ đang chạy sẽ CHỐT khi nạp lần kế tiếp.</div>
+                        <div class="o_vd_ds_note">Chi phí/1 data = tiền nạp kỳ ÷ data FB mới trong kỳ. Kỳ đang chạy CHỐT khi nạp lần kế tiếp,
+                            hoặc khi điền Ngày hết tiền — các ngày sau đó tới lần nạp kế là "Không chạy QC", data FB lúc đó không tính chi phí.</div>
                     </t>
                     <div t-else="" class="o_vd_ds_empty">Chưa có kỳ nạp nào.</div>
                 </div>

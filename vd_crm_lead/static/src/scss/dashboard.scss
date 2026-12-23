@@ -12093,14 +12093,6 @@ body.o_vd_dragselecting { user-select: none !important; }
     }
     .o_vd_ds_note { margin-top: 10px; color: var(--ds-mute); font-size: 13px; }
 
-    /* --- 📋 Báo cáo data ngày gửi Zalo --- */
-    .o_vd_ds_copybar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .o_vd_ds_pre {
-        margin: 0; padding: 14px 16px; max-height: 460px; overflow: auto; border-radius: 10px;
-        background: var(--ds-head); border: 1px solid #e5e7eb; color: var(--ds-ink);
-        font-family: inherit; font-size: 14px; line-height: 1.6; white-space: pre-wrap;
-    }
-
     /* --- Chi phí quảng cáo: nhập tiền nạp QC FB + phân bổ theo kỳ nạp --- */
     .o_vd_ds_cost { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 24px; }
     .o_vd_ds_cost_form {
@@ -12119,10 +12111,40 @@ body.o_vd_dragselecting { user-select: none !important; }
         .o_vd_ds_tbl { font-size: 14px; th, td { padding: 9px 12px; } td { font-weight: 500; } }
         .o_vd_ds_r { text-align: right; }
         tr.o_cur td { background: #f5f7ff; }
+        tr.o_gap td { background: #f8f9fa; color: var(--ds-mute); font-style: italic; }
     }
     .o_vd_ds_tag { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
     .o_vd_ds_tag_run { background: #fff4e6; color: #d9480f; }
     .o_vd_ds_tag_done { background: #ebfbee; color: #2b8a3e; }
+    .o_vd_ds_tag_gap { background: #f1f3f5; color: #868e96; font-style: normal; }
+    .o_vd_ds_input_sm { height: 32px; padding: 0 8px; font-size: 13px; }
+
+    /* Biểu đồ chi phí: cột = data FB/kỳ, đường = chi phí/1 data, nét đứt = trung bình */
+    .o_vd_ds_cchart { margin-bottom: 14px; padding: 12px 14px 4px; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .o_vd_ds_cchart_legend {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; color: var(--ds-sub); font-size: 13px;
+        span { display: inline-flex; align-items: center; gap: 7px; }
+        i { display: inline-block; }
+        .o_lg_bar { width: 12px; height: 12px; border-radius: 3px; background: #91a7ff; }
+        .o_lg_line { width: 20px; height: 3px; border-radius: 2px; background: #f76707; }
+        .o_lg_avg { width: 20px; border-top: 2px dashed #868e96; }
+        .o_lg_note { color: var(--ds-mute); }
+    }
+    .o_vd_ds_cchart_svg {
+        display: block; width: 100%; height: auto; max-height: 380px;
+        .o_cc_grid { stroke: #eef1f6; }
+        .o_cc_axis { font-size: 13px; fill: var(--ds-mute); }
+        .o_cc_axis_l { text-anchor: end; }
+        .o_cc_axis_r { text-anchor: start; }
+        .o_cc_bar { fill: #91a7ff; }
+        .o_cc_cur .o_cc_bar { fill: #c5d0fa; }
+        .o_cc_x { font-size: 15px; font-weight: 600; fill: #4b5563; text-anchor: middle; }
+        .o_cc_n { font-size: 13px; fill: var(--ds-mute); text-anchor: middle; }
+        .o_cc_avg { stroke: #868e96; stroke-width: 1.5; stroke-dasharray: 7 6; }
+        .o_cc_line { fill: none; stroke: #f76707; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+        .o_cc_dot { fill: #fff; stroke: #f76707; stroke-width: 3; }
+        .o_cc_c { font-size: 15px; font-weight: 700; fill: #d9480f; text-anchor: middle; }
+    }
 
     @media (max-width: 1200px) {
         .o_vd_ds_overview { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); }
