@@ -222,8 +222,6 @@
                 </div>
             </div>
 
-            <!-- BẢNG NHẮC NHỞ "YÊU CẦU ... PHẢI XỬ LÝ GẤP" (hover tên NV) ĐÃ BỎ
-                 (user spec 2026-08-28). -->
 
             <!-- 🎧 BẢNG GHI ÂM (hover tên NV) — fixed, hiện bên trái; nghe + tải ngay -->
             <div t-if="state.recHover" class="o_vd_rec_pop o_vd_rem_fixed"
@@ -627,8 +625,6 @@
                             <i class="fa fa-plus me-1"/> Thêm mới
                         </button>
 
-                        <!-- FOCUS TOGGLE (Kiểm soát KH / NV) ĐÃ BỎ (user spec 2026-08-28)
-                             — vào CRM hiện thẳng view Nhân viên (focus 'customers' mặc định). -->
 
                         <div class="o_vd_admin_nav_footer">
                             <div class="o_vd_admin_nav_kpi">
@@ -659,23 +655,6 @@
                     <!-- ===== ADMIN CONTENT ===== -->
                     <main class="o_vd_admin_content">
 
-                        <!-- 🔑 BANNER TOKEN ZALO HẾT HẠN (mọi tab admin) — số Zalo ngừng về -->
-                        <div t-if="state.pancake_report and state.pancake_report.alert and state.pancake_report.alert.zalo_token and state.pancake_report.alert.zalo_token.length"
-                             class="o_vd_zalo_tokdead">
-                            <div class="o_vd_zalo_tokdead_ico">🔑</div>
-                            <div class="o_vd_zalo_tokdead_body">
-                                <div class="o_vd_zalo_tokdead_ttl">⚠️ TOKEN ZALO BỊ HẾT HẠN — SỐ ZALO ĐANG KHÔNG VỀ</div>
-                                <div class="o_vd_zalo_tokdead_sub">
-                                    Trang
-                                    <b><t t-foreach="state.pancake_report.alert.zalo_token" t-as="z" t-key="z.page_id"><t t-if="z_index"> · </t><t t-esc="z.name"/></t></b>
-                                    mất kết nối phiên. Khách để lại số trên Zalo sẽ KHÔNG vào hệ thống cho tới khi cập nhật token mới.
-                                </div>
-                                <div class="o_vd_zalo_tokdead_fix">
-                                    👉 Cách sửa: đăng nhập <b>pancake.vn</b> (tài khoản Zalo đó) → <b>F12 → Network</b> → mở 1 request tới pancake.vn → copy <b>access_token</b> → dán vào cấu hình Trang Zalo (ô <i>Zalo session token</i>) → Lưu → bấm <b>Kéo Zalo ngay</b>.
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- ============== TAB: TỔNG QUAN — BI ANALYTICS DASHBOARD ============== -->
                         <div t-if="state.adminTab === 'overview'"
                              class="o_vd_admin_tab o_vd_analytics">
@@ -694,7 +673,6 @@
                                             <span class="o_vd_dash_subview_sub">Hiệu suất từng NV</span>
                                         </span>
                                     </button>
-                                    <!-- Tab "Khách hàng" + "ALL khách hàng" ĐÃ BỎ (user 2026-08-28). -->
                                     <!-- Tab CHIA SỐ — CHỈ Quản lý/GĐ (is_manager). Quỳnh Anh (Lọc
                                          số) dùng panel copy riêng, không xem bảng. Gate theo QUYỀN
                                          CỐ ĐỊNH (không theo pancake_report async → hết nhấp nháy).
@@ -1402,7 +1380,6 @@
                      ============================================================ -->
                 <div t-else="" class="o_vd_dash_grid">
 
-                    <!-- SIDEBAR trái ĐÃ BỎ (user spec 2026-09-05): NV picker + Thêm mới lên top bar; Ghi âm/Học cùng thành icon phải; Thưởng bỏ hẳn. -->
 
                     <!-- ===== MAIN CONTENT (NV VIEW) ===== -->
                     <main class="o_vd_main_v2">
@@ -1869,10 +1846,6 @@
                             </t>
                         </section>
 
-                        <!-- BỘ LỌC DƯỚI (scope 'prob') ĐÃ BỎ (user spec 2026-09-05):
-                             dùng CHUNG 1 bộ lọc ở trên KHÁCH MỚI cho cả 2 mục.
-                             setNewDayFilter đồng bộ state.dayFilter → mục ĐÃ BÁO GIÁ
-                             lọc theo cùng lựa chọn. -->
 
                         <!-- BẢNG "KHÁCH ĐÃ LÀM HỢP ĐỒNG" đã BỎ theo yêu cầu user 2026-08-06. -->
 
@@ -2317,8 +2290,6 @@
                                 <i class="fa fa-phone"/>
                                 <span><t t-esc="L.phone"/></span>
                             </button>
-                            <!-- Nút GỌI LẠI trên topbar ĐÃ BỎ (user spec 2026-08-17) —
-                                 đã có FAB gọi bên phải + nút Gọi lại ngoài danh sách. -->
                             <span class="o_vd_preview_user" t-if="L.user_name">
                                 <i class="fa fa-user-circle"/>
                                 <t t-esc="L.user_name"/>
@@ -2521,21 +2492,6 @@
                     <div class="o_vd_adsp_src"><t t-set="src" t-value="'tiktok'"/><t t-call="vd_crm_lead.SrcIco"/> TikTok <b t-esc="state.adspend.src_total.tiktok"/></div>
                     <div class="o_vd_adsp_src"><t t-set="src" t-value="'zalo'"/><t t-call="vd_crm_lead.SrcIco"/> Zalo <b t-esc="state.adspend.src_total.zalo"/></div>
                 </div>
-                <div t-if="vmIsManager and state.adspend.recon and state.adspend.recon.length" class="o_vd_adsp_recon">
-                    <span class="o_vd_adsp_recon_lbl">Tình trạng về số:</span>
-                    <t t-foreach="state.adspend.recon" t-as="rc" t-key="rc.source">
-                        <span t-att-class="'o_vd_adsp_recon_it' + ((rc.pending or rc.token_bad) ? ' o_vd_pending' : ' o_vd_ok')">
-                            <t t-set="src" t-value="rc.source"/><t t-call="vd_crm_lead.SrcIco"/>
-                            <t t-esc="rc.source === 'zalo' ? 'Zalo' : (rc.source === 'facebook' ? 'FB' : 'TikTok')"/>
-                            <t t-if="rc.source === 'zalo'">
-                                <t t-if="rc.token_bad"> ⚠️ token phiên hết hạn — cần cập nhật để kéo số</t>
-                                <t t-else=""> ✅ đang về (webhook + quét) <span class="o_vd_adsp_recon_note">(Pancake đếm <t t-esc="rc.pancake"/> gồm cả SĐT trùng/tuyển dụng)</span></t>
-                            </t>
-                            <t t-elif="rc.pending"> ⚠️ còn <b t-esc="rc.pending"/> số</t>
-                            <t t-else=""> ✅ đủ</t>
-                        </span>
-                    </t>
-                </div>
                 <!-- COPY gửi Zalo — Admin/GĐ + Lọc số/Quỳnh Anh. -->
                 <div t-if="vmIsManager or vmIsLocSo" class="o_vd_adsp_copywrap">
                     <button class="o_vd_adsp_toggle"
@@ -2644,7 +2600,6 @@
             <div t-att-class="'o_vd_pancake_pop' + (distShowTarget ? ' o_vd_pancake_pop_wide' : '') + (distPanel ? ' o_vd_pancake_pop_static' : '')">
                 <div class="o_vd_pancake_pop_head">⚡ BÁO CÁO CHIA SỐ — <t t-esc="distTitle"/></div>
 
-                <!-- Thanh "Bảng chi tiết 30 ngày" ĐÃ BỎ (user spec 2026-08-28). -->
 
                 <!-- ⛔ BANNER DỪNG CHIA SỐ PANCAKE: webhook còn nhận hội thoại nhưng
                      lâu rồi không bắt được số nào → pipeline xin số hỏng. -->
@@ -3162,14 +3117,9 @@
                 <!-- Icon túi tiền 💰 đã BỎ (user spec 2026-06-07) — màu pill xanh lá đậm
                      đã thể hiện "đã có báo giá" rồi. -->
 
-                <!-- Badge cuộc gọi 📞/📅 ĐÃ BỎ theo yêu cầu user 2026-08-15
-                     (gỡ hết icon đếm cuộc gọi + số ngày trên thẻ KH). -->
 
 
-                <!-- Logo Zalo ĐÃ BỎ theo yêu cầu user 2026-08-15 (gỡ icon Zalo trên thẻ KH). -->
 
-                <!-- Chuông rung "CẦN GỌI LẠI HÔM NAY" (o_vd_pill_recall) ĐÃ BỎ theo
-                     yêu cầu user 2026-08-08 (gỡ icon chuông cuối thẻ KH). -->
 
                 <!-- Badge 💰: đã điền đủ báo giá nhưng CHƯA bấm CHỐT (user spec
                      2026-06-11). Nằm yên trong vùng của nó — nhắc NV bấm CHỐT để
@@ -3258,8 +3208,6 @@
                                                     <span t-att-class="'o_vd_kh_tcell_val o_vd_kh_tcell_uncalled' + ((nv.rem_new_not_called or 0) > (state.analytics.uncalled_new_threshold or 15) ? ' o_vd_over' : '')"><t t-esc="nv.rem_new_not_called or 0"/></span>
                                                 </div>
 
-                                                <!-- Cột 🗑️ Thùng rác + Trạng thái gọi (Không gọi/Đang gọi)
-                                                     ĐÃ BỎ (user spec 2026-08-28) — gọn, hết tràn chữ, đỡ lag. -->
                                                 </div><!-- /.o_vd_kh_row_group_kh -->
                                             </div>
                                         </div>

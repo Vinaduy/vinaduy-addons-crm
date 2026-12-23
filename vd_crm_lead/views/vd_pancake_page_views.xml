@@ -39,11 +39,6 @@
                             string="🔄 Sinh lại Webhook Secret"
                             confirm="Sau khi rotate, URL webhook MỚI phải được cập nhật bên Pancake. Tiếp tục?"
                             class="btn-warning"/>
-                    <button name="action_sync_zalo_internal" type="object"
-                            string="📲 Đồng bộ Zalo cá nhân (ngay)"
-                            class="btn-primary"
-                            invisible="not vd_zalo_session_token"
-                            help="Kéo hội thoại Zalo cá nhân qua internal API (pancake.vn) bằng token phiên. Chạy tự động mỗi 15 phút; nút này để kéo ngay."/>
                     <button name="action_view_leads" type="object"
                             string="👥 Xem KH từ page này"
                             class="btn-secondary"/>
@@ -74,13 +69,6 @@
                                    password="True"
                                    placeholder="eyJhbGci... (Public API key)"
                                    help="Botcake → Tích hợp → API → Public API key. Dùng để kéo khách + SĐT từ kho Customer."/>
-                            <field name="vd_zalo_session_token"
-                                   password="True"
-                                   placeholder="eyJhbGci... (token PHIÊN, chỉ Zalo cá nhân)"
-                                   invisible="platform != 'zalo'"
-                                   help="CHỈ Zalo cá nhân. Token phiên đăng nhập Pancake (F12 -> Network -> request pancake.vn -> access_token). Zalo cá nhân không có webhook nên phải kéo qua internal API."/>
-                            <field name="vd_zalo_token_invalid" invisible="not vd_zalo_token_invalid"
-                                   readonly="1"/>
                             <field name="team_id" options="{'no_create': True}"/>
                         </group>
                         <group string="⚙️ Trạng thái">

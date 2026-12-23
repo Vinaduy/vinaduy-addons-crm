@@ -217,53 +217,6 @@
         <field name="tag">vd_crm_lead.fb_chat</field>
     </record>
 
-    <!-- ============ COMMENT ============ -->
-    <record id="view_vd_fb_comment_list" model="ir.ui.view">
-        <field name="name">vd.fb.comment.list</field>
-        <field name="model">vd.fb.comment</field>
-        <field name="arch" type="xml">
-            <list string="Bình luận">
-                <field name="created_time"/>
-                <field name="from_name"/>
-                <field name="body"/>
-                <field name="lead_id"/>
-                <field name="replied" widget="boolean_toggle"/>
-                <field name="state" widget="badge"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="view_vd_fb_comment_form" model="ir.ui.view">
-        <field name="name">vd.fb.comment.form</field>
-        <field name="model">vd.fb.comment</field>
-        <field name="arch" type="xml">
-            <form string="Bình luận">
-                <header>
-                    <button name="action_send_reply" type="object" string="📤 Trả lời bình luận"
-                            class="btn-primary" invisible="not reply_text"/>
-                </header>
-                <sheet>
-                    <group>
-                        <group>
-                            <field name="from_name"/>
-                            <field name="created_time"/>
-                            <field name="page_id"/>
-                        </group>
-                        <group>
-                            <field name="lead_id"/>
-                            <field name="replied"/>
-                            <field name="post_id"/>
-                        </group>
-                    </group>
-                    <separator string="Nội dung bình luận"/>
-                    <field name="body" readonly="1"/>
-                    <separator string="Trả lời"/>
-                    <field name="reply_text" placeholder="Nhập trả lời bình luận..."/>
-                </sheet>
-            </form>
-        </field>
-    </record>
-
     <!-- Bình luận = hội thoại kind='comment' (đã gộp inbox 2026-06-13) -->
     <record id="action_vd_fb_comment" model="ir.actions.act_window">
         <field name="name">Bình luận</field>

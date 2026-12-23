@@ -7,7 +7,6 @@ access_vd_tinhnham_region_user,vd.tinhnham.region read,model_vd_tinhnham_region,
 access_vd_tinhnham_region_manager,vd.tinhnham.region manager,model_vd_tinhnham_region,sales_team.group_sale_manager,1,1,1,1
 access_vd_floor_function_tag_user,vd.floor.function.tag read,model_vd_floor_function_tag,base.group_user,1,0,0,0
 access_vd_floor_function_tag_manager,vd.floor.function.tag manager,model_vd_floor_function_tag,sales_team.group_sale_manager,1,1,1,1
-access_vd_lead_floor_func_line_user,vd.lead.floor.func.line user,model_vd_lead_floor_func_line,base.group_user,1,1,1,1
 access_vd_broadcast_campaign_user,vd.broadcast.campaign read,model_vd_broadcast_campaign,base.group_user,1,0,0,0
 access_vd_broadcast_campaign_manager,vd.broadcast.campaign manager,model_vd_broadcast_campaign,sales_team.group_sale_manager,1,1,1,1
 access_vd_broadcast_report_user,vd.broadcast.report user,model_vd_broadcast_report,base.group_user,1,1,1,0
@@ -52,14 +51,9 @@ access_vd_fb_conversation_user,vd.fb.conversation user,model_vd_fb_conversation,
 access_vd_fb_conversation_admin,vd.fb.conversation admin,model_vd_fb_conversation,vd_crm_lead.vd_crm_group_admin,1,1,1,1
 access_vd_fb_message_user,vd.fb.message user,model_vd_fb_message,base.group_user,1,1,1,0
 access_vd_fb_message_admin,vd.fb.message admin,model_vd_fb_message,vd_crm_lead.vd_crm_group_admin,1,1,1,1
-access_vd_fb_comment_user,vd.fb.comment user,model_vd_fb_comment,base.group_user,1,1,1,0
-access_vd_fb_comment_admin,vd.fb.comment admin,model_vd_fb_comment,vd_crm_lead.vd_crm_group_admin,1,1,1,1
 access_vd_intake_custom_field_user,vd.intake.custom.field read,model_vd_intake_custom_field,base.group_user,1,0,0,0
 access_vd_intake_custom_field_admin,vd.intake.custom.field admin,model_vd_intake_custom_field,vd_crm_lead.vd_crm_group_admin,1,1,1,1
 access_vd_lead_custom_value_user,vd.lead.custom.value user,model_vd_lead_custom_value,base.group_user,1,1,1,1
-access_vd_lead_surcharge_user,vd.lead.surcharge user,model_vd_lead_surcharge,base.group_user,1,1,1,1
-access_vd_lead_surcharge_preset_user,vd.lead.surcharge.preset read,model_vd_lead_surcharge_preset,base.group_user,1,0,0,0
-access_vd_lead_surcharge_preset_admin,vd.lead.surcharge.preset admin,model_vd_lead_surcharge_preset,vd_crm_lead.vd_crm_group_admin,1,1,1,1
 access_vd_field_option_user,vd.field.option user,model_vd_field_option,base.group_user,1,1,1,0
 access_vd_field_option_admin,vd.field.option admin,model_vd_field_option,vd_crm_lead.vd_crm_group_admin,1,1,1,1
 access_vd_user_pwd_history_admin,vd.user.password.history admin,model_vd_user_password_history,vd_crm_lead.vd_crm_group_admin,1,1,1,1

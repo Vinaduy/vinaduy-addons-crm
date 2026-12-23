@@ -26,10 +26,6 @@ _PANCAKE_API_BASE = 'https://pages.fm/api/public_api/v1'
 # Botcake (chatbot) public API — auth qua HEADER 'access-token'. Kho khách
 # (customer) ở đây chứa SĐT khách để lại form/chat (user xác nhận 2026-06-26).
 _BOTCAKE_API_BASE = 'https://botcake.io/api/public_api/v1'
-# Pancake INTERNAL API (pancake.vn) — dùng cho ZALO CÁ NHÂN. API public
-# (pages.fm) trả rỗng cho Zalo cá nhân; chỉ internal API + token PHIÊN đăng
-# nhập mới lấy được hội thoại/SĐT (recent_phone_numbers[].captured).
-_PANCAKE_INTERNAL_BASE = 'https://pancake.vn/api/v1'
 _VN_PHONE_RE = re.compile(r'(?:\+84|0)\d{9,10}')
 
 
@@ -110,21 +106,6 @@ class VdPancakePage(models.Model):
         string='Botcake API Key',
         help='Public API key trong Botcake (Tích hợp → API). Dùng để KÉO khách + '
              'SĐT từ kho Customer của Botcake về CRM (form quảng cáo / chat).',
-    )
-    vd_zalo_session_token = fields.Char(
-        string='Zalo session token',
-        help='Token PHIÊN đăng nhập Pancake (KHÁC page_access_token). Zalo cá nhân '
-             'không có webhook và API public trả rỗng, nên phải kéo qua internal API '
-             'pancake.vn bằng token phiên. Lấy từ F12 → Network → request tới '
-             'pancake.vn/api/v1/... → copy access_token. Hạn ~90 ngày, hết hạn cần '
-             'lấy lại. Giải mã ra id KHÁC "pzl_".',
-    )
-    vd_zalo_token_invalid = fields.Boolean(
-        string='Token Zalo hết hạn',
-        readonly=True,
-        copy=False,
-        help='Bật khi internal API báo token phiên hết hạn/không hợp lệ → cần cập '
-             'nhật lại vd_zalo_session_token.',
     )
     webhook_secret = fields.Char(
         string='Webhook secret',
@@ -471,19 +452,14 @@ class VdPancakePage(models.Model):
         pages = self.search([
             ('active', '=', True),
             ('auto_create_lead', '=', True),
-            '|', ('page_access_token', '!=', False),
-                 ('vd_zalo_session_token', '!=', False),
+            ('page_access_token', '!=', False),
         ])
         Lead = self.env['crm.lead'].sudo()
         ResUsers = self.env['res.users'].sudo()
         grand = 0
         for p in pages:
             try:
-                if p.vd_zalo_session_token:
-                    # Zalo cá nhân: kéo qua internal API (public API trả rỗng).
-                    grand += p._pull_pancake_internal(Lead, ResUsers)
-                if p.page_access_token:
-                    grand += p._pull_pancake_phones(Lead, ResUsers, days, max_conversations)
+                grand += p._pull_pancake_phones(Lead, ResUsers, days, max_conversations)
             except Exception:
                 _logger.exception('Cron Pancake phone sync lỗi page %s', p.name)
         if grand:
@@ -566,244 +542,6 @@ class VdPancakePage(models.Model):
             if len(conversations) < 60:
                 break
         return created
-
-    # ============================================================
-    # ZALO CÁ NHÂN — kéo qua INTERNAL API (pancake.vn) + token PHIÊN
-    # API public (pages.fm) trả rỗng cho Zalo cá nhân; internal API mới có
-    # hội thoại + recent_phone_numbers. Phân trang page_number/last_id bị
-    # bỏ qua → kéo trang mặc định (hội thoại gần nhất), cron 15' bắt khách
-    # mới. Dedup theo customer_id trong _sync_one_conversation.
-    # ============================================================
-    def _pull_pancake_internal(self, Lead, ResUsers):
-        """Kéo hội thoại Zalo cá nhân qua internal API. Trả số lead tạo mới.
-        Token phiên hết hạn → set vd_zalo_token_invalid + log, không chặn page
-        khác. Lỗi mạng nuốt (log)."""
-        self.ensure_one()
-        tok = (self.vd_zalo_session_token or '').strip()
-        if not tok:
-            return 0
-        url = '%s/pages/%s/conversations' % (_PANCAKE_INTERNAL_BASE, self.page_id)
-        created = 0
-        seen = set()
-        # ⚠️ FIX 2026-07-26: CRON PHẢI dùng ĐÚNG bộ tham số như TRÌNH DUYỆT
-        # (`cursor_mode=true` + `tags="ALL"` + `mode=AND` + `unread_first=false`
-        # + `from_platform=web`). Cách CŨ (chỉ `page_number`/`current_count`) trả
-        # về KHUNG SAI (0% trùng khung trình duyệt) → bỏ sót hàng loạt SĐT thật.
-        #
-        # PHÂN TRANG QUÁI của internal API: KHÔNG có cursor thật (last_conversation_id/
-        # until/before/offset đều bị BỎ QUA — luôn trả 40 mới nhất). NHƯNG mỗi
-        # `current_count` KHÁC NHAU lại trả 1 KHUNG (khoảng thời gian) KHÁC nhau.
-        # Đo thực tế: chỉ cursor_mode → chỉ HÔM NAY; thêm page_number+current_count
-        # và QUÉT nhiều current_count (40/60/20/80) → phủ tới HÔM QUA/HÔM KIA
-        # (gom 100 hội thoại vs 40, kéo thêm 30 lead gồm cả khách hôm qua). Vì API
-        # không chính thống nên đây là cách gom rộng nhất; cron 15' phủ phần xoay.
-        aborted = False
-        # QUÉT NHẸ (fix 2026-10-11): internal API RATE-LIMIT — quét nặng (10 combo ×
-        # 20 trang = ~200 call/lần) làm Pancake CHẶN (success=False) → sync trả rỗng
-        # → SÓT HÀNG LOẠT (vụ 10/10: 43 SĐT/CRM chỉ 12). Đo thực: hammer → success
-        # False mọi call, ngừng 90s thì hồi. ⇒ Quét NHẸ (4 combo × 3 trang = ~12
-        # call/lần) + cron nhịp vừa → KHÔNG bị chặn → bắt ĐỀU qua các khung xoay theo
-        # thời gian. Càng ít call càng bắt được nhiều (nghịch lý rate-limit).
-        import time
-        combos = [(uf, cc) for uf in ('false', 'true') for cc in (40, 60)]
-        for _uf, _cc in combos:
-            if aborted:
-                break
-            for _pg in range(1, 4):
-                params = {
-                    'access_token': tok,
-                    'unread_first': _uf,
-                    'mode': 'AND',
-                    'tags': '"ALL"',
-                    'except_tags': '[]',
-                    'cursor_mode': 'true',
-                    'from_platform': 'web',
-                    'page_number': _pg,
-                    'current_count': _cc,
-                }
-                try:
-                    resp = requests.get(url, params=params, timeout=30)
-                    data = resp.json()
-                except Exception as e:
-                    _logger.warning('Zalo internal pull %s: API lỗi — %s', self.name, e)
-                    break
-                time.sleep(0.4)  # giãn call tránh rate-limit
-                if isinstance(data, dict) and data.get('success') is False:
-                    msg = (data.get('message') or '').lower()
-                    # Token phiên hết hạn: Pancake trả HTTP 200 + success=False với
-                    # message "Login session expired" (KHÔNG chứa 'token', KHÔNG 401)
-                    # → bắt thêm 'session'/'expired'/'login'/'unauthor' để bật cờ.
-                    expired = (
-                        resp.status_code in (401, 403)
-                        or any(k in msg for k in (
-                            'access_token', 'token', 'session', 'expired',
-                            'login', 'unauthor'))
-                    )
-                    if expired:
-                        if not self.vd_zalo_token_invalid:
-                            self.sudo().vd_zalo_token_invalid = True
-                        _logger.warning('Zalo internal %s: token phiên hết hạn — %s',
-                                        self.name, data.get('message'))
-                    else:
-                        _logger.warning('Zalo internal %s: API trả %s', self.name,
-                                        data.get('message'))
-                    aborted = True  # token/lỗi → dừng hẳn mọi vòng
-                    break
-                convs = (data.get('conversations') if isinstance(data, dict) else None) or []
-                new = [c for c in convs if c.get('id') and c['id'] not in seen]
-                if not new:
-                    break  # hết hội thoại mới cho current_count này → sang cc khác
-                # Token dùng được → gỡ cờ hết hạn nếu đang bật.
-                if self.vd_zalo_token_invalid:
-                    self.sudo().vd_zalo_token_invalid = False
-                for conv in new:
-                    seen.add(conv['id'])
-                    try:
-                        if self._sync_one_conversation(
-                                conv, Lead, ResUsers, record_conv=True) == 'created':
-                            created += 1
-                    except Exception:
-                        _logger.exception('Zalo internal conv %s lỗi', conv.get('id'))
-        if created:
-            self.last_event_at = fields.Datetime.now()
-        return created
-
-    def action_sync_zalo_internal(self):
-        """Nút thủ công: kéo Zalo cá nhân ngay bây giờ."""
-        self.ensure_one()
-        if not self.vd_zalo_session_token:
-            raise UserError(_('Page "%s" chưa có Zalo session token.') % self.name)
-        created = self._pull_pancake_internal(
-            self.env['crm.lead'].sudo(), self.env['res.users'].sudo())
-        msg = _('Zalo "%s": tạo %s lead mới có SĐT.') % (self.name, created)
-        if self.vd_zalo_token_invalid:
-            msg = _('Token phiên Zalo đã hết hạn — hãy cập nhật lại vd_zalo_session_token.')
-        return {
-            'type': 'ir.actions.client', 'tag': 'display_notification',
-            'params': {'title': _('Đồng bộ Zalo'), 'message': msg,
-                       'type': 'warning' if self.vd_zalo_token_invalid else 'success',
-                       'sticky': False},
-        }
-
-    def vd_stat_phone_count(self, d):
-        """phoneNumberCount Pancake (internal statistics) cho NGÀY d (date).
-        Đây là số REALTIME đúng như report Pancake → dùng ĐỐI SOÁT với số CRM đã
-        bắt được. 0 nếu lỗi/không có token/không thấy ngày. timeout ngắn để không
-        chặn dashboard."""
-        self.ensure_one()
-        tok = (self.vd_zalo_session_token or '').strip()
-        if not tok:
-            return 0
-        try:
-            r = requests.get(
-                '%s/pages/%s/statistics' % (_PANCAKE_INTERNAL_BASE, self.page_id),
-                params={'access_token': tok}, timeout=8)
-            data = (r.json() or {}).get('data', {}) or {}
-            bd = data.get('by_date', {}) or {}
-            cats = bd.get('categories', []) or []
-            ser = {s.get('name'): s.get('data') for s in (bd.get('series', []) or [])}
-            vals = ser.get('phoneNumberCount') or []
-            key = '%d.%d' % (d.day, d.month)
-            if key in cats:
-                i = cats.index(key)
-                if 0 <= i < len(vals):
-                    return int(vals[i] or 0)
-        except Exception as e:
-            _logger.warning('Pancake stat %s lỗi: %s', self.name, e)
-        return 0
-
-    def vd_stat_cumulative(self, d):
-        """Trả (TỔNG phoneNumberCount từ đầu cửa sổ thống kê tới NGÀY d, ngày bắt
-        đầu cửa sổ). Dùng ĐỐI SOÁT LŨY KẾ — miễn nhiễm LỆCH RANH GIỚI ngày (lead
-        lúc 23:xx bị Pancake vs CRM đếm khác ngày → đối soát từng ngày báo giả).
-        (0, None) nếu lỗi/không token."""
-        self.ensure_one()
-        tok = (self.vd_zalo_session_token or '').strip()
-        if not tok:
-            return (0, None)
-        try:
-            r = requests.get(
-                '%s/pages/%s/statistics' % (_PANCAKE_INTERNAL_BASE, self.page_id),
-                params={'access_token': tok}, timeout=8)
-            data = (r.json() or {}).get('data', {}) or {}
-            bd = data.get('by_date', {}) or {}
-            cats = bd.get('categories', []) or []
-            ser = {s.get('name'): s.get('data') for s in (bd.get('series', []) or [])}
-            vals = ser.get('phoneNumberCount') or []
-            import datetime as _dtm
-            total = 0
-            start = None
-            for i, cat in enumerate(cats):
-                try:
-                    dd, mm = cat.split('.')
-                    cd = _dtm.date(d.year, int(mm), int(dd))
-                except Exception:
-                    continue
-                if start is None:
-                    start = cd
-                if cd <= d and i < len(vals):
-                    total += int(vals[i] or 0)
-            return (total, start)
-        except Exception as e:
-            _logger.warning('Pancake stat cum %s lỗi: %s', self.name, e)
-            return (0, None)
-
-    @api.model
-    def _cron_vd_eod_reconcile(self):
-        """CHỐT CUỐI NGÀY (user 2026-10-10): trước khi sang ngày mới, QUÉT SIÊU
-        RỘNG vét nốt số Zalo còn sót (cửa sổ list API xoay theo thời gian) rồi
-        ĐỐI SOÁT Pancake(statistics) vs CRM theo page. Còn lệch → CẢNH BÁO Lộc số
-        + admin (inbox) để kiểm tra thủ công. Không ép được API nhả sớm nhưng đảm
-        bảo đã thử hết sức + minh bạch số còn chờ, không để 'kẹt mà không biết'."""
-        import pytz
-        from datetime import datetime as _dt, time as _time
-        vn = pytz.timezone('Asia/Ho_Chi_Minh')
-        d = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
-        Lead = self.env['crm.lead'].sudo()
-        ResUsers = self.env['res.users'].sudo()
-        pages = self.search([
-            ('active', '=', True), ('auto_create_lead', '=', True),
-            ('vd_zalo_session_token', '!=', False)])
-        # 1) QUÉT VÉT 1 lượt nhẹ (KHÔNG hammer — tránh rate-limit làm sync rỗng).
-        for p in pages:
-            try:
-                p._pull_pancake_internal(Lead, ResUsers)
-            except Exception:
-                _logger.exception('EOD reconcile pull lỗi %s', p.name)
-        # 2) ĐỐI SOÁT theo page.
-        day_s = vn.localize(_dt.combine(d, _time(0, 0))).astimezone(
-            pytz.utc).replace(tzinfo=None)
-        day_e = day_s + timedelta(days=1)
-        gaps = []
-        for p in pages:
-            pan = p.vd_stat_phone_count(d)
-            if not pan:
-                continue
-            crm = Lead.with_context(active_test=False).search_count([
-                ('vd_pancake_page_id', '=', p.id),
-                ('create_date', '>=', day_s), ('create_date', '<', day_e)])
-            if crm < pan:
-                gaps.append((p.name, pan, crm, pan - crm))
-        if gaps:
-            body = ('⚠️ ĐỐI SOÁT CUỐI NGÀY %s — còn số CHƯA về CRM:<br/>'
-                    % d.strftime('%d/%m')) + '<br/>'.join(
-                '• %s: Pancake %d / CRM %d → thiếu %d' % g for g in gaps)
-            body += ('<br/><i>Pancake nhả hội thoại trễ — kiểm tra lại sáng mai '
-                     'hoặc xem thủ công trên Pancake.</i>')
-            _logger.warning('EOD reconcile GAP: %s', gaps)
-            targets = ResUsers.search([
-                ('vd_team', '=', 'Lọc số'), ('active', '=', True),
-                ('share', '=', False)])
-            admins = self.env.ref('base.group_system').users.filtered(
-                lambda u: u.active and not u.share)
-            pids = (targets | admins).mapped('partner_id').ids
-            if pids:
-                self.env.user.partner_id.message_notify(
-                    partner_ids=pids, body=body,
-                    subject=_('Đối soát số Zalo cuối ngày'))
-        else:
-            _logger.info('EOD reconcile: khớp hết, không lệch.')
-        return True
 
     def _fetch_customer_phone(self, customer_id):
         """Gọi Pancake API lấy SĐT của 1 page_customer."""

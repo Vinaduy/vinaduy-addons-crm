@@ -119,10 +119,9 @@
                          - Mái: diện tích tầng trên cùng × %
                          -->
                     <t t-set="floor_rows" t-value="ctx.get('floor_breakdown') or []"/>
-                    <t t-set="surcharges" t-value="ctx.get('surcharges') or []"/>
                     <t t-set="km_items" t-value="ctx.get('km_items') or []"/>
                     <t t-set="ps_items" t-value="ctx.get('ps_items') or []"/>
-                    <t t-set="num_rows" t-value="2 + max(len(floor_rows), 1) + len(surcharges) + len(km_items) + len(ps_items)"/>
+                    <t t-set="num_rows" t-value="2 + max(len(floor_rows), 1) + len(km_items) + len(ps_items)"/>
                     <!-- Bảng redesign 2026-07-02: bo góc, header đậm, bỏ lưới dọc
                          (chỉ giữ kẻ ngang nhẹ), sọc so le (zebra) cho dễ đọc, cột
                          tiền in đậm, ô Tổng Tiền nổi bật. wkhtmltopdf: border-radius
@@ -191,15 +190,6 @@
                                 <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;text-align:right;color:#55677a;"><t t-esc="ctx.get('unit_price', '0')"/> VNĐ</td>
                                 <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;text-align:right;font-weight:700;color:#16324f;"><t t-esc="ctx.get('roof_cost', '0')"/> VNĐ</td>
                             </tr>
-                            <!-- Phát sinh (Thêm WC, cầu thang...) — append sau Mái -->
-                            <t t-foreach="surcharges" t-as="sc" t-key="sc_index">
-                                <tr>
-                                    <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;font-weight:700;color:#16324f;"><t t-esc="sc['name']"/></td>
-                                    <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;text-align:center;color:#33475b;"><t t-esc="sc['qty_label']"/></td>
-                                    <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;text-align:right;color:#55677a;"><t t-esc="sc['unit_price']"/> VNĐ</td>
-                                    <td style="padding:0.5rem 0.85rem;border-bottom:1px solid #e4eef9;background:#fff;text-align:right;font-weight:700;color:#16324f;"><t t-esc="sc['total']"/> VNĐ</td>
-                                </tr>
-                            </t>
                             <!-- PHÁT SINH VẬT TƯ — round 12.1. Xanh — CỘNG tiền. -->
                             <t t-foreach="ps_items" t-as="ps" t-key="ps_index">
                                 <tr>

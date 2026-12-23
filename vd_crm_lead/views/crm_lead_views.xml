@@ -676,7 +676,6 @@
                                         </span>
                                         <!-- NGÀY GỌI LẠI — hiện ngày + số ngày còn lại/quá hạn.
                                              KH chưa thiết lập ngày gọi lại -> để TRỐNG. -->
-                                        <!-- Badge "📅 Ngày gọi lại: X (quá hạn Y)" ĐÃ BỎ (user 2026-08-24). -->
                                         <field name="vd_callback_badge" invisible="1"/>
                                         <!-- Ghi chú hẹn gọi lại — hiện lại khi xem KH (user 2026-08-24) -->
                                         <field name="vd_callback_note" invisible="1"/>
@@ -1894,8 +1893,6 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
             </xpath>
         </field>
     </record>
-
-    <!-- ============ POPUP ĐÃ BỎ — toàn bộ content giờ inline trên lead form ============ -->
 
     <!-- ============ LIST VIEW: vd.quote.version (cho popup lịch sử báo giá) ============ -->
     <record id="view_vd_quote_version_list" model="ir.ui.view">

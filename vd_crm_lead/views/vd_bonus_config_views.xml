@@ -61,9 +61,4 @@
         <field name="tag">vd_bonus_config_board</field>
     </record>
 
-
-    <!-- 2 menu con cũ (Thưởng cá nhân / Thưởng phòng) đã GỘP vào board → xoá. -->
-    <delete model="ir.ui.menu" id="menu_vd_bonus_personal"/>
-    <delete model="ir.ui.menu" id="menu_vd_bonus_team"/>
-
 </odoo>

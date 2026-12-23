@@ -12,7 +12,6 @@ Cấu trúc:
   vd.fb.page         — fanpage đã kết nối (fb_page_id + page_access_token).
   vd.fb.conversation — 1 hội thoại với 1 khách (theo PSID).
   vd.fb.message      — từng tin nhắn trong hội thoại (in/out).
-  vd.fb.comment      — bình luận dưới bài/quảng cáo.
 
 ⚠️ Cần phía Facebook: App Business + quyền pages_messaging /
    pages_manage_engagement + App Review của Meta. Chưa duyệt chỉ nhắn được
@@ -149,14 +148,11 @@ class VdFbPage(models.Model):
     team_id = fields.Many2one('crm.team', string='Team mặc định')
     last_event_at = fields.Datetime(string='Sự kiện lần cuối', readonly=True)
     conversation_count = fields.Integer(compute='_compute_counts')
-    comment_count = fields.Integer(compute='_compute_counts')
 
     def _compute_counts(self):
         Conv = self.env['vd.fb.conversation'].sudo()
-        Cmt = self.env['vd.fb.comment'].sudo()
         for rec in self:
             rec.conversation_count = Conv.search_count([('page_id', '=', rec.id)])
-            rec.comment_count = Cmt.search_count([('page_id', '=', rec.id)])
 
     @property
     def _gver(self):
@@ -511,7 +507,7 @@ class VdFbPage(models.Model):
             return fields.Datetime.now()
 
     def _pull_comments_once(self, limit_posts=25):
-        """Quét bình luận mới qua Graph API → import vào vd.fb.comment (dedup).
+        """Quét bình luận mới qua Graph API → import thành hội thoại kind='comment' (dedup).
         Dùng được ở Development mode (webhook feed không bắn). Trả số comment MỚI."""
         self.ensure_one()
         if not self.page_access_token:
@@ -750,40 +746,3 @@ class VdFbMessage(models.Model):
     is_comment = fields.Boolean(string='Là bình luận', default=False)
     comment_id = fields.Char(string='Comment ID', index=True)
     post_id = fields.Char(string='Post ID')
-
-
-# ============================================================
-# COMMENT
-# ============================================================
-class VdFbComment(models.Model):
-    _name = 'vd.fb.comment'
-    _description = 'Bình luận Facebook'
-    _order = 'created_time desc, id desc'
-
-    page_id = fields.Many2one('vd.fb.page', string='Page', required=True, ondelete='cascade', index=True)
-    post_id = fields.Char(string='Post ID', index=True)
-    comment_id = fields.Char(string='Comment ID', required=True, index=True)
-    parent_comment_id = fields.Char(string='Comment cha')
-    from_id = fields.Char(string='Người bình luận (ID)')
-    from_name = fields.Char(string='Người bình luận')
-    body = fields.Text(string='Nội dung')
-    created_time = fields.Datetime(string='Thời điểm')
-    lead_id = fields.Many2one('crm.lead', string='Khách hàng (CRM)')
-    replied = fields.Boolean(string='Đã trả lời', default=False)
-    state = fields.Selection(
-        [('open', 'Mới'), ('done', 'Đã xử lý')],
-        default='open', string='Trạng thái',
-    )
-    reply_text = fields.Text(string='Soạn trả lời', store=False)
-
-    def action_send_reply(self):
-        self.ensure_one()
-        text = (self.reply_text or '').strip()
-        if not text:
-            raise UserError(_('Nội dung trả lời trống.'))
-        res = self.page_id.reply_comment(self.comment_id, text)
-        self.reply_text = False
-        self.replied = True
-        if isinstance(res, dict) and res.get('error'):
-            raise UserError(_('Gửi thất bại: %s') % res['error'])
-        return True

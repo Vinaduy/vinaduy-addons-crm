@@ -631,10 +631,6 @@ class CrmLead(models.Model):
     )
 
     # ===== KIỂM SOÁT CHĂM SÓC ZALO (Phase 1) — panel VẤN ĐỀ, chỉ sau báo giá =====
-    vd_zalo_group_url = fields.Char(string='Link nhóm Zalo')
-    vd_zalo_step_group = fields.Datetime(string='Zalo: đã tạo nhóm')
-    vd_zalo_step_quote = fields.Datetime(string='Zalo: đã gửi báo giá')
-    vd_zalo_step_model = fields.Datetime(string='Zalo: đã gửi mẫu nhà')
     vd_zalo_step_problem = fields.Datetime(string='Zalo: đã nhắn khai thác vấn đề')
     vd_zalo_problem_overdue = fields.Boolean(
         string='Zalo: quá hạn nhắn khai thác',
@@ -664,7 +660,6 @@ class CrmLead(models.Model):
 
     # ----- CHĂM SÓC các ngày tiếp theo (cái cần kiểm soát chính) -----
     vd_zalo_last_care = fields.Datetime(string='Zalo: lần chăm sóc cuối')
-    vd_zalo_care_count = fields.Integer(string='Zalo: tổng số lần chăm', default=0)
     # User spec 2026-06-07: NV bấm "TƯ VẤN QUA ZALO" → đánh dấu đã chuyển kênh
     # Zalo. KH đã tư vấn Zalo VÀ có báo giá chi tiết (vd_intake_complete) → MIỄN
     # yêu cầu gọi điện (call-watch). Chưa có báo giá thì vẫn phải gọi đủ.
@@ -1440,10 +1435,6 @@ class CrmLead(models.Model):
                 )
             else:
                 rec.vd_intake_timeline_status = 'ok'
-    vd_intake_area = fields.Char(
-        string='Diện tích',
-        help='Hỏi: "Tổng diện tích đất / sàn xây dựng?". VD: 100m² hoặc 5x20m',
-    )
     vd_intake_house_type = fields.Selection(
         selection=lambda self: self._vd_ext_selection('vd_intake_house_type'),
         string='Kiểu nhà', tracking=True,
@@ -1460,10 +1451,6 @@ class CrmLead(models.Model):
     vd_house_extra = fields.Char(
         string='Mẫu nhà - tùy chọn thêm', default='',
         help='Phụ phí mẫu nhà cộng vào đơn giá sàn (CSV: 2mt / tcd_nhe / tcd_nang).',
-    )
-    vd_intake_floors = fields.Char(
-        string='Số tầng',
-        help='Hỏi: "Quy mô bao nhiêu tầng ạ?". VD: "2,5 tầng" hoặc "1 trệt 2 lầu"',
     )
     vd_intake_function = fields.Char(
         string='Công năng',
@@ -1513,11 +1500,6 @@ class CrmLead(models.Model):
         default=False,
         help='Default OFF (user request 2026-05-27). NV bật khi cần ghi nhận '
              'diện tích đất riêng. Mutually exclusive với vd_intake_land_unlimited.',
-    )
-    vd_intake_show_house_area = fields.Boolean(
-        string='Hiện diện tích nhà',
-        default=True,
-        help='Tắt khi chưa rõ kích thước cụ thể của nhà (vd: chỉ ước tính từ số tầng).',
     )
     vd_intake_land_unlimited = fields.Boolean(
         string='Đất rộng (không kích thước cụ thể)',
@@ -2356,22 +2338,6 @@ class CrmLead(models.Model):
         help='Tự động = ngày báo + 30 ngày. NV có thể sửa.',
     )
 
-    # ============ KHUYẾN MÃI / GIẢM GIÁ — Round 10 spec ============
-    # NV nhập 1 số tiền giảm trực tiếp + label (vd "Khuyến mãi Tết 2026").
-    # Hiển thị thành 1 dòng riêng trong bảng báo giá chi tiết và PDF, TRỪ
-    # khỏi tổng tiền. Mặc định = 0 (không hiện dòng nào).
-    vd_quote_discount_amount = fields.Monetary(
-        string='Khuyến mãi / Giảm giá (VNĐ)',
-        currency_field='vd_currency_vnd_id', default=0, copy=False,
-        help='Số tiền giảm trực tiếp cho KH. Sẽ hiện thành 1 dòng riêng "(-)" '
-             'trong báo giá và trừ khỏi tổng tiền.',
-    )
-    vd_quote_discount_label = fields.Char(
-        string='Lý do khuyến mãi',
-        default='Khuyến mãi', copy=False,
-        help='Nhãn cho dòng giảm giá (VD: "Khuyến mãi Tết 2026", "VIP discount", "Tri ân KH cũ"...).',
-    )
-
     # Upload file template trực tiếp từ máy (sẽ tự tạo vd.quote.template record)
     vd_quote_template_upload = fields.Binary(
         string='Upload file template từ máy', attachment=True, copy=False,
@@ -2455,9 +2421,6 @@ class CrmLead(models.Model):
         add('roof', ctx.get('roof') or 'Mái',
             '%s M2 x %s%%' % (ctx.get('roof_area', '0'), ctx.get('roof_pct', '0')),
             round(r_area * r_pct / 100.0, 2), unit)
-        for s in self.vd_surcharge_ids.sorted(lambda x: (x.sequence, x.id)):
-            add('sc:%s' % s.id, s.name or 'Dòng thêm', s.quantity_label or '',
-                s.quantity or 1.0, s.unit_price or 0.0)
         Line = self.env['vd.quote.line'].sudo()
         if replace:
             self.sudo().vd_quote_line_ids.unlink()
@@ -2881,27 +2844,11 @@ class CrmLead(models.Model):
                 lambda p: p.tag_code == 'extra_material' and p.ps_state == 'approved' and (p.ps_amount or 0) > 0
             )
             ps_total = sum(p.ps_amount or 0 for p in ps_problems)
-            # DÒNG TUỲ CHỈNH (user spec 2026-09-24): NV bấm "Sửa báo giá" thêm dòng
-            # (vd Kiot, Để xe...) qua vd_surcharge_ids → CỘNG vào tổng + hiện trong bảng.
-            surcharge_lines = rec.vd_surcharge_ids.sorted(lambda s: (s.sequence, s.id))
-            surcharge_total = sum(s.total or 0 for s in surcharge_lines)
             total = (found_cost + floor_cost + roof_cost + thongtang_cost
-                     + ps_total + surcharge_total - km_total)
-            # rowspan = móng + N tầng + (thông tầng) + mái + N surcharge + N PS + N KM
+                     + ps_total - km_total)
+            # rowspan = móng + N tầng + (thông tầng) + mái + N PS + N KM
             num_rows = (2 + max(len(per_floor_data), 1) + thongtang_extra_rows
-                        + len(surcharge_lines) + len(ps_problems) + len(km_problems))
-            # Build surcharge rows HTML (xám nhạt — cộng tiền)
-            surcharge_rows_html = ''
-            for s in surcharge_lines:
-                qlbl = s.quantity_label or (f'SL {s.quantity:g}' if s.quantity else '')
-                surcharge_rows_html += (
-                    '<tr>'
-                    f'<td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;font-weight:600;font-size:0.85rem;">{s.name or "Dòng thêm"}</td>'
-                    f'<td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:center;font-size:0.85rem;">{qlbl}</td>'
-                    f'<td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:right;font-size:0.85rem;">{self._fmt_vnd(s.unit_price)} VNĐ</td>'
-                    f'<td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:right;font-weight:700;font-size:0.85rem;">{self._fmt_vnd(s.total)} VNĐ</td>'
-                    '</tr>'
-                )
+                        + len(ps_problems) + len(km_problems))
 
             # Build PS rows HTML (xanh — cộng tiền)
             ps_rows_html = ''
@@ -2977,7 +2924,7 @@ class CrmLead(models.Model):
             <td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:center;font-size:0.85rem;">{round(roof_area, 2):g} M2 x {roof_pct:.0f}%</td>
             <td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:right;font-size:0.85rem;">{self._fmt_vnd(san_unit)} VNĐ</td>
             <td style="padding:0.5rem 0.55rem;border:1px solid #93c5fd;background:#fff;text-align:right;font-size:0.85rem;">{self._fmt_vnd(roof_cost)} VNĐ</td>
-        </tr>{surcharge_rows_html}{discount_row_html}
+        </tr>{discount_row_html}
     </tbody>
 </table>
 '''.strip()
@@ -3027,13 +2974,6 @@ class CrmLead(models.Model):
         string='Preview PDF', attachment=True, copy=False,
     )
     vd_quote_preview_pdf_name = fields.Char(default='preview_baogia.pdf', copy=False)
-
-    # Toggle preview inline: NV bấm 👁️ Xem PDF preview để hiện/ẩn cột preview.
-    # Default False = preview ẩn, panel báo giá chỉ chiếm 1 cột (form gọn hơn).
-    vd_quote_show_preview = fields.Boolean(
-        string='Hiển thị preview PDF',
-        default=False, copy=False,
-    )
 
     def action_refresh_quote_preview(self):
         """🔄 Generate file PDF merged + lưu vào field Binary để widget
@@ -3367,23 +3307,6 @@ class CrmLead(models.Model):
         ('overdue', 'QUÁ HẠN — cần escalate!'),
     ], compute='_compute_negotiate_status', store=False)
 
-    # ===== Negotiation notes + checklist tiến độ =====
-    vd_negotiate_notes = fields.Text(
-        string='Ghi chú đàm phán',
-        help='NV note các ý KH cần, lý do delay, điều khoản chốt v.v.',
-        copy=False,
-    )
-    vd_nego_chk_quote_sent = fields.Boolean(
-        string='Đã gửi báo giá qua Zalo/Email', copy=False)
-    vd_nego_chk_explained = fields.Boolean(
-        string='Đã giải thích chi phí từng hạng mục', copy=False)
-    vd_nego_chk_timeline = fields.Boolean(
-        string='Đã chốt thời gian khởi công', copy=False)
-    vd_nego_chk_payment = fields.Boolean(
-        string='Đã thống nhất điều khoản thanh toán', copy=False)
-    vd_nego_chk_commit = fields.Boolean(
-        string='KH cam kết miệng / sẵn sàng cọc', copy=False)
-
     # ===== PHÁT HIỆN VẤN ĐỀ KH (đàm phán) =====
     # Many2many — NV tick các vấn đề KH đang gặp. Một số được auto-suggest
     # dựa trên intake data (xem _compute_vd_nego_suggested_problem_ids).
@@ -3415,12 +3338,6 @@ class CrmLead(models.Model):
         'vd.lead.custom.value', 'lead_id',
         string='Trường khai thác tuỳ chọn',
         copy=False,
-    )
-    vd_surcharge_ids = fields.One2many(
-        'vd.lead.surcharge', 'lead_id',
-        string='Phát sinh báo giá',
-        copy=True,
-        help='Items phát sinh thêm vào báo giá (Thêm WC, cầu thang phụ...).',
     )
 
     def _ensure_custom_value_records(self):
@@ -4527,12 +4444,6 @@ class CrmLead(models.Model):
         # ============ SĐT KH → đầu số 0 (nhập 84 → tự về 0) ============
         self._vd_normalize_phones_in_vals(vals)
 
-        # ============ KHOÁ sửa intake sau CHỐT ĐÃ BỎ (user spec 2026-08-15) ============
-        # Trước đây: KH đã CHỐT (vd_intake_locked) thì chỉ Admin sửa được intake.
-        # Nay: NHÂN VIÊN được sửa mọi thông tin tư vấn kể cả KH đã chốt → không
-        # chặn nữa. (Giữ nguyên gate chuyển stage bên dưới — chưa CHỐT vẫn không
-        # kéo sang Báo giá được.)
-
         # ============ Phân quyền: chặn user không được phép chuyển KH ============
         # Nếu vals['user_id'] khác user_id hiện tại → user đang cố CHUYỂN KH cho
         # NV khác. Chỉ user thuộc group có can_reassign_lead=True mới được làm.
@@ -5437,9 +5348,6 @@ class CrmLead(models.Model):
         # → PDF tổng = 1.228B nhưng các dòng cộng lại 937M (mismatch).
         # Fix: LUÔN ưu tiên components_total để toán PDF chính xác.
         components_total = found_cost + floor_cost + roof_cost + thongtang_cost
-        # Cộng các item phát sinh (Thêm WC, cầu thang...) vào tổng
-        surcharges_total = sum(self.vd_surcharge_ids.mapped('total'))
-        components_total += surcharges_total
         # Round 12: TRỪ KM (khuyến mãi) — approved problems tag_code='promotion'
         km_problems = self.vd_lead_problem_ids.filtered(
             lambda p: p.tag_code == 'promotion' and p.km_state == 'approved' and (p.km_amount or 0) > 0
@@ -5532,13 +5440,6 @@ class CrmLead(models.Model):
             # Logo + dấu mộc inline (base64) — bypass wkhtmltopdf static URL fetch
             'logo_data_uri': self._vd_static_image_data_uri('static/src/img/vinaduy_logo.png'),
             'stamp_data_uri': self._vd_static_image_data_uri('static/src/img/vinaduy_stamp.png'),
-            # Items phát sinh (Thêm WC, cầu thang...) — render thêm rows sau Mái
-            'surcharges': [{
-                'name': s.name,
-                'qty_label': s.quantity_label or (f'Số lượng {int(s.quantity)}' if s.quantity else '1'),
-                'unit_price': fmt(s.unit_price),
-                'total': fmt(s.total),
-            } for s in self.vd_surcharge_ids.sorted(lambda x: (x.sequence, x.id))],
         }
 
     def _render_template_pdf_overlay_text(self):
@@ -6966,17 +6867,9 @@ class CrmLead(models.Model):
         if last_dt:
             vn = _pytz.timezone('Asia/Ho_Chi_Minh')
             last_str = _pytz.utc.localize(last_dt).astimezone(vn).strftime('%H:%M %d/%m')
-        # 🔑 TOKEN ZALO HẾT HẠN: page Zalo cá nhân đang bật cờ token phiên hỏng
-        # → số Zalo KHÔNG về cho tới khi cập nhật token mới. Hiện banner cho admin.
-        zalo_dead = self.env['vd.pancake.page'].sudo().search([
-            ('platform', '=', 'zalo'), ('active', '=', True),
-            ('vd_zalo_token_invalid', '=', True),
-        ])
         return {'stopped': stopped, 'hours': hours, 'convs_24h': convs_24h,
                 'last_phone': last_str, 'threshold': threshold,
-                'silent': self._vd_source_silence_alert(),
-                'zalo_token': [{'name': p.name, 'page_id': p.page_id}
-                               for p in zalo_dead]}
+                'silent': self._vd_source_silence_alert()}
 
     @api.model
     def _vd_source_silence_alert(self):
@@ -7395,54 +7288,12 @@ class CrmLead(models.Model):
                 if ' - ' in nm:
                     nm = nm.split(' - ', 1)[1]
                 lines.append('• %s: %d' % (nm, r['total']))
-        # ĐỐI SOÁT LŨY KẾ (user 2026-10-12): Pancake vs CRM CỘNG DỒN từ đầu cửa sổ
-        # thống kê tới ngày xem → MIỄN NHIỄM lệch ranh giới nửa đêm (lead 23:xx bị
-        # Pancake vs CRM đếm khác ngày → đối soát từng ngày báo "kẹt" GIẢ, nhất là
-        # FB/TikTok webhook realtime). Chỉ còn "chờ" khi THẬT sự thiếu lũy kế (Zalo).
-        recon = []
-        pan_cum = {}  # platform -> [tổng pancake, ngày bắt đầu cửa sổ]
-        for pg_ in self.env['vd.pancake.page'].sudo().search([
-                ('active', '=', True), ('vd_zalo_session_token', '!=', False)]):
-            s = pg_.platform if pg_.platform in ('zalo', 'facebook', 'tiktok') else None
-            if not s:
-                continue
-            cum, start = pg_.vd_stat_cumulative(d)
-            cur = pan_cum.setdefault(s, [0, start, []])
-            cur[0] += cum
-            if start and (not cur[1] or start < cur[1]):
-                cur[1] = start
-            cur[2].append(pg_.id)
-        for s in ('zalo', 'facebook', 'tiktok'):
-            if s not in pan_cum:
-                continue
-            pan, start, page_ids = pan_cum[s]
-            if not start:
-                continue
-            start_utc = vn.localize(_dt.combine(start, _time(0, 0))).astimezone(
-                pytz.utc).replace(tzinfo=None)
-            crm = self.env['crm.lead'].with_context(active_test=False).search_count([
-                ('vd_pancake_page_id', 'in', page_ids),
-                ('create_date', '>=', start_utc), ('create_date', '<', day_e)])
-            # ZALO (user 2026-10-13): phoneNumberCount Pancake ĐẾM CẢ SĐT TRÙNG (1
-            # khách để lại nhiều lần) + SỐ TUYỂN DỤNG (CRM đã lọc) → (pan - crm) KHÔNG
-            # phải "số thiếu" mà là LỆCH CÁCH ĐẾM. Quét lại internal API = 0 lead mới
-            # → không mất số thật. Chỉ KẸT THẬT khi TOKEN PHIÊN hết hạn → báo đỏ theo
-            # cờ vd_zalo_token_invalid, không theo (pan - crm) gây hoảng giả.
-            if s == 'zalo':
-                token_bad = any(self.env['vd.pancake.page'].sudo()
-                                .browse(page_ids).mapped('vd_zalo_token_invalid'))
-                recon.append({'source': s, 'pancake': pan, 'crm': crm,
-                              'pending': 0, 'token_bad': token_bad})
-            else:
-                recon.append({'source': s, 'pancake': pan, 'crm': crm,
-                              'pending': max(0, pan - crm)})
         return {
             'date': d.isoformat(), 'date_label': d.strftime('%d/%m/%Y'),
             'src_total': src_total, 'total_data': total_data,
             'topup_today': topup_today, 'alloc_spend': alloc_spend, 'alloc_info': alloc_info,
             'fb_count': fb_count, 'cost_per_fb': cost_per_fb,
             'nv_rows': nv_rows, 'summary_text': '\n'.join(lines),
-            'recon': recon,
         }
 
     @api.model
