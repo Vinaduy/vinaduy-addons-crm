@@ -6708,43 +6708,28 @@
     position: fixed;
     inset: 0;
     z-index: 1900;
-    /* Popup là con của .o_vd_crm_dashboard (zoom:0.7) nên bị co còn ~70%. Nâng
-       nhẹ để TO HƠN CŨ MỘT CHÚT, KHÔNG full màn hình (user spec 2026-08-15):
-       0.7 × 1.15 = 0.805 (~+15% so với cũ). */
-    zoom: 1.15;
-    /* Nền mờ tối — thấy dashboard phía sau. */
+    /* Nền mờ tối — thấy dashboard phía sau; popup canh giữa. */
     background: rgba(15, 23, 42, 0.55);
-    overflow-y: auto;
-    padding: 0.3vh 0.3vw;      /* viền cực mỏng — popup xuống sát lề dưới, gần FULL */
-    /* BLOCK (không flex) để modal width:100% LẤP ĐỦ bề ngang — flex+justify-center
-       làm modal co về bề rộng nội dung (không full). User spec 2026-08-15. */
-    display: block;
+    overflow: auto;
+    display: flex;
     animation: vd-preview-fade 0.1s ease-out;
 }
 @keyframes vd-preview-fade {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
+/* Khung thiết kế CỐ ĐỊNH rộng 1120px theo ảnh mẫu user (2026-12-24) — JS
+   _fitPreviewToViewport phóng / thu CẢ khung cho vừa khít màn hình. */
 .o_vd_preview_modal {
-    background: #fff;
-    border-radius: 14px;       /* bo góc — như cửa sổ nổi */
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-    width: 100%;
-    /* VỪA PHẢI: đủ rộng cho 2 cột không cắt chữ, KHÔNG to quá (user spec 2026-08-15).
-       min(1820px, 92vw): màn lớn ~1820px (có viền, canh giữa); màn nhỏ tối đa 92vw. */
-    max-width: 100vw;          /* full bề ngang màn hình (user spec 2026-08-15) */
-    min-height: 0;
-    max-height: 98.5vh;        /* cao SÁT ĐÁY màn hình (user spec 2026-08-15) — nội
-                                  dung dài thì tự cao tới đây rồi cuộn NỘI BỘ body
-                                  (trang KHÔNG cuộn), khách nào/thêm trường nào cũng
-                                  thấy đủ, không bị cắt. */
-    margin: 0 auto;
+    position: relative;
+    width: 1120px;
+    margin: auto;
     display: flex;
     flex-direction: column;
-    overflow: hidden;          /* để bo góc ăn + body cuộn riêng */
-    /* CHIỀU CAO CỐ ĐỊNH = gần full viewport (99vh, xuống sát lề dưới) → nhiều chỗ
-       hơn → auto-fit thu ít hơn → CHỮ TO HƠN. */
-    height: 99vh !important;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #f3f5f9;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 /* Body KHÔNG cuộn — auto-fit (JS) đã thu nội dung vừa 1 màn hình. User: tuyệt
    đối không thanh cuộn, hiện hết trong 1 trang. */
@@ -6764,12 +6749,7 @@
    - Lưới nội bộ intake (form + sidebar) về 1 cột → ô nhập không bị bóp.
    Form mở theo ĐƯỜNG THƯỜNG (không qua popup) GIỮ NGUYÊN bố cục cũ. */
 .o_vd_preview_body_form {
-    /* Wrapper auto-fit của tôi — zoom áp vào đây (JS). Cao TỰ NHIÊN theo nội dung. */
-    .o_vd_preview_fit {
-        width: 100%;
-        display: block;
-        transform-origin: top left;
-    }
+    .o_vd_preview_fit { display: block; }
     /* VÔ HIỆU scroll NỘI BỘ của form Odoo nhúng — ĐÂY mới là thanh cuộn thật sự
        (không phải body). Cho MỌI lớp form cao TỰ NHIÊN (height auto, overflow
        visible) → auto-fit (JS) mới thu vừa 1 màn hình, HẾT cuộn (kể cả lăn chuột).
@@ -6973,43 +6953,58 @@
     .o_vd_floor_mong_pair .o_vd_intake_dropdown,
     .o_vd_floor_mong_pair select { min-width: 160px !important; }
 }
-/* Màn hình nhỏ (điện thoại/tablet): vẫn full cho dễ thao tác */
-@media (max-width: 991px) {
-    .o_vd_preview_backdrop { padding: 0; background: #fff; }
-    .o_vd_preview_modal {
-        max-width: 100%;
-        max-height: none;
-        min-height: 100vh;
-        border-radius: 0;
-        box-shadow: none;
-    }
-}
 
-/* ===== Thanh trên GỌN (ảnh mẫu user 2026-12-23): nền sáng liền thân popup, chỉ còn
-   NV phụ trách · Chuyển NV · ← → · ✕ dồn bên phải (tên / SĐT nằm trong thẻ KHÁCH HÀNG). */
+/* ===== Thanh đầu NAVY như ảnh mẫu user: VINADUY · Báo giá xây dựng … Chuyển NV · ← →
+   · NV phụ trách · ✕ ===== */
 .o_vd_preview_topbar {
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.45rem;
-    padding: 0.45rem 0.8rem 0.2rem;
-    background: #f5f7fa;
+    gap: 8px;
+    height: 50px;
+    padding: 0 14px 0 27px;
+    background: #1d2a43;
+    color: #fff;
 }
-.o_vd_preview_user {
+.o_vd_pv_brand {
+    display: flex;
+    align-items: center;
+    margin-right: auto;
+    img { width: 32px; height: 28px; margin-right: 10px; }
+    b { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
+    span {
+        margin-left: 18px;
+        padding-left: 20px;
+        border-left: 1px solid rgba(255, 255, 255, 0.22);
+        font-size: 15px;
+        font-weight: 600;
+    }
+}
+.o_vd_pv_user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 6px 0 10px;
+    white-space: nowrap;
+}
+.o_vd_pv_av {
+    width: 34px;
+    height: 34px;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    margin-right: auto;
-    padding: 0.3rem 0.8rem;
-    border: 1px solid #e4e7ec;
-    border-radius: 999px;
-    background: #fff;
-    color: #344054;
-    font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-    i { color: #2f7d6b; }
+    justify-content: center;
+    border-radius: 50%;
+    background: #dcefe9;
+    color: #2a6a5c;
+    font-size: 13px;
+    font-weight: 700;
+}
+.o_vd_pv_who {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    b { font-size: 13px; font-weight: 700; }
+    small { color: #b9c3d3; font-size: 11.5px; }
 }
 .o_vd_preview_reassign,
 .o_vd_preview_navtop,
@@ -7017,21 +7012,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    height: 32px;
-    min-width: 32px;
-    padding: 0 0.6rem;
-    border: 1px solid #e4e7ec;
-    border-radius: 9px;
-    background: #fff;
-    color: #475467;
-    font-size: 0.85rem;
+    gap: 6px;
+    height: 30px;
+    min-width: 30px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #e6ebf3;
+    font-size: 12.5px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    &:hover { border-color: #2f7d6b; color: #2f7d6b; }
+    &:hover { border-color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.14); color: #fff; }
 }
-.o_vd_preview_close:hover { border-color: #f04438; background: #f04438; color: #fff; }
+.o_vd_preview_close:hover { border-color: #f04438; background: #f04438; }
 
 /* ===== Body — full form view embedded =====
    KHÔNG có overflow ở đây hoặc bất kỳ ancestor nào tới backdrop → Popper
@@ -7059,47 +7054,6 @@
     }
     .o_control_panel { display: none !important; }
     .o_form_sheet_bg { padding: 1rem 1.2rem; }
-
-    /* ===== FONT-SIZE popup — User spec 2026-05-31 #4: THU NHỎ TOÀN POPUP ~20%
-       (22→18, 20→16, badge 16→13, h 30/26/23→24/21/18, dropdown 18→14).
-       KHÔNG dùng zoom (phá Popper) → giảm trực tiếp từng px. ===== */
-    .o_form_view {
-        font-size: 18px;
-
-        label,
-        .o_form_label,
-        .o_field_widget,
-        .o_field_widget input,
-        .o_field_widget select,
-        .o_field_widget textarea,
-        .o_input,
-        input[type="text"],
-        input[type="number"],
-        input[type="email"],
-        select,
-        textarea,
-        td,
-        th,
-        span,
-        a,
-        div.o_field_char,
-        div.o_field_text {
-            font-size: 18px !important;
-            line-height: 1.45;
-        }
-        .btn,
-        button {
-            font-size: 16px !important;
-            padding: 0.36rem 0.7rem;
-        }
-        h1, .h1 { font-size: 24px !important; }
-        h2, .h2 { font-size: 21px !important; }
-        h3, .h3 { font-size: 18px !important; }
-        /* Badge / stage chip giữ vừa phải để không vỡ layout pill */
-        .badge { font-size: 13px !important; }
-        /* Icon trong field/button giữ tương đối */
-        i.fa { font-size: 1em !important; }
-    }
 
     /* Dropdown items không wrap */
     .dropdown-menu,

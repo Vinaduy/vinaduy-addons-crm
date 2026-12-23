@@ -1965,220 +1965,198 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                 <attribute name="invisible"/>
             </xpath>
 
+            <!-- Icon đầu bảng báo giá: nét mảnh như ảnh mẫu. -->
+            <xpath expr="//div[hasclass('o_vd_quote_head')]/i" position="attributes">
+                <attribute name="class">o_vd_ic o_vd_ic_doc</attribute>
+            </xpath>
+
             <!-- ===== CỘT TRÁI ===== -->
             <xpath expr="//div[hasclass('o_vd_intake_popup_panel')]" position="before">
                 <div class="o_vd_pc">
                     <!-- Có marker = đã chốt → JS (intake_select_fix) khoá các ô nhập. -->
                     <span class="o_vd_steps_lock_marker" invisible="not vd_intake_locked"/>
-                    <div class="o_vd_pc_cust">
-                        <widget name="vd_lead_head"/>
-                        <div class="o_vd_pc_line o_vd_pc_loc">
-                            <i class="fa fa-map-marker"/>
-                            <field name="vd_intake_district" nolabel="1"
-                                   options="{'no_create': True, 'no_open': True}"
-                                   domain="[('state_id', '=', vd_intake_province_id)]"
-                                   placeholder="Phường / Xã"/>
-                            <field name="vd_intake_province_id" nolabel="1"
-                                   options="{'no_create': True, 'no_open': True}"
-                                   context="{'vd_province_picker': 1}"
-                                   placeholder="Tỉnh / Thành phố"/>
-                        </div>
-                        <div class="o_vd_pc_calls">
-                            <span class="o_ok"><i class="fa fa-check-circle"/>Nghe máy
-                                <field name="vd_call_answered_count" readonly="1" nolabel="1"/></span>
-                            <span class="o_no"><i class="fa fa-times-circle"/>Không nghe
-                                <field name="vd_call_not_answered_count" readonly="1" nolabel="1"/></span>
-                            <span class="o_vd_pc_rate o_hi" invisible="vd_lead_call_rating != 'high'">🔥 Nghe máy cao</span>
-                            <span class="o_vd_pc_rate" invisible="vd_lead_call_rating != 'low'">⚖️ Nghe máy thấp</span>
-                            <span class="o_vd_pc_rate o_lo" invisible="vd_lead_call_rating != 'none'">🚫 Không nghe máy</span>
-                            <span class="o_vd_pc_rate o_lo" invisible="vd_lead_call_rating != 'unreachable'">📵 Thuê bao</span>
-                        </div>
-                    </div>
-
-                    <div class="o_vd_pc_card">
-                        <div class="o_vd_pc_head">
-                            <span class="o_vd_pc_title">Thông tin tư vấn</span>
-                            <span class="o_vd_pc_pill" invisible="not vd_intake_locked"><i class="fa fa-lock"/>Đã chốt</span>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-calendar-o"/>Khởi công</span>
-                            <field name="vd_intake_timeline" widget="vd_timeline_select" nolabel="1"/>
-                        </div>
-                        <div class="o_vd_pc_row o_vd_pc_house">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-home"/>Mẫu nhà</span>
-                            <field name="vd_intake_house_type" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn mẫu nhà" options="{'exclude': ['mai_ton'], 'click_only': True}"/>
-                            <field name="vd_house_extra" widget="vd_house_extra_picker" nolabel="1"/>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-expand"/>Kích thước</span>
-                            <span class="o_vd_pc_val o_vd_pc_dims">
-                                <field name="vd_intake_house_width_m" widget="vd_num_input" nolabel="1" placeholder="Rộng"/>
-                                <span>×</span>
-                                <field name="vd_intake_house_length_m" widget="vd_num_input" nolabel="1" placeholder="Dài"/>
-                                <span>m</span>
-                            </span>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-map-o"/>Loại đất</span>
-                            <field name="vd_intake_land_type" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn loại đất" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-cubes"/>Loại móng</span>
-                            <field name="vd_intake_foundation_type" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn loại móng" options="{'extensible': True, 'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-clone"/>Quy mô</span>
-                            <span class="o_vd_pc_val o_vd_pc_scale">
-                                <field name="vd_intake_floors_count" widget="vd_num_input" nolabel="1" placeholder="Số"/>
-                                <span>tầng</span>
-                                <button name="action_toggle_lung" type="object" string="+ lửng"
-                                        class="o_vd_pc_tog o_on" invisible="not vd_intake_has_lung"
-                                        title="Đang có lửng — bấm để bỏ"/>
-                                <button name="action_toggle_lung" type="object" string="+ lửng"
-                                        class="o_vd_pc_tog" invisible="vd_intake_has_lung"
-                                        title="Bấm để thêm lửng"/>
-                                <button name="action_toggle_tum" type="object" string="+ tum"
-                                        class="o_vd_pc_tog o_on" invisible="not vd_intake_has_tum"
-                                        title="Đang có tum — bấm để bỏ"/>
-                                <button name="action_toggle_tum" type="object" string="+ tum"
-                                        class="o_vd_pc_tog" invisible="vd_intake_has_tum"
-                                        title="Bấm để thêm tum"/>
-                            </span>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-truck"/>Chỗ để đất</span>
-                            <field name="vd_intake_soil_dump" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-car"/>Ô tô vào</span>
-                            <field name="vd_intake_car_access_select" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-file-text-o"/>Sổ đỏ / GP</span>
-                            <field name="vd_intake_dimensions" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn" options="{'extensible': True, 'click_only': True}"/>
+                    <div class="o_vd_pc_card o_vd_pc_main">
+                        <div class="o_vd_pc_cust">
+                            <widget name="vd_lead_head"/>
+                            <div class="o_vd_pc_line o_vd_pc_loc">
+                                <i class="o_vd_ic o_vd_ic_pin"/>
+                                <field name="vd_intake_province_id" widget="vd_m2o_select" nolabel="1"
+                                       context="{'vd_province_picker': 1}" placeholder="Tỉnh / Thành phố"
+                                       options="{'click_only': True}"/>
+                                <field name="vd_intake_district" widget="vd_m2o_select" nolabel="1"
+                                       domain="[('state_id', '=', vd_intake_province_id)]" placeholder="Phường / Xã"
+                                       options="{'click_only': True}" invisible="not vd_intake_province_id"/>
+                            </div>
                         </div>
 
-                        <div class="o_vd_pc_sub">Công năng</div>
-                        <div class="o_vd_pc_floor">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 1</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_1_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
+                        <div class="o_vd_pc_info">
+                            <div class="o_vd_pc_head">
+                                <span class="o_vd_pc_title">Thông tin tư vấn</span>
+                                <span class="o_vd_pc_pill" invisible="not vd_intake_locked"><i class="o_vd_ic o_vd_ic_lock"/>Đã chốt</span>
+                            </div>
+                            <div class="o_vd_pc_row">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_cal"/>Khởi công</span>
+                                <field name="vd_intake_timeline" nolabel="1" placeholder="mm/yyyy"/>
+                            </div>
+                            <div class="o_vd_pc_row o_vd_pc_house">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_home"/>Mẫu nhà</span>
+                                <field name="vd_intake_house_type" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn mẫu nhà" options="{'exclude': ['mai_ton'], 'click_only': True}"/>
+                                <field name="vd_house_extra" widget="vd_house_extra_picker" nolabel="1"/>
+                            </div>
+                            <div class="o_vd_pc_row">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_dims"/>Kích thước</span>
+                                <span class="o_vd_pc_val o_vd_pc_dims">
+                                    <field name="vd_intake_house_width_m" widget="vd_num_input" nolabel="1" placeholder="Rộng"/>
+                                    <span>×</span>
+                                    <field name="vd_intake_house_length_m" widget="vd_num_input" nolabel="1" placeholder="Dài"/>
+                                    <span>m</span>
                                 </span>
                             </div>
-                            <field name="vd_intake_floor_1_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="not vd_intake_has_lung">
-                            <div class="o_vd_pc_fh">
-                                <b>Lửng</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_lung_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_row">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_land"/>Loại đất</span>
+                                <field name="vd_intake_land_type" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn loại đất" options="{'click_only': True}"/>
                             </div>
-                            <field name="vd_intake_floor_lung_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['2', '3', '4', '5', '6', '7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 2</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_2_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_row">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_found"/>Loại móng</span>
+                                <field name="vd_intake_foundation_type" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn loại móng" options="{'extensible': True, 'click_only': True}"/>
                             </div>
-                            <field name="vd_intake_floor_2_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['3', '4', '5', '6', '7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 3</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_3_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_row" invisible="vd_intake_locked">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_truck"/>Chỗ để đất</span>
+                                <field name="vd_intake_soil_dump" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn" options="{'click_only': True}"/>
                             </div>
-                            <field name="vd_intake_floor_3_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['4', '5', '6', '7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 4</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_4_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_row" invisible="vd_intake_locked">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_car"/>Ô tô vào</span>
+                                <field name="vd_intake_car_access_select" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn" options="{'click_only': True}"/>
                             </div>
-                            <field name="vd_intake_floor_4_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['5', '6', '7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 5</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_5_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_row" invisible="vd_intake_locked">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_doc"/>Sổ đỏ / GP</span>
+                                <field name="vd_intake_dimensions" widget="vd_selection_dropdown" nolabel="1"
+                                       placeholder="Chọn" options="{'extensible': True, 'click_only': True}"/>
                             </div>
-                            <field name="vd_intake_floor_5_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['6', '7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 6</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_6_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <!-- Quy mô gõ chữ ("2 tầng 1 tum", "2t1tum", "1 tầng + lửng") → tự đọc
+                                 ra số tầng / lửng / tum → hiện dòng Công năng từng tầng bên dưới. -->
+                            <div class="o_vd_pc_row">
+                                <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_layers"/>Quy mô</span>
+                                <field name="vd_intake_scale" nolabel="1" placeholder="vd: 2 tầng + tum"/>
                             </div>
-                            <field name="vd_intake_floor_6_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="vd_intake_floors_select not in ['7']">
-                            <div class="o_vd_pc_fh">
-                                <b>Tầng 7</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_7_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+
+                            <div class="o_vd_pc_fns" invisible="not vd_intake_scale">
+                                <div class="o_vd_pc_sub">Công năng</div>
+                            <div class="o_vd_pc_floor">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 1</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_1_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_1_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
                             </div>
-                            <field name="vd_intake_floor_7_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
-                        </div>
-                        <div class="o_vd_pc_floor"
-                             invisible="not vd_intake_has_tum">
-                            <div class="o_vd_pc_fh">
-                                <b>Tum</b>
-                                <span class="o_vd_pc_m2">
-                                    <field name="vd_intake_floor_tum_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
-                                    <span>m²</span>
-                                </span>
+                            <div class="o_vd_pc_floor" invisible="not vd_intake_has_lung">
+                                <div class="o_vd_pc_fh">
+                                    <b>Lửng</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_lung_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_lung_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
                             </div>
-                            <field name="vd_intake_floor_tum_function_ids" widget="vd_floor_function_chips"
-                                   nolabel="1" options="{'click_only': True}"/>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['2', '3', '4', '5', '6', '7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 2</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_2_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_2_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['3', '4', '5', '6', '7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 3</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_3_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_3_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['4', '5', '6', '7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 4</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_4_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_4_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['5', '6', '7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 5</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_5_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_5_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['6', '7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 6</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_6_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_6_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="vd_intake_floors_select not in ['7']">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tầng 7</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_7_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_7_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            <div class="o_vd_pc_floor" invisible="not vd_intake_has_tum">
+                                <div class="o_vd_pc_fh">
+                                    <b>Tum</b>
+                                    <span class="o_vd_pc_m2">
+                                        <field name="vd_intake_floor_tum_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                        <span>m²</span>
+                                    </span>
+                                </div>
+                                <field name="vd_intake_floor_tum_function_text" nolabel="1" class="o_vd_pc_fn"
+                                       placeholder="Gõ công năng: khách, bếp, 2 ngủ, 1 WC…"/>
+                            </div>
+                            </div>
                         </div>
                     </div>
 
                     <div class="o_vd_pc_card o_vd_pc_budget">
                         <div class="o_vd_pc_row">
-                            <span class="o_vd_pc_lbl"><i class="fa fa-credit-card"/>Ngân sách khách</span>
-                            <field name="vd_intake_budget_range" widget="vd_selection_dropdown" nolabel="1"
-                                   placeholder="Chọn tầm tài chính" options="{'extensible': True, 'click_only': True}"/>
+                            <span class="o_vd_pc_lbl"><i class="o_vd_ic o_vd_ic_wallet"/>Ngân sách khách</span>
+                            <span class="o_vd_pc_val o_vd_pc_money">
+                                <field name="vd_intake_budget_amount" widget="vd_num_input" nolabel="1" placeholder="Nhập số tiền"/>
+                                <u>đ</u>
+                            </span>
                         </div>
                         <widget name="vd_budget_gap"/>
                     </div>

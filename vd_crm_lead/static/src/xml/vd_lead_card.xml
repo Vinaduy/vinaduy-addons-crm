@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- Đầu thẻ KHÁCH HÀNG (popup KH): tên sửa tại chỗ + SĐT bấm là copy. -->
+    <!-- Đầu thẻ KHÁCH HÀNG (popup KH): tên sửa tại chỗ; SĐT bấm là copy + số lần
+         nghe máy / không nghe cùng hàng. -->
     <t t-name="vd_crm_lead.VdLeadHead">
         <div class="o_vd_pc_head_w">
             <div class="o_vd_pc_kicker">Khách hàng</div>
             <input class="o_vd_pc_name" t-att-value="d.name" placeholder="Tên khách hàng"
                    t-att-readonly="props.readonly" title="Bấm để sửa tên"
                    t-on-change="onName" t-on-keydown="onNameKey"/>
-            <button t-if="d.phone" type="button" class="o_vd_pc_line o_vd_pc_phone"
-                    title="Bấm để copy số điện thoại" t-on-click="copyPhone">
-                <i class="fa fa-phone"/><span t-esc="d.phone"/><i class="fa fa-clone o_vd_pc_copyico"/>
-            </button>
+            <div class="o_vd_pc_line o_vd_pc_phone_row">
+                <button t-if="d.phone" type="button" class="o_vd_pc_phone"
+                        title="Bấm để copy số điện thoại" t-on-click="copyPhone">
+                    <i class="o_vd_ic o_vd_ic_phone"/><span t-esc="phoneFmt"/>
+                </button>
+                <span class="o_vd_pc_call o_ok" title="Số cuộc khách nghe máy">
+                    <i class="o_vd_ic o_vd_ic_okc"/>Nghe máy <b t-esc="d.vd_call_answered_count or 0"/>
+                </span>
+                <span class="o_vd_pc_call o_no" title="Số cuộc khách không nghe">
+                    <i class="o_vd_ic o_vd_ic_noc"/>Không nghe <b t-esc="d.vd_call_not_answered_count or 0"/>
+                </span>
+            </div>
         </div>
     </t>
 
@@ -19,10 +28,10 @@
     <t t-name="vd_crm_lead.VdBudgetGap">
         <div t-if="gap !== null" class="o_vd_pc_gap" t-att-class="gap &gt; 0 ? 'o_over' : 'o_ok'">
             <t t-if="gap &gt; 0">
-                <i class="fa fa-info-circle"/>Vượt ngân sách <t t-esc="money(gap)"/> <u>đ</u>
+                <i class="o_vd_ic o_vd_ic_info"/>Vượt ngân sách <t t-esc="money(gap)"/> <u>đ</u>
             </t>
             <t t-else="">
-                <i class="fa fa-check-circle"/>Trong ngân sách · còn dư <t t-esc="money(gap)"/> <u>đ</u>
+                <i class="o_vd_ic o_vd_ic_okc"/>Trong ngân sách · còn dư <t t-esc="money(gap)"/> <u>đ</u>
             </t>
         </div>
     </t>

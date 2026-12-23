@@ -10,10 +10,11 @@
  *              placeholder="Vị trí công trình là mặt tiền hay trong hẻm ạ?"/>
  */
 
-import { Component, useState, useRef, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, useState, useRef, useEffect, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { useService } from "@web/core/utils/hooks";
+import { getFieldDomain } from "@web/model/relational_model/utils";
 
 export class VdSelectionDropdown extends Component {
     static template = "vd_crm_lead.VdSelectionDropdown";
@@ -273,3 +274,72 @@ export const vdSelectionDropdownField = {
 };
 
 registry.category("fields").add("vd_selection_dropdown", vdSelectionDropdownField);
+
+// "Thái Nguyên" / "thai nguyen" / "THAI NG" → cùng 1 chuỗi so khớp.
+const plain = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d").toLowerCase().trim();
+
+/**
+ * Many2one cùng giao diện + menu tự bù zoom như trên (popup KH: Tỉnh / Phường-Xã).
+ * Mở menu → nạp TOÀN BỘ lựa chọn theo domain của field 1 lần, gõ để lọc tại chỗ
+ * (không dấu vẫn khớp).
+ */
+export class VdM2oSelect extends VdSelectionDropdown {
+    static props = {
+        ...VdSelectionDropdown.props,
+        domain: { optional: true },
+        context: { type: Object, optional: true },
+    };
+
+    setup() {
+        super.setup();
+        this.state.items = [];
+        useEffect((open) => { if (open) this.load(); }, () => [this.state.open]);
+    }
+
+    async load() {
+        const field = this.props.record.fields[this.props.name];
+        const domain = getFieldDomain(this.props.record, this.props.name, this.props.domain);
+        const key = JSON.stringify(domain);
+        if (key === this._loadedKey) return;
+        this._loadedKey = key;
+        this.state.items = await this.orm.call(field.relation, "name_search", [], {
+            name: "", args: domain, limit: 2000, context: this.props.context,
+        });
+    }
+
+    get filteredOptions() {
+        const q = plain(this.state.search);
+        return q ? this.state.items.filter(([, name]) => plain(name).includes(q)) : this.state.items;
+    }
+
+    get currentValue() {
+        const v = this.props.record.data[this.props.name];
+        return v ? v[0] : false;
+    }
+
+    get currentLabel() {
+        const v = this.props.record.data[this.props.name];
+        return v ? v[1] : "";
+    }
+
+    async selectOption(id) {
+        const item = this.state.items.find(([i]) => i === id);
+        this.state.open = false;
+        this.state.search = "";
+        await this.props.record.update({ [this.props.name]: item || false });
+        window.__vdCommitIntakeChange?.(this.props.record, "m2o-dd");
+    }
+}
+
+registry.category("fields").add("vd_m2o_select", {
+    component: VdM2oSelect,
+    displayName: "Many2one (dropdown gọn)",
+    supportedTypes: ["many2one"],
+    extractProps: ({ attrs, options }, dynamicInfo) => ({
+        placeholder: attrs.placeholder || "",
+        clickOnly: Boolean(options && options.click_only),
+        domain: dynamicInfo.domain,
+        context: dynamicInfo.context,
+    }),
+});

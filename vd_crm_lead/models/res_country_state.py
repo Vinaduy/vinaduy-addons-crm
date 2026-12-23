@@ -27,6 +27,14 @@ class ResCountryState(models.Model):
         'Khánh Hòa', 'Lâm Đồng', 'Phú Thọ', 'Thanh Hóa', 'Nghệ An',
     ]
 
+    @api.depends_context('vd_province_picker')
+    def _compute_display_name(self):
+        """Picker khai thác hiện tên gọn "Thái Nguyên" (bỏ đuôi mã nước "(VN)")."""
+        if not self.env.context.get('vd_province_picker'):
+            return super()._compute_display_name()
+        for state in self:
+            state.display_name = state.name
+
     @api.model
     def name_search(self, name='', args=None, operator='ilike', limit=100):
         """Lọc danh sách Tỉnh cho picker khai thác QUA name_search (Odoo 18).

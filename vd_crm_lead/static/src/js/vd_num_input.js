@@ -181,7 +181,11 @@ export class VdNumInput extends Component {
         useInputField({
             getValue: () => {
                 const v = this.props.record.data[this.props.name];
-                return v ? String(v) : "";
+                if (!v) {
+                    return "";
+                }
+                // Tiền: 900000000 → "900.000.000"
+                return this.isMoney ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : String(v);
             },
             refName: "input",
             parse: (value) => this._parse(value),
@@ -197,7 +201,14 @@ export class VdNumInput extends Component {
         return this.props.record.fields[this.props.name].type === "integer";
     }
 
+    get isMoney() {
+        return this.props.record.fields[this.props.name].type === "monetary";
+    }
+
     _parse(value) {
+        if (this.isMoney) {
+            return parseInt((value || "").replace(/[^0-9]/g, ""), 10) || 0;
+        }
         const s = (value || "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
         if (!s) {
             return 0;
@@ -226,7 +237,7 @@ export class VdNumInput extends Component {
     // Lọc ký tự ngay khi gõ + commit sớm vào record (debounce) → không chờ blur.
     onInput(ev) {
         let s = ev.target.value || "";
-        if (this.isInteger) {
+        if (this.isInteger || this.isMoney) {
             s = s.replace(/[^0-9]/g, "");
         } else {
             s = s.replace(/,/g, ".").replace(/[^0-9.]/g, "");
@@ -262,7 +273,7 @@ export class VdNumInput extends Component {
 export const vdNumInput = {
     component: VdNumInput,
     displayName: "Ô nhập số (autosave)",
-    supportedTypes: ["integer", "float"],
+    supportedTypes: ["integer", "float", "monetary"],
     extractProps: ({ attrs }) => ({ placeholder: attrs.placeholder }),
 };
 

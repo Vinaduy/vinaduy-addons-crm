@@ -23,6 +23,7 @@ from . import res_users_security
 from . import res_config_settings
 from . import res_country_state
 from . import crm_lead
+from . import crm_lead_intake_text
 from . import vd_quickadd
 from . import vd_ad_spend
 from . import vd_call_watch

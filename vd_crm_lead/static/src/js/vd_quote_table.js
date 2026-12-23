@@ -16,8 +16,9 @@
  *          <list create="0" delete="0"> ...fields... </list>
  *      </field>
  */
-import { Component, onPatched, useRef, useState } from "@odoo/owl";
+import { Component, onPatched, useEffect, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
 import { pick } from "@web/core/utils/objects";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
@@ -39,6 +40,14 @@ export class VdQuoteTable extends Component {
         // nhảy ngay, không re-render ô đang gõ (con trỏ không nhảy).
         this.state = useState({ live: {} });
         this.rootRef = useRef("root");
+        this.orm = useService("orm");
+        // Vừa đủ thông tin → server dựng dòng công thức lúc LƯU, nhưng lưu ngầm không
+        // đọc lại (vd_num_input.js) → đã lưu xong (không còn gì dở) thì nạp lại 1 lần.
+        useEffect((need) => {
+            if (need) {
+                this._loadAutoLines();
+            }
+        }, () => [this.complete && !this.formulaLines.length && !this.props.record.dirty && !!this.props.record.resId]);
         // Vừa thêm dòng → đặt con trỏ vào ô Hạng mục của dòng đó, bôi đen để gõ đè.
         onPatched(() => {
             if (!this._focusNew || !this.rootRef.el) {
@@ -188,6 +197,15 @@ export class VdQuoteTable extends Component {
             getResParams: () =>
                 pick(this.props.record, "context", "evalContext", "resModel", "resId", "resIds"),
         });
+    }
+    async _loadAutoLines() {
+        const rec = this.props.record;
+        const n = await this.orm.searchCount("vd.quote.line", [
+            ["lead_id", "=", rec.resId], ["line_key", "!=", false],
+        ]);
+        if (n && !rec.dirty) {
+            await rec.load();
+        }
     }
     // Lưu ngầm KHÔNG reload (đường lưu chung của form — xem vd_num_input.js).
     _save() {

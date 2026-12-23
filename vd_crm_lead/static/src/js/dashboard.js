@@ -3899,45 +3899,25 @@ export class VdCrmDashboard extends Component {
         this._teardownPreviewAutoFit();
     }
 
-    // ===== AUTO-FIT popup: tự SCALE nội dung để VỪA KHÍT chiều cao viewport ở MỌI
-    // mức zoom trình duyệt (mặc định 100%) → KHÔNG phải cuộn, KHÔNG cắt. Thêm/bớt
-    // trường (tầng, công năng...) → tự tính lại. User spec 2026-08-15. =====
+    // ===== AUTO-FIT popup KH: khung thiết kế rộng CỐ ĐỊNH (CSS) → phóng / thu CẢ
+    // popup (thanh navy + 2 thẻ) cho vừa khít màn hình theo cả ngang lẫn dọc, giữ
+    // đúng tỉ lệ ảnh mẫu ở mọi màn. Kích thước hiển thị tỉ lệ thuận với zoom →
+    // zoom mới = zoom cũ × tỉ lệ còn thiếu; lệch < 1% thì thôi (không vòng lặp
+    // với ResizeObserver). =====
     _fitPreviewToViewport() {
         const modal = document.querySelector('.o_vd_preview_modal');
-        if (!modal) return;
-        const body = modal.querySelector('.o_vd_preview_body_form');
-        const inner = body && body.querySelector(".o_vd_preview_fit");
-        if (!inner) return;
-        // Ngừng observe trong lúc thao tác zoom → thao tác của chính fit KHÔNG tự
-        // kích hoạt ResizeObserver (chống vòng lặp).
-        if (this._previewFitRO) { try { this._previewFitRO.disconnect(); } catch (_e) {} }
-        // Đo TRỰC TIẾP: chiều cao khả dụng của body (cố định vì modal height cố định)
-        // và chiều cao THẬT của nội dung (bỏ zoom trước khi đo → buộc reflow).
-        inner.style.zoom = '';
-        const availH = body.clientHeight - 6;   // trừ đệm nhỏ để không lòi
-        // Đo ĐÚNG vùng nội dung hiển thị (lưới 2 cột THÔNG TIN + BÁO GIÁ), KHÔNG đo
-        // cả form (có panel ẩn bị bung ra làm cao giả → thu nhỏ quá mức). Fallback
-        // scrollHeight nếu chưa có lưới.
-        const grid = inner.querySelector('.o_vd_layout_grid');
-        const contentH = (grid ? grid.scrollHeight : inner.scrollHeight);
-        if (availH > 20 && contentH > 20) {
-            let z = availH / contentH;
-            if (z > 1) z = 1;        // KHÔNG phóng quá cỡ thật (zoom>1 tràn ngang)
-            if (z < 0.3) z = 0.3;    // sàn: quá dài thì thu nhỏ vừa 1 màn hình
-            inner.style.zoom = z >= 0.99 ? '' : String(z);
-        }
-        // Observe lại sau 1 frame (bỏ qua các thay đổi do chính fit vừa gây ra).
-        if (this._previewFitRO) {
-            requestAnimationFrame(() => {
-                try { this._previewFitRO && this._previewFitRO.observe(inner); } catch (_e) {}
-            });
-        }
+        if (!modal || !modal.querySelector('.o_vd_layout_grid')) return;
+        const r = modal.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const k = Math.min((window.innerWidth - 16) / r.width, (window.innerHeight - 16) / r.height);
+        if (Math.abs(k - 1) < 0.01) return;
+        const z = (parseFloat(modal.style.zoom) || 1) * k;
+        modal.style.zoom = String(Math.min(3, Math.max(0.3, z)));
     }
     _setupPreviewAutoFit() {
         this._teardownPreviewAutoFit();
         const attach = () => {
-            const body = document.querySelector('.o_vd_preview_modal .o_vd_preview_body_form');
-            const inner = body && body.querySelector(".o_vd_preview_fit");
+            const inner = document.querySelector('.o_vd_preview_modal .o_vd_preview_fit');
             if (!inner) { this._previewFitRaf = requestAnimationFrame(attach); return; }
             this._fitPreviewToViewport();
             try {
@@ -4065,6 +4045,13 @@ export class VdCrmDashboard extends Component {
     }
 
     // Lấy lead object hiện đang preview — lookup từ data đã cache (instant, 0 RPC).
+    // Dòng phụ dưới tên NV phụ trách ở thanh đầu popup KH: "Nhân viên · Hà Nội".
+    get previewNvSub() {
+        const L = this.previewLeadObj;
+        const pf = this.nvsProfile;
+        return L && pf.name === L.user_name
+            ? [pf.role, pf.city].filter(Boolean).join(" · ") : "Tư vấn viên phụ trách";
+    }
     get previewLeadObj() {
         const p = this.state.previewLead;
         if (!p.open || !p.ids.length) return null;

@@ -1208,11 +1208,11 @@ class CrmLead(models.Model):
         'vd_intake_total_m2',                                 # 3. Diện tích nhà (computed)
         'vd_intake_house_type', 'vd_intake_foundation_type',  # 4. Mẫu nhà + Móng
         'vd_intake_floor_1_m2',                               # 5. Số tầng (ít nhất T1)
-        'vd_intake_floor_1_function_ids',                     # 6. Công năng (ít nhất T1 có tag)
+        'vd_intake_floor_1_function_text',                    # 6. Công năng T1 (chữ / tag)
         'vd_intake_land_type',                                # 7. Loại đất
         'vd_intake_soil_dump',                                # 8. Chỗ để đất móng
         'vd_intake_car_access_select',                        # 9. Ô tô vào
-        'vd_intake_budget_range',                             # 10. Tầm tài chính
+        'vd_intake_budget_range', 'vd_intake_budget_amount',  # 10. Tầm tài chính (chọn / gõ số)
         # User spec 2026-06-07: BỎ 'vd_intake_dimensions' (Sổ đỏ/cấp phép) khỏi
         # điều kiện → báo giá chi tiết hiện chỉ cần 11 trường. Trường Sổ đỏ vẫn
         # BẮT BUỘC khi bấm CHỐT BÁO GIÁ (validate trong action_save_intake_done).
@@ -1226,11 +1226,11 @@ class CrmLead(models.Model):
                 and rec.vd_intake_house_type
                 and rec.vd_intake_foundation_type
                 and (rec.vd_intake_floor_1_m2 or 0) > 0
-                and rec.vd_intake_floor_1_function_ids
+                and rec.vd_intake_floor_1_function_text
                 and rec.vd_intake_land_type
                 and rec.vd_intake_soil_dump
                 and rec.vd_intake_car_access_select
-                and rec.vd_intake_budget_range
+                and (rec.vd_intake_budget_range or rec.vd_intake_budget_amount)
             )
 
     vd_intake_locked = fields.Boolean(
@@ -1798,9 +1798,10 @@ class CrmLead(models.Model):
             if self.vd_intake_area_m2 and not self.vd_intake_floor_tum_m2:
                 self.vd_intake_floor_tum_m2 = int(round(self.vd_intake_area_m2))
         else:
-            # Tắt → clear m² + function_ids
+            # Tắt → clear m² + công năng
             self.vd_intake_floor_tum_m2 = 0
             self.vd_intake_floor_tum_function_ids = [(5, 0, 0)]
+            self.vd_intake_floor_tum_function_text = False
         return True
 
     def action_add_floor(self):
@@ -1830,16 +1831,17 @@ class CrmLead(models.Model):
         for i in range(1, 8):
             m2 = self[f'vd_intake_floor_{i}_m2'] or 0.0
             fids = self[f'vd_intake_floor_{i}_function_ids'].ids
-            floor_data.append((m2, fids))
+            floor_data.append((m2, fids, self[f'vd_intake_floor_{i}_function_text']))
         # Bỏ index n-1, append empty cuối
         floor_data.pop(n - 1)
-        floor_data.append((0.0, []))
+        floor_data.append((0.0, [], False))
         # Build vals shift xuống
         vals = {}
         for i in range(1, 8):
-            m2, fids = floor_data[i - 1]
+            m2, fids, ftext = floor_data[i - 1]
             vals[f'vd_intake_floor_{i}_m2'] = m2
             vals[f'vd_intake_floor_{i}_function_ids'] = [(6, 0, fids)]
+            vals[f'vd_intake_floor_{i}_function_text'] = ftext
         # Decrement floors_count (min 1 — Tầng 1 luôn có)
         current = self.vd_intake_floors_count or int(self.vd_intake_floors_select or '1')
         new_count = max(1, current - 1)
@@ -1857,6 +1859,7 @@ class CrmLead(models.Model):
             self.vd_intake_floor_lung_m2 = 0
             self.vd_intake_floor_thongtang_m2 = 0
             self.vd_intake_floor_lung_function_ids = [(5, 0, 0)]
+            self.vd_intake_floor_lung_function_text = False
         return True
 
     # ===== Tổng diện tích các tầng (sum per-floor inputs) =====
@@ -2536,34 +2539,19 @@ class CrmLead(models.Model):
         'vd_intake_floor_1_m2', 'vd_intake_floor_2_m2', 'vd_intake_floor_3_m2',
         'vd_intake_floor_4_m2', 'vd_intake_floor_5_m2', 'vd_intake_floor_6_m2',
         'vd_intake_floor_7_m2', 'vd_intake_floor_tum_m2', 'vd_intake_floor_lung_m2',
-        'vd_intake_floor_1_function_ids', 'vd_intake_floor_2_function_ids',
-        'vd_intake_floor_3_function_ids', 'vd_intake_floor_4_function_ids',
-        'vd_intake_floor_5_function_ids', 'vd_intake_floor_6_function_ids',
-        'vd_intake_floor_7_function_ids', 'vd_intake_floor_tum_function_ids',
-        'vd_intake_floor_lung_function_ids', 'vd_intake_function_notes',
+        'vd_intake_floor_1_function_text', 'vd_intake_floor_2_function_text',
+        'vd_intake_floor_3_function_text', 'vd_intake_floor_4_function_text',
+        'vd_intake_floor_5_function_text', 'vd_intake_floor_6_function_text',
+        'vd_intake_floor_7_function_text', 'vd_intake_floor_tum_function_text',
+        'vd_intake_floor_lung_function_text', 'vd_intake_function_notes',
     )
     def _compute_vd_zalo_copy_text(self):
         """User spec 2026-05-29: copy ĐẦY ĐỦ 11 trường intake + công năng từng tầng."""
-        import re
-        # Strip emoji/non-word prefix khỏi tên công năng. User spec round 5:
-        # "công năng đã bỏ các icon trong nội dung". DB name dạng
-        # "🛋️🍳 1 Khách 1 Bếp" → output "1 Khách 1 Bếp". Regex match leading
-        # ký tự không phải [a-zA-Z0-9_à-ỹÀ-Ỹ] (\w trong UNICODE) → strip.
-        _emoji_prefix_re = re.compile(r'^[^\w]+', re.UNICODE)
-
-        def _strip_emoji(name):
-            return _emoji_prefix_re.sub('', name or '').strip()
-
         def _sel_label(rec, fname):
             val = rec[fname]
             if not val:
                 return ''
             return rec._vd_selection_dict(fname).get(val, val)
-
-        def _fn_names(funcs):
-            if not funcs:
-                return ''
-            return ', '.join(_strip_emoji(n) for n in funcs.mapped('name'))
 
         for rec in self:
             # User spec 2026-05-29 round 5: LABEL viết HOA + value giữ NGUYÊN
@@ -2620,20 +2608,16 @@ class CrmLead(models.Model):
             if floor_parts:
                 lines.append('🏗️ SỐ TẦNG: %s' % ' | '.join(floor_parts))
 
-            # 🛋️ CÔNG NĂNG (không icon trong nội dung công năng)
+            # 🛋️ CÔNG NĂNG (chữ NV gõ / tên tag đã bỏ icon)
             cn_lines = []
             for i in range(1, n + 1):
-                fns = _fn_names(rec['vd_intake_floor_%s_function_ids' % i])
+                fns = rec['vd_intake_floor_%s_function_text' % i]
                 if fns:
                     cn_lines.append('   • T%s: %s' % (i, fns))
-            if rec.vd_intake_has_lung:
-                fns = _fn_names(rec.vd_intake_floor_lung_function_ids)
-                if fns:
-                    cn_lines.append('   • Lửng: %s' % fns)
-            if rec.vd_intake_has_tum:
-                fns = _fn_names(rec.vd_intake_floor_tum_function_ids)
-                if fns:
-                    cn_lines.append('   • Tum: %s' % fns)
+            if rec.vd_intake_has_lung and rec.vd_intake_floor_lung_function_text:
+                cn_lines.append('   • Lửng: %s' % rec.vd_intake_floor_lung_function_text)
+            if rec.vd_intake_has_tum and rec.vd_intake_floor_tum_function_text:
+                cn_lines.append('   • Tum: %s' % rec.vd_intake_floor_tum_function_text)
             if cn_lines:
                 lines.append('🛋️ CÔNG NĂNG:')
                 lines.extend(cn_lines)
@@ -2648,12 +2632,13 @@ class CrmLead(models.Model):
             if rec.vd_intake_car_access_select:
                 lines.append('🚗 Ô TÔ VÀO: %s' % _sel_label(rec, 'vd_intake_car_access_select'))
 
-            # 💰 TẦM TÀI CHÍNH
-            if rec.vd_intake_budget_range:
+            # 💰 TẦM TÀI CHÍNH — số NV gõ (popup KH) ưu tiên hơn nhãn tầm chọn sẵn
+            if rec.vd_intake_budget_amount:
+                lines.append('💰 TẦM TÀI CHÍNH: %s đ' % '{:,.0f}'.format(
+                    rec.vd_intake_budget_amount).replace(',', '.'))
+            elif rec.vd_intake_budget_range:
                 budget = _sel_label(rec, 'vd_intake_budget_range') or rec.vd_intake_budget_range
                 lines.append('💰 TẦM TÀI CHÍNH: %s' % budget)
-            elif rec.vd_intake_budget_amount:
-                lines.append('💰 TẦM TÀI CHÍNH: %s đ' % '{:,.0f}'.format(rec.vd_intake_budget_amount))
 
             # 📜 SỔ ĐỎ / CẤP PHÉP
             if rec.vd_intake_dimensions:
@@ -4556,9 +4541,17 @@ class CrmLead(models.Model):
         # ĐỔI THÔNG TIN (diện tích/tầng/móng/mái...) → dòng báo giá TỰ SINH nhảy
         # theo, GIỮ dòng NV đã sửa tay (user spec 2026-09-24). Tránh đệ quy: bỏ
         # qua khi context đang sync.
-        if (self._VD_QUOTE_DRIVER_FIELDS & set(vals.keys())
-                and not self.env.context.get('vd_syncing_quote_lines')):
-            self.with_context(vd_syncing_quote_lines=True)._vd_sync_auto_quote_lines()
+        # Trường điền CUỐI làm KH vừa ĐỦ thông tin mà không phải trường công thức
+        # (đất, ngân sách, công năng...) → vẫn dựng bảng lần đầu, không để trống.
+        if not self.env.context.get('vd_syncing_quote_lines'):
+            if self._VD_QUOTE_DRIVER_FIELDS & set(vals.keys()):
+                to_sync = self
+            elif any(k.startswith('vd_intake_') for k in vals):
+                to_sync = self.filtered(lambda r: r.vd_intake_complete and not r.vd_quote_line_ids)
+            else:
+                to_sync = self.browse()
+            if to_sync:
+                to_sync.with_context(vd_syncing_quote_lines=True)._vd_sync_auto_quote_lines()
         # Ghi cờ CHUYỂN GIAO sau khi user_id đã đổi (gom theo NV cũ). Write chỉ 3
         # trường cờ (không user_id/stage_id) → KHÔNG kích lại nhánh nào ở trên.
         if _vd_xfer_from:
@@ -4873,7 +4866,7 @@ class CrmLead(models.Model):
             missing.append('4b. Loại móng')
         if not (self.vd_intake_floor_1_m2 or 0) > 0:
             missing.append('5. Số tầng (ít nhất Tầng 1)')
-        if not self.vd_intake_floor_1_function_ids:
+        if not self.vd_intake_floor_1_function_text:
             missing.append('6. Công năng Tầng 1')
         if not self.vd_intake_land_type:
             missing.append('7. Loại đất')
@@ -4881,7 +4874,7 @@ class CrmLead(models.Model):
             missing.append('8. Chỗ để đất móng')
         if not self.vd_intake_car_access_select:
             missing.append('9. Ô tô vào')
-        if not self.vd_intake_budget_range:
+        if not (self.vd_intake_budget_range or self.vd_intake_budget_amount):
             missing.append('10. Tầm tài chính')
         if not self.vd_intake_dimensions:
             missing.append('11. Sổ đỏ / cấp phép')

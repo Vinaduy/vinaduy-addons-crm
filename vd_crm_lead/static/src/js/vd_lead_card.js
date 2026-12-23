@@ -2,7 +2,8 @@
 /**
  * Popup KH theo ảnh mẫu user (2026-12-23) — cột trái là các ô field Odoo xếp trong
  * view crm_lead_view_form_vd_popup; file này chỉ có 2 mảnh cần JS:
- *  - vd_lead_head: đầu thẻ KHÁCH HÀNG — tên (sửa tại chỗ, lưu ngầm), SĐT (bấm là copy).
+ *  - vd_lead_head: đầu thẻ KHÁCH HÀNG — tên (sửa tại chỗ, lưu ngầm), SĐT (bấm là copy)
+ *    + số lần Nghe máy / Không nghe cùng hàng SĐT.
  *  - vd_budget_gap: "Vượt ngân sách … đ" / "Trong ngân sách · còn dư … đ" — so ngân sách
  *    khách với Tổng báo giá (kể cả dòng phát sinh).
  */
@@ -20,6 +21,11 @@ export class VdLeadHead extends Component {
     }
     get d() {
         return this.props.record.data;
+    }
+    // "0912345678" → "0912 345 678" (số khác độ dài giữ nguyên)
+    get phoneFmt() {
+        const p = (this.d.phone || "").replace(/\s+/g, "");
+        return /^\d{10}$/.test(p) ? `${p.slice(0, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : this.d.phone;
     }
     async onName(ev) {
         const name = ev.target.value.trim();
@@ -69,7 +75,13 @@ export class VdBudgetGap extends Component {
     }
 }
 
-registry.category("view_widgets").add("vd_lead_head", { component: VdLeadHead });
+registry.category("view_widgets").add("vd_lead_head", {
+    component: VdLeadHead,
+    fieldDependencies: [
+        { name: "vd_call_answered_count", type: "integer" },
+        { name: "vd_call_not_answered_count", type: "integer" },
+    ],
+});
 registry.category("view_widgets").add("vd_budget_gap", {
     component: VdBudgetGap,
     fieldDependencies: [{ name: "vd_intake_budget_amount", type: "monetary" }],
