@@ -1372,203 +1372,166 @@
                 </div>
 
                 <!-- ============================================================
-                     NV VIEW — Manager xem 1 NV cụ thể, hoặc bản thân NV
+                     NV VIEW — khung 3 cột theo ảnh mẫu (user 2026-12-23): thanh trên
+                     (☰ · VINADUY · Nhân viên/Quản lý · Thêm khách) + ô tìm KH; dưới là
+                     TRÁI hồ sơ + báo cáo + nhóm · GIỮA lọc + bảng KH · PHẢI các ô đếm.
+                     Thẻ KH (pill), popup chi tiết, khoá… GIỮ NGUYÊN.
                      ============================================================ -->
-                <div t-else="" class="o_vd_dash_grid">
-
-
-                    <!-- ===== MAIN CONTENT (NV VIEW) ===== -->
-                    <main class="o_vd_main_v2">
-
-                        <!-- ===== BẢNG TRƯỞNG NHÓM (như cũ: trong main, logo giữ góc trái) =====
-                             User spec 2026-06-14: KHÔNG span full-width nữa (tránh tràn mép
-                             trái + đẩy logo xuống). Dùng CHUNG template VdKhTeamList. -->
-                        <div t-if="vmTeamLeader" class="o_vd_tl_panel" t-ref="tlPanel"
-                             t-on-mouseenter="() => this.cancelCollapse()"
-                             t-on-mouseleave="() => this.scheduleCollapse()">
-                            <!-- GIÁM ĐỐC: bảng NV PHÒNG mình (vd Hà Nội) LUÔN HIỆN ĐỦ 1 lần
-                                 (không nút), có sẵn ngay khi tải trang. Mặc định thu gọn (hé
-                                 vài dòng); ĐƯA CHUỘT vào filter NHÂN VIÊN → mép dưới bảng TRƯỢT
-                                 XUỐNG hiện hết NV (đẩy nội dung trang xuống); rời chuột → trượt
-                                 lên (user spec 2026-06-20 r8). -->
-                            <t t-call="vd_crm_lead.VdDirFilters"/>
-                            <div t-if="state.analytics and state.analytics.kh_by_team and state.analytics.kh_by_team.length"
-                                 class="o_vd_analytics o_vd_tl_team_box"
-                                 t-att-class="(showDirFilters ? 'o_vd_emp_capped ' : '') + (state.empExpanded ? 'o_vd_emp_expanded' : '')">
-                                <div class="o_vd_kh_box">
-                                    <t t-call="vd_crm_lead.VdKhTeamList"/>
-                                </div>
+                <div t-else="" t-att-class="'o_vd_dash_grid o_vd_nvs' + (state.nvsNavOff ? ' o_vd_nvs_navoff' : '')">
+                    <header class="o_vd_nvs_top">
+                        <button class="o_vd_nvs_burger" title="Ẩn / hiện cột trái"
+                                t-on-click="() => this.state.nvsNavOff = !this.state.nvsNavOff">
+                            <i class="fa fa-bars"/>
+                        </button>
+                        <span class="o_vd_nvs_brand"><i class="fa fa-home"/>VINADUY</span>
+                        <div class="o_vd_nvs_top_r">
+                            <!-- Manager: chọn NV -->
+                            <div t-if="vmIsManager" class="o_vd_top_userpick">
+                                <i class="fa fa-user-circle o_vd_top_userpick_ico"/>
+                                <select class="o_vd_user_picker o_vd_user_picker_top"
+                                        t-on-change="(ev) => this.onChangeUser(ev)">
+                                    <option value="all" t-att-selected="state.user.is_all">🌐 Tất cả NV</option>
+                                    <option t-foreach="state.users" t-as="u" t-key="u.id"
+                                            t-att-value="u.id"
+                                            t-att-selected="!state.user.is_all and state.selected_user_id === u.id">
+                                        <t t-esc="u.name"/>
+                                    </option>
+                                </select>
                             </div>
-                        </div>
-
-                        <!-- Pipeline funnel cards đã được ẨN theo yêu cầu — KH ở stage
-                             quote/negotiate hiển thị trực tiếp ở section "ĐANG XỬ LÝ
-                             VẤN ĐỀ" bên dưới. Giữ comment để dễ rollback nếu cần. -->
-                        <div class="o_vd_funnel_section" style="display:none;">
-                            <div class="o_vd_funnel">
-                                <button t-foreach="state.stages" t-as="stage" t-key="stage.id"
-                                        t-on-click="() => this.selectStage(stage.id)"
-                                        t-att-class="'o_vd_funnel_step ' + funnelStepClass(stage) + (state.selectedStageId === stage.id ? ' o_active' : '') + (stage.is_lost ? ' o_vd_funnel_lost' : '')">
-                                    <div class="o_vd_funnel_step_count"><t t-esc="stage.count"/></div>
-                                    <div class="o_vd_funnel_step_name"><t t-esc="stage.name"/></div>
-                                    <div class="o_vd_funnel_step_pct"><t t-esc="stage.default_probability"/>%</div>
+                            <!-- NÚT BÁO CÁO trên header → dropdown copy gửi Zalo (user 2026-10-12):
+                                 Lọc số (Quỳnh Anh) + Quản lý/GĐ. -->
+                            <div t-if="canSeeReportBtn" class="o_vd_hdrrep">
+                                <button class="o_vd_hdrrep_btn" t-att-class="{ o_vd_hdrrep_on: state.reportMenuOpen }"
+                                        t-on-click="() => this.toggleReportMenu()">
+                                    📋 Báo cáo <i class="fa fa-caret-down"/>
+                                </button>
+                                <t t-if="state.reportMenuOpen">
+                                    <div class="o_vd_hdrrep_mask" t-on-click="() => state.reportMenuOpen = false"/>
+                                    <div class="o_vd_hdrrep_menu">
+                                        <div class="o_vd_hdrrep_head">
+                                            <span>📊 Báo cáo data ngày</span>
+                                            <input type="date" class="o_vd_hdrrep_date"
+                                                   t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
+                                        </div>
+                                        <pre t-if="state.adspend" class="o_vd_hdrrep_pre" t-esc="state.adspend.summary_text"/>
+                                        <div t-else="" class="o_vd_hdrrep_loading">Đang tải…</div>
+                                        <button t-if="state.adspend" class="o_vd_hdrrep_copy"
+                                                t-on-click="() => this.copyAdspend()">📋 Copy gửi Zalo</button>
+                                    </div>
+                                </t>
+                            </div>
+                            <!-- Nhân viên = xem ĐÚNG màn hình NV (ẩn phần quản lý: bảng nhóm, chọn NV…) -->
+                            <div t-if="canViewAsNV" class="o_vd_nvs_seg">
+                                <button t-att-class="{ o_on: state.viewAsNV }" t-on-click="() => this.setViewAsNV(true)">Nhân viên</button>
+                                <button t-att-class="{ o_on: !state.viewAsNV }" t-on-click="() => this.setViewAsNV(false)">
+                                    <t t-esc="state.is_manager ? 'Quản lý' : 'Trưởng nhóm'"/>
                                 </button>
                             </div>
-                        </div>
-
-                        <!-- THANH TỔNG QUAN CÁ NHÂN (user spec 2026-06-22): đúng 1 dòng
-                             của NV này, DÙNG CHUNG template VdKhTeamList với bảng danh
-                             sách NV của quản lý → sửa giao diện 1 chỗ là tự đồng bộ.
-                             Chỉ hiện cho NV thường (TN/GĐ đã có bảng phòng ở trên). -->
-                        <!-- ===== HEADER 2 CỘT (user 2026-10-06, style Harvard theo hình) =====
-                             TRÁI: thông tin NV + các nút (thêm KH, báo giá, tìm kiếm…).
-                             PHẢI: BÁO CÁO = Tổng khách · Hôm nay được chia · % cuộc gọi · Chưa gọi. -->
-                        <div class="o_vd_hdr2">
-                            <div class="o_vd_hdr2_left">
-                        <div class="o_vd_topbar_row">
-                        <!-- Manager: CHỌN NV + THÊM MỚI — chuyển từ sidebar trái lên
-                             top bar (user spec 2026-09-05). -->
-                        <div t-if="vmIsManager" class="o_vd_top_userpick">
-                            <i class="fa fa-user-circle o_vd_top_userpick_ico"/>
-                            <select class="o_vd_user_picker o_vd_user_picker_top"
-                                    t-on-change="(ev) => this.onChangeUser(ev)">
-                                <option value="all" t-att-selected="state.user.is_all">🌐 Tất cả NV</option>
-                                <option t-foreach="state.users" t-as="u" t-key="u.id"
-                                        t-att-value="u.id"
-                                        t-att-selected="!state.user.is_all and state.selected_user_id === u.id">
-                                    <t t-esc="u.name"/>
-                                </option>
-                            </select>
-                        </div>
-                        <!-- XEM NHƯ NHÂN VIÊN (user 2026-10-12): quản lý drill vào 1 NV →
-                             bấm để thấy ĐÚNG màn hình NV đó (ẩn chrome admin). -->
-                        <button t-if="canViewAsNV" class="o_vd_viewas_btn"
-                                t-att-class="{ o_vd_viewas_on: state.viewAsNV }"
-                                t-on-click="() => this.toggleViewAsNV()"
-                                t-att-title="state.viewAsNV ? 'Quay về chế độ quản lý' : 'Xem đúng màn hình nhân viên này đang thấy'">
-                            <i class="fa" t-att-class="state.viewAsNV ? 'fa-user-secret' : 'fa-eye'"/>
-                            <t t-esc="state.viewAsNV ? ' Về chế độ quản lý' : ' Xem như nhân viên'"/>
-                        </button>
-                        <button t-if="!isAdminView" class="o_vd_add_lead_btn o_vd_add_lead_top"
-                                t-on-click="() => this.createNewLead()" title="Thêm khách hàng mới">
-                            <i class="fa fa-plus me-1"/> Thêm mới
-                        </button>
-                        <!-- NÚT BÁO CÁO trên header → dropdown copy gửi Zalo (user 2026-10-12):
-                             Lọc số (Quỳnh Anh) + Quản lý/GĐ. -->
-                        <div t-if="canSeeReportBtn" class="o_vd_hdrrep">
-                            <button class="o_vd_hdrrep_btn" t-att-class="{ o_vd_hdrrep_on: state.reportMenuOpen }"
-                                    t-on-click="() => this.toggleReportMenu()">
-                                📋 Báo cáo <i class="fa fa-caret-down"/>
+                            <button class="o_vd_nvs_add" t-on-click="() => this.createNewLead()" title="Thêm khách hàng mới">
+                                <i class="fa fa-plus"/>Thêm khách
                             </button>
-                            <t t-if="state.reportMenuOpen">
-                                <div class="o_vd_hdrrep_mask" t-on-click="() => state.reportMenuOpen = false"/>
-                                <div class="o_vd_hdrrep_menu">
-                                    <div class="o_vd_hdrrep_head">
-                                        <span>📊 Báo cáo data ngày</span>
-                                        <input type="date" class="o_vd_hdrrep_date"
-                                               t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
-                                    </div>
-                                    <pre t-if="state.adspend" class="o_vd_hdrrep_pre" t-esc="state.adspend.summary_text"/>
-                                    <div t-else="" class="o_vd_hdrrep_loading">Đang tải…</div>
-                                    <button t-if="state.adspend" class="o_vd_hdrrep_copy"
-                                            t-on-click="() => this.copyAdspend()">📋 Copy gửi Zalo</button>
-                                </div>
-                            </t>
                         </div>
-                        <!-- ===== SEARCH KH (NV view) — to + chuyên nghiệp, search theo tên/SĐT không dấu — user spec 2026-05-29 ===== -->
-                        <div class="o_vd_nv_search_wrap" t-if="!isAdminView">
-                            <div class="o_vd_nv_search">
-                                <i class="fa fa-search o_vd_nv_search_icon"/>
-                                <input type="text" class="o_vd_nv_search_input"
-                                       placeholder="Tìm khách hàng theo tên (không dấu) hoặc số điện thoại..."
-                                       t-att-value="state.searchQuery"
-                                       t-on-input="(ev) => this.onSearchInput(ev)"
-                                       t-on-focus="() => this.onSearchFocus()"
-                                       t-on-blur="() => this.onSearchBlur()"/>
-                                <button t-if="state.searchQuery"
-                                        class="o_vd_nv_search_clear"
-                                        t-on-click="() => this.clearSearch()"
-                                        title="Xoá">
-                                    <i class="fa fa-times"/>
-                                </button>
-                                <!-- Dropdown kết quả -->
-                                <div t-if="state.searchOpen and (state.searchResults.length or state.searchLoading)"
-                                     class="o_vd_nv_search_dropdown">
-                                    <div t-if="state.searchLoading" class="o_vd_nv_search_loading">
-                                        <i class="fa fa-spinner fa-spin me-2"/> Đang tìm...
+                    </header>
+                    <!-- ===== SEARCH KH (NV view) — to + chuyên nghiệp, search theo tên/SĐT không dấu — user spec 2026-05-29 ===== -->
+                    <div class="o_vd_nv_search_wrap">
+                        <div class="o_vd_nv_search">
+                            <i class="fa fa-search o_vd_nv_search_icon"/>
+                            <input type="text" class="o_vd_nv_search_input"
+                                   placeholder="Tìm khách hàng theo tên (không dấu) hoặc số điện thoại..."
+                                   t-att-value="state.searchQuery"
+                                   t-on-input="(ev) => this.onSearchInput(ev)"
+                                   t-on-focus="() => this.onSearchFocus()"
+                                   t-on-blur="() => this.onSearchBlur()"/>
+                            <button t-if="state.searchQuery"
+                                    class="o_vd_nv_search_clear"
+                                    t-on-click="() => this.clearSearch()"
+                                    title="Xoá">
+                                <i class="fa fa-times"/>
+                            </button>
+                            <!-- Dropdown kết quả -->
+                            <div t-if="state.searchOpen and (state.searchResults.length or state.searchLoading)"
+                                 class="o_vd_nv_search_dropdown">
+                                <div t-if="state.searchLoading" class="o_vd_nv_search_loading">
+                                    <i class="fa fa-spinner fa-spin me-2"/> Đang tìm...
+                                </div>
+                                <div t-else=""
+                                     t-foreach="state.searchResults" t-as="r" t-key="r.id"
+                                     class="o_vd_nv_search_item"
+                                     t-on-mousedown="() => this.selectSearchResult(r.id)">
+                                    <div class="o_vd_nv_search_item_main">
+                                        <span class="o_vd_nv_search_item_name"><t t-esc="r.name"/></span>
+                                        <span t-if="r.phone" class="o_vd_nv_search_item_phone">📞 <t t-esc="r.phone"/></span>
                                     </div>
-                                    <div t-else=""
-                                         t-foreach="state.searchResults" t-as="r" t-key="r.id"
-                                         class="o_vd_nv_search_item"
-                                         t-on-mousedown="() => this.selectSearchResult(r.id)">
-                                        <div class="o_vd_nv_search_item_main">
-                                            <span class="o_vd_nv_search_item_name"><t t-esc="r.name"/></span>
-                                            <span t-if="r.phone" class="o_vd_nv_search_item_phone">📞 <t t-esc="r.phone"/></span>
-                                        </div>
-                                        <div class="o_vd_nv_search_item_meta">
-                                            <span t-if="r.user_name" class="o_vd_nv_search_item_user">👤 <t t-esc="r.user_name"/></span>
-                                            <span t-if="r.tag_label"
-                                                  t-att-class="'o_vd_search_tag o_vd_search_tag_' + (r.tag_cls || 'new')"><t t-esc="r.tag_label"/></span>
-                                            <span t-if="r.call_count" class="o_vd_search_calls" title="Số lần đã gọi khách này">📞 <t t-esc="r.call_count"/></span>
-                                            <span t-if="r.talk_label" class="o_vd_search_talk" title="Tổng phút tư vấn đã kết nối">⏱️ <t t-esc="r.talk_label"/></span>
-                                        </div>
+                                    <div class="o_vd_nv_search_item_meta">
+                                        <span t-if="r.user_name" class="o_vd_nv_search_item_user">👤 <t t-esc="r.user_name"/></span>
+                                        <span t-if="r.tag_label"
+                                              t-att-class="'o_vd_search_tag o_vd_search_tag_' + (r.tag_cls || 'new')"><t t-esc="r.tag_label"/></span>
+                                        <span t-if="r.call_count" class="o_vd_search_calls" title="Số lần đã gọi khách này">📞 <t t-esc="r.call_count"/></span>
+                                        <span t-if="r.talk_label" class="o_vd_search_talk" title="Tổng phút tư vấn đã kết nối">⏱️ <t t-esc="r.talk_label"/></span>
                                     </div>
-                                    <div t-if="!state.searchLoading and !state.searchResults.length"
-                                         class="o_vd_nv_search_empty">
-                                        Không tìm thấy KH khớp.
-                                    </div>
+                                </div>
+                                <div t-if="!state.searchLoading and !state.searchResults.length"
+                                     class="o_vd_nv_search_empty">
+                                    Không tìm thấy KH khớp.
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- 📢 BANNER THÔNG BÁO ĐIỀU CHỈNH ĐƠN GIÁ — đỏ, bên phải ô
-                             tìm kiếm, tự hiện 24h mỗi khi admin sửa đơn giá. -->
-                        <div t-if="state.pricingNotice and state.pricingNotice.active"
-                             class="o_vd_price_notice">
-                            <div class="o_vd_price_notice_title">
-                                <i class="fa fa-bullhorn me-2"/><t t-esc="state.pricingNotice.title"/>
-                            </div>
-                            <div t-foreach="state.pricingNotice.lines" t-as="ln" t-key="ln_index"
-                                 class="o_vd_price_notice_line">
-                                <t t-esc="ln"/>
-                            </div>
+                    <!-- 📢 BANNER THÔNG BÁO ĐIỀU CHỈNH ĐƠN GIÁ — đỏ, bên phải ô
+                         tìm kiếm, tự hiện 24h mỗi khi admin sửa đơn giá. -->
+                    <div t-if="state.pricingNotice and state.pricingNotice.active"
+                         class="o_vd_price_notice">
+                        <div class="o_vd_price_notice_title">
+                            <i class="fa fa-bullhorn me-2"/><t t-esc="state.pricingNotice.title"/>
                         </div>
-
-                        <!-- CHỌN KH BẰNG KÉO CHUỘT PHẢI → CHIA SỐ (admin/GĐ/người chia số) -->
-                        <div t-if="canBulkReassign" class="o_vd_dsel_bar">
-                            <t t-if="selectedCount">
-                                <span class="o_vd_dsel_count">Đã chọn <b t-esc="selectedCount"/> KH</span>
-                                <button class="o_vd_dsel_go" t-on-click="() => this.openDistributePicker()">
-                                    💰 Chia số
-                                </button>
-                                <button class="o_vd_dsel_clear" t-on-click="() => this.clearSelection()">
-                                    Bỏ chọn
-                                </button>
-                            </t>
-                            <span t-else="" class="o_vd_dsel_hint">
-                                🖱️ Giữ <b>chuột phải</b> và kéo qua các khách để chọn (sáng xanh) → Chia số
-                            </span>
+                        <div t-foreach="state.pricingNotice.lines" t-as="ln" t-key="ln_index"
+                             class="o_vd_price_notice_line">
+                            <t t-esc="ln"/>
                         </div>
+                    </div>
 
-                        </div><!-- /.o_vd_topbar_row -->
-                            </div><!-- /.o_vd_hdr2_left -->
-
-                            <!-- CỘT PHẢI: BÁO CÁO số NV đang xem (style card như hình) -->
-                            <div t-if="currentNvRow" class="o_vd_hdr2_right">
-                                <t t-set="nv" t-value="currentNvRow"/>
-                                <div class="o_vd_rpt_head">
-                                    <span>📊 Báo cáo — <b><t t-esc="nv.name"/></b></span>
-                                    <span class="o_vd_rpt_date"><i class="fa fa-calendar me-1"/><t t-esc="todayLabel"/></span>
+                    <!-- CHỌN KH BẰNG KÉO CHUỘT PHẢI → CHIA SỐ (admin/GĐ/người chia số) -->
+                    <div t-if="canBulkReassign" class="o_vd_dsel_bar">
+                        <t t-if="selectedCount">
+                            <span class="o_vd_dsel_count">Đã chọn <b t-esc="selectedCount"/> KH</span>
+                            <button class="o_vd_dsel_go" t-on-click="() => this.openDistributePicker()">
+                                💰 Chia số
+                            </button>
+                            <button class="o_vd_dsel_clear" t-on-click="() => this.clearSelection()">
+                                Bỏ chọn
+                            </button>
+                        </t>
+                        <span t-else="" class="o_vd_dsel_hint">
+                            🖱️ Giữ <b>chuột phải</b> và kéo qua các khách để chọn (sáng xanh) → Chia số
+                        </span>
+                    </div>
+                    <div class="o_vd_nvs_body">
+                        <!-- ===== CỘT TRÁI: hồ sơ · báo cáo · nhóm kinh doanh ===== -->
+                        <aside class="o_vd_nvs_nav">
+                            <t t-set="pf" t-value="nvsProfile"/>
+                            <div class="o_vd_nvs_profile">
+                                <div class="o_vd_nvs_avatar"><t t-esc="nvsInitials(pf.name)"/><i class="o_vd_nvs_online"/></div>
+                                <div class="o_vd_nvs_pname" t-esc="pf.name"/>
+                                <div class="o_vd_nvs_prole"><t t-esc="pf.role"/><t t-if="pf.city"> · <t t-esc="pf.city"/></t></div>
+                                <div t-if="pf.total !== null" class="o_vd_nvs_pcount"><t t-esc="pf.total"/> khách hàng</div>
+                                <button t-if="pf.self" class="o_vd_nvs_btn" t-on-click="() => this.openMyAccount()">
+                                    <i class="fa fa-sliders"/>Tài khoản
+                                </button>
+                            </div>
+                            <t t-set="nv" t-value="currentNvRow"/>
+                            <div t-if="nv" class="o_vd_nvs_sec">
+                                <div class="o_vd_nvs_sec_t">
+                                    <t t-esc="pf.self ? 'Báo cáo của tôi' : 'Báo cáo'"/>
+                                    <span class="o_vd_rpt_date"><t t-esc="todayLabel"/></span>
                                 </div>
-                                <!-- 1 DÒNG NGANG (user 2026-10-07): bỏ khung card, gộp 1 hàng.
-                                     2 ô mới (Nghe máy đủ TT / Số rác) hiện hôm nay · tháng. -->
                                 <div class="o_vd_rpt_row">
                                     <div class="o_vd_rpt_cell">
-                                        <span class="o_vd_rpt_l">Tổng KH</span>
+                                        <span class="o_vd_rpt_l">Tổng khách</span>
                                         <span class="o_vd_rpt_v"><t t-esc="nv.total_leads or 0"/></span>
                                     </div>
                                     <div class="o_vd_rpt_cell">
-                                        <span class="o_vd_rpt_l">Hôm nay chia</span>
+                                        <span class="o_vd_rpt_l">Hôm nay được chia</span>
                                         <span class="o_vd_rpt_v"><t t-esc="nv.new_today_count or 0"/></span>
                                     </div>
                                     <div t-att-class="'o_vd_rpt_cell ' + pctClass(nv.calls_today_total, nv.calls_today_success)">
@@ -1576,14 +1539,12 @@
                                         <span class="o_vd_rpt_v"><t t-esc="nv.calls_today_total or 0"/> · <t t-esc="answeredPct(nv.calls_today_total, nv.calls_today_success)"/>%</span>
                                     </div>
                                     <div class="o_vd_rpt_cell o_vd_rpt_good">
-                                        <span class="o_vd_rpt_l">Nghe máy đủ TT</span>
+                                        <span class="o_vd_rpt_l">Nghe máy đủ TT<small>hôm nay · tháng</small></span>
                                         <span class="o_vd_rpt_v"><t t-esc="nv.calls_today_info or 0"/> · <t t-esc="nv.calls_month_info or 0"/></span>
-                                        <span class="o_vd_rpt_s">hôm nay · tháng</span>
                                     </div>
                                     <div class="o_vd_rpt_cell o_vd_rpt_bad">
-                                        <span class="o_vd_rpt_l">Số rác</span>
+                                        <span class="o_vd_rpt_l">Số rác<small>hôm nay · tháng</small></span>
                                         <span class="o_vd_rpt_v"><t t-esc="nv.calls_today_junk or 0"/> · <t t-esc="nv.calls_month_junk or 0"/></span>
-                                        <span class="o_vd_rpt_s">hôm nay · tháng</span>
                                     </div>
                                     <div class="o_vd_rpt_cell">
                                         <span class="o_vd_rpt_l">Chưa gọi</span>
@@ -1599,491 +1560,539 @@
                                     </div>
                                 </div>
                             </div>
-                        </div><!-- /.o_vd_hdr2 -->
+                            <div t-if="isTeamManager" class="o_vd_nvs_sec">
+                                <div class="o_vd_nvs_sec_t">Nhóm kinh doanh</div>
+                                <button class="o_vd_nvs_item" t-att-class="{ o_on: !state.selected_user_id }"
+                                        t-on-click="() => this.switchNv(0)">
+                                    <i class="fa fa-users o_vd_nvs_item_ico"/>Cả nhóm
+                                </button>
+                                <button t-foreach="nvsMembers" t-as="u" t-key="u.id" class="o_vd_nvs_item"
+                                        t-att-class="{ o_on: state.selected_user_id === u.id }"
+                                        t-on-click="() => this.selectNvFromDashboard(u.id)">
+                                    <span t-att-class="'o_vd_nvs_av o_vd_nvs_c' + (u.id % 6)" t-esc="nvsInitials(u.name)"/>
+                                    <span class="o_vd_nvs_item_name" t-esc="u.name"/>
+                                </button>
+                            </div>
+                        </aside>
 
-                        <!-- Panel Lọc số CŨ đã thay bằng nút "📋 Báo cáo" trên header
-                             (user 2026-10-12) — gọn hơn, hiện cho Lọc số + QL. -->
-
-                        <!-- User spec 2026-06-12: tách TOÀN BỘ icon bucket ra 1 BẢNG DỌC
-                             riêng bên phải (o_vd_icon_panel), 3 bảng hẹp lại nằm trong
-                             o_vd_boards_col. dual_cols giờ là flex NGANG. -->
-                        <div class="o_vd_lead_dual_cols">
-                        <div class="o_vd_boards_col">
-                        <!-- 🔔 NHẮC HẸN GỌI LẠI HÔM NAY — KH có hẹn NV đặt tay đến hạn.
-                             Bấm để lọc về "Lịch hẹn gọi — Hôm nay" (user 2026-09-28). -->
-                        <div t-if="isNewStageSplit and callbackDueCount" class="o_vd_cbremind"
-                             t-on-click="() => this.goCallbackToday()">
-                            <span class="o_vd_cbremind_ic">🔔</span>
-                            <span class="o_vd_cbremind_tx">
-                                Bạn có <b><t t-esc="callbackDueCount"/></b> khách <b>ĐÃ HẸN — cần gọi lại HÔM NAY</b>
-                            </span>
-                            <span class="o_vd_cbremind_go">Xem ngay →</span>
-                        </div>
-                        <!-- BỘ LỌC SỐ NGÀY CHƯA GỌI cho bảng KHÁCH MỚI — đặt NGOÀI section
-                             (giống bộ lọc bảng THI CÔNG GẤP). Độc lập với bộ lọc TCG/XLVĐ. -->
-                        <t t-if="isNewStageSplit and _leadsNoProblemsRaw.length">
-                            <t t-set="scope" t-value="'new'"/>
-                            <t t-call="vd_crm_lead.DayFilterBar"/>
-                        </t>
-                        <section class="o_vd_lead_section"
-                                 t-att-class="state.alertFilter ? 'o_vd_lead_section o_vd_lead_section_alert' : 'o_vd_lead_section'">
-                            <!-- KHOÁ TOÀN BỘ (user spec 2026-06-12): tồn >ngưỡng KH mới
-                                 chưa gọi → banner đỏ trên cùng, chặn mở mọi KH khác. -->
-                            <div t-if="uncalledNewLockActive" class="o_vd_global_lock_banner">
-                                <div class="o_vd_global_lock_head">
-                                    <i class="fa fa-lock"/>
-                                    <span class="o_vd_global_lock_head_lbl">KHOÁ</span>
-                                </div>
-                                <div class="o_vd_global_lock_text">
-                                    <div class="o_vd_global_lock_main">KHÁCH MỚI CHƯA GỌI QUÁ NHIỀU</div>
-                                    <div class="o_vd_global_lock_sub">
-                                        Còn <b><t t-esc="state.uncalled_new_lock.count"/></b> khách mới <b>CHƯA GỌI</b> cuộc nào
-                                        (cần ≤ <b><t t-esc="state.uncalled_new_lock.threshold"/></b>).
-                                        Vào bảng <b>KHÁCH MỚI</b> → mở khách ở vùng <b>CHƯA GỌI</b> và GỌI cho đủ — gọi bớt xuống là <b>TỰ MỞ</b>.
+                        <!-- ===== GIỮA: lọc + gọi đến/nhỡ + Khách mới + Đã báo giá ===== -->
+                        <main class="o_vd_main_v2">
+                            <!-- ===== BẢNG TRƯỞNG NHÓM (như cũ: trong main, logo giữ góc trái) =====
+                                 User spec 2026-06-14: KHÔNG span full-width nữa (tránh tràn mép
+                                 trái + đẩy logo xuống). Dùng CHUNG template VdKhTeamList. -->
+                            <div t-if="vmTeamLeader" class="o_vd_tl_panel" t-ref="tlPanel"
+                                 t-on-mouseenter="() => this.cancelCollapse()"
+                                 t-on-mouseleave="() => this.scheduleCollapse()">
+                                <!-- GIÁM ĐỐC: bảng NV PHÒNG mình (vd Hà Nội) LUÔN HIỆN ĐỦ 1 lần
+                                     (không nút), có sẵn ngay khi tải trang. Mặc định thu gọn (hé
+                                     vài dòng); ĐƯA CHUỘT vào filter NHÂN VIÊN → mép dưới bảng TRƯỢT
+                                     XUỐNG hiện hết NV (đẩy nội dung trang xuống); rời chuột → trượt
+                                     lên (user spec 2026-06-20 r8). -->
+                                <t t-call="vd_crm_lead.VdDirFilters"/>
+                                <div t-if="state.analytics and state.analytics.kh_by_team and state.analytics.kh_by_team.length"
+                                     class="o_vd_analytics o_vd_tl_team_box"
+                                     t-att-class="(showDirFilters ? 'o_vd_emp_capped ' : '') + (state.empExpanded ? 'o_vd_emp_expanded' : '')">
+                                    <div class="o_vd_kh_box">
+                                        <t t-call="vd_crm_lead.VdKhTeamList"/>
                                     </div>
                                 </div>
                             </div>
-                            <!-- ===== LỊCH HỌC BẮT BUỘC: banner + đếm ngược + nút VÀO HỌC ===== -->
-                            <t t-foreach="state.trainingBanner" t-as="ts" t-key="ts.id">
-                                <div t-if="trainingState(ts) != 'open'" t-attf-class="o_vd_train_banner o_vd_train_{{trainingState(ts)}}">
-                                    <div class="o_vd_train_ico"><i class="fa fa-graduation-cap"/></div>
-                                    <div class="o_vd_train_text">
-                                        <div class="o_vd_train_main">
-                                            <t t-if="trainingState(ts) == 'open'">ĐẾN GIỜ HỌC: </t>
-                                            <t t-else="">CHUẨN BỊ HỌC: </t>
-                                            <b t-esc="ts.course_name"/>
-                                        </div>
-                                        <div class="o_vd_train_sub">
-                                            <t t-if="ts.message"><t t-esc="ts.message"/> · </t>
-                                            <t t-if="trainingState(ts) == 'open'">Đã đến giờ học — bấm VÀO HỌC để bắt đầu.</t>
-                                            <t t-else="">Lịch học lúc <b t-esc="trainingWhen(ts)"/>.</t>
-                                        </div>
-                                    </div>
-                                    <div t-if="trainingState(ts) == 'countdown'" class="o_vd_train_clock">
-                                        <i class="fa fa-clock-o me-1"/><t t-esc="trainingCountdown(ts)"/>
-                                    </div>
-                                    <button t-if="trainingState(ts) == 'open'" class="o_vd_train_go"
-                                            t-on-click="() => this.enterTraining(ts)">
-                                        <i class="fa fa-play me-1"/>VÀO HỌC
-                                    </button>
-                                </div>
+                            <!-- BỘ LỌC 1 hàng chip: Tất cả · Cần gọi lại · mốc hẹn gọi · Chưa gọi ▾ -->
+                            <t t-if="isNewStageSplit and _leadsNoProblemsRaw.length">
+                                <t t-set="scope" t-value="'new'"/>
+                                <t t-call="vd_crm_lead.DayFilterBar"/>
                             </t>
-                            <!-- ===== BẢNG KHÁCH MỚI — CHIA ĐÔI: trái=Mới, phải=Hủy ===== -->
-                            <t t-if="isNewStageSplit">
-                                <div class="o_vd_split_table">
-                                    <!-- NỬA TRÁI: KHÁCH MỚI -->
-                                    <div class="o_vd_filter_table o_vd_filter_table_new o_vd_split_half o_vd_lockable">
-                                        <!-- User spec 2026-06-11: BỎ badge "ĐÃ KHOÁ" doạ — chuyển sang
-                                             kiểu "VIỆC HÔM NAY": tô sáng KH cần gọi (o_vd_pill_tocall),
-                                             làm mờ KH khác. Cơ chế khoá vẫn giữ (chặn mở KH khác). -->
-                                        <!-- KHOÁ CHỐT BÁO GIÁ (user 2026-06-05): >3 KH báo giá chưa CHỐT.
-                                             Badge ổ khoá góc trên-phải (admin cũng thấy); KHÔNG nút gỡ —
-                                             CHỐT bớt khách để gỡ. Không phủ kín để vẫn mở KH 💰 xanh lá. -->
-                                        <div t-if="quoteChotLockActive" class="o_vd_chot_lock_badge">
-                                            <i class="fa fa-lock o_vd_lock_shield_ico"/>
-                                            <div class="o_vd_lock_shield_lbl">ĐÃ KHOÁ</div>
-                                            <div class="o_vd_chot_lock_note">
-                                                Hơn 3 KH đã báo giá <b>CHƯA CHỐT</b>.<br/>
-                                                Mở khách <b>💰 xanh lá</b> → CHỐT BÁO GIÁ để gỡ.
-                                            </div>
-                                        </div>
-                                        <div class="o_vd_filter_table_left">
-                                            <i class="fa fa-filter o_vd_filter_funnel"/>
-                                            <div class="o_vd_filter_table_lbl">
-                                                <t t-esc="selectedStage and selectedStage.name or 'Khách mới'"/>
-                                            </div>
-                                            <div class="o_vd_filter_table_count">
-                                                <t t-esc="leadsNoProblems.length"/>
-                                            </div>
-                                        </div>
-                                        <div class="o_vd_filter_table_right">
-                                            <!-- ☎️ KHÁCH GỌI ĐẾN HÔM NAY (user spec 2026-06-24):
-                                                 1 dòng trên cùng — nghe máy (xanh) + gọi nhỡ (đỏ).
-                                                 Quá 2 dòng → "xem thêm" hover ra bảng đầy đủ. -->
-                                            <div t-if="state.inbound_today and state.inbound_today.length"
-                                                 class="o_vd_inbound_sec">
-                                                <div class="o_vd_inbound_sec_head">
-                                                    <i class="fa fa-phone"/> KHÁCH GỌI ĐẾN / GỌI NHỠ
-                                                    <span class="o_vd_inbound_sec_cnt"><t t-esc="state.inbound_today.length"/></span>
-                                                </div>
-                                                <div class="o_vd_inbound_row">
-                                                    <t t-foreach="state.inbound_today" t-as="ic" t-key="ic_index">
-                                                        <span t-if="ic_index &lt; 8"
-                                                              t-att-class="'o_vd_inbound_chip ' + (ic.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
-                                                              t-on-click="() => ic.lead_id &amp;&amp; this.openLead(ic.lead_id)"
-                                                              t-att-title="(ic.answered ? 'Đã nghe máy' : 'Gọi nhỡ') + ' — ' + (ic.phone || '')">
-                                                            <i t-att-class="'fa ' + (ic.answered ? 'fa-phone' : 'fa-phone-square')"/>
-                                                            <span class="o_vd_ic_name"><t t-esc="ic.name"/></span>
-                                                        </span>
-                                                    </t>
-                                                    <!-- XEM THÊM khi quá 2 dòng (hover ra bảng đầy đủ) -->
-                                                    <div t-if="state.inbound_today.length > 8" class="o_vd_inbound_more">
-                                                        <span class="o_vd_inbound_more_btn">
-                                                            <i class="fa fa-angle-double-right"/> xem thêm (<t t-esc="state.inbound_today.length"/>)
-                                                        </span>
-                                                        <div class="o_vd_inbound_pop">
-                                                            <div class="o_vd_inbound_pop_head">📞 Khách gọi đến hôm nay — <t t-esc="state.inbound_today.length"/> KH</div>
-                                                            <div class="o_vd_inbound_pop_rows">
-                                                                <t t-foreach="state.inbound_today" t-as="ic2" t-key="ic2_index">
-                                                                    <div t-att-class="'o_vd_inbound_prow ' + (ic2.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
-                                                                         t-on-click="() => ic2.lead_id &amp;&amp; this.openLead(ic2.lead_id)">
-                                                                        <i t-att-class="'fa ' + (ic2.answered ? 'fa-phone' : 'fa-phone-square')"/>
-                                                                        <span class="o_vd_ic_pname"><t t-esc="ic2.name"/></span>
-                                                                        <span class="o_vd_ic_pphone"><t t-esc="ic2.phone"/></span>
-                                                                        <span class="o_vd_ic_pstatus"><t t-esc="ic2.answered ? 'Nghe máy' : 'Gọi nhỡ'"/></span>
-                                                                    </div>
-                                                                </t>
-                                                            </div>
-                                                        </div>
+                            <!-- ☎️ GỌI ĐẾN / NHỠ HÔM NAY — nghe máy (xanh) + gọi nhỡ (đỏ); quá 8 → "xem thêm". -->
+                            <div t-if="isNewStageSplit and state.inbound_today and state.inbound_today.length"
+                                 class="o_vd_inbound_sec">
+                                <div class="o_vd_inbound_sec_head">
+                                    <i class="fa fa-phone"/> Gọi đến / nhỡ
+                                    <span class="o_vd_inbound_sec_cnt"><t t-esc="state.inbound_today.length"/></span>
+                                </div>
+                                <div class="o_vd_inbound_row">
+                                    <t t-foreach="state.inbound_today" t-as="ic" t-key="ic_index">
+                                        <span t-if="ic_index &lt; 8"
+                                              t-att-class="'o_vd_inbound_chip ' + (ic.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
+                                              t-on-click="() => ic.lead_id &amp;&amp; this.openLead(ic.lead_id)"
+                                              t-att-title="(ic.answered ? 'Đã nghe máy' : 'Gọi nhỡ') + ' — ' + (ic.phone || '')">
+                                            <i t-att-class="'fa ' + (ic.answered ? 'fa-phone' : 'fa-phone-square')"/>
+                                            <span class="o_vd_ic_name"><t t-esc="ic.name"/></span>
+                                        </span>
+                                    </t>
+                                    <!-- XEM THÊM khi quá 2 dòng (hover ra bảng đầy đủ) -->
+                                    <div t-if="state.inbound_today.length > 8" class="o_vd_inbound_more">
+                                        <span class="o_vd_inbound_more_btn">
+                                            <i class="fa fa-angle-double-right"/> xem thêm (<t t-esc="state.inbound_today.length"/>)
+                                        </span>
+                                        <div class="o_vd_inbound_pop">
+                                            <div class="o_vd_inbound_pop_head">📞 Khách gọi đến hôm nay — <t t-esc="state.inbound_today.length"/> KH</div>
+                                            <div class="o_vd_inbound_pop_rows">
+                                                <t t-foreach="state.inbound_today" t-as="ic2" t-key="ic2_index">
+                                                    <div t-att-class="'o_vd_inbound_prow ' + (ic2.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
+                                                         t-on-click="() => ic2.lead_id &amp;&amp; this.openLead(ic2.lead_id)">
+                                                        <i t-att-class="'fa ' + (ic2.answered ? 'fa-phone' : 'fa-phone-square')"/>
+                                                        <span class="o_vd_ic_pname"><t t-esc="ic2.name"/></span>
+                                                        <span class="o_vd_ic_pphone"><t t-esc="ic2.phone"/></span>
+                                                        <span class="o_vd_ic_pstatus"><t t-esc="ic2.answered ? 'Nghe máy' : 'Gọi nhỡ'"/></span>
                                                     </div>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <section class="o_vd_lead_section"
+                                     t-att-class="state.alertFilter ? 'o_vd_lead_section o_vd_lead_section_alert' : 'o_vd_lead_section'">
+                                <!-- KHOÁ TOÀN BỘ (user spec 2026-06-12): tồn >ngưỡng KH mới
+                                     chưa gọi → banner đỏ trên cùng, chặn mở mọi KH khác. -->
+                                <div t-if="uncalledNewLockActive" class="o_vd_global_lock_banner">
+                                    <div class="o_vd_global_lock_head">
+                                        <i class="fa fa-lock"/>
+                                        <span class="o_vd_global_lock_head_lbl">KHOÁ</span>
+                                    </div>
+                                    <div class="o_vd_global_lock_text">
+                                        <div class="o_vd_global_lock_main">KHÁCH MỚI CHƯA GỌI QUÁ NHIỀU</div>
+                                        <div class="o_vd_global_lock_sub">
+                                            Còn <b><t t-esc="state.uncalled_new_lock.count"/></b> khách mới <b>CHƯA GỌI</b> cuộc nào
+                                            (cần ≤ <b><t t-esc="state.uncalled_new_lock.threshold"/></b>).
+                                            Vào bảng <b>KHÁCH MỚI</b> → mở khách ở vùng <b>CHƯA GỌI</b> và GỌI cho đủ — gọi bớt xuống là <b>TỰ MỞ</b>.
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- ===== LỊCH HỌC BẮT BUỘC: banner + đếm ngược + nút VÀO HỌC ===== -->
+                                <t t-foreach="state.trainingBanner" t-as="ts" t-key="ts.id">
+                                    <div t-if="trainingState(ts) != 'open'" t-attf-class="o_vd_train_banner o_vd_train_{{trainingState(ts)}}">
+                                        <div class="o_vd_train_ico"><i class="fa fa-graduation-cap"/></div>
+                                        <div class="o_vd_train_text">
+                                            <div class="o_vd_train_main">
+                                                <t t-if="trainingState(ts) == 'open'">ĐẾN GIỜ HỌC: </t>
+                                                <t t-else="">CHUẨN BỊ HỌC: </t>
+                                                <b t-esc="ts.course_name"/>
+                                            </div>
+                                            <div class="o_vd_train_sub">
+                                                <t t-if="ts.message"><t t-esc="ts.message"/> · </t>
+                                                <t t-if="trainingState(ts) == 'open'">Đã đến giờ học — bấm VÀO HỌC để bắt đầu.</t>
+                                                <t t-else="">Lịch học lúc <b t-esc="trainingWhen(ts)"/>.</t>
+                                            </div>
+                                        </div>
+                                        <div t-if="trainingState(ts) == 'countdown'" class="o_vd_train_clock">
+                                            <i class="fa fa-clock-o me-1"/><t t-esc="trainingCountdown(ts)"/>
+                                        </div>
+                                        <button t-if="trainingState(ts) == 'open'" class="o_vd_train_go"
+                                                t-on-click="() => this.enterTraining(ts)">
+                                            <i class="fa fa-play me-1"/>VÀO HỌC
+                                        </button>
+                                    </div>
+                                </t>
+                                <!-- ===== BẢNG KHÁCH MỚI — CHIA ĐÔI: trái=Mới, phải=Hủy ===== -->
+                                <t t-if="isNewStageSplit">
+                                    <div class="o_vd_split_table">
+                                        <!-- NỬA TRÁI: KHÁCH MỚI -->
+                                        <div class="o_vd_filter_table o_vd_filter_table_new o_vd_split_half o_vd_lockable">
+                                            <!-- User spec 2026-06-11: BỎ badge "ĐÃ KHOÁ" doạ — chuyển sang
+                                                 kiểu "VIỆC HÔM NAY": tô sáng KH cần gọi (o_vd_pill_tocall),
+                                                 làm mờ KH khác. Cơ chế khoá vẫn giữ (chặn mở KH khác). -->
+                                            <!-- KHOÁ CHỐT BÁO GIÁ (user 2026-06-05): >3 KH báo giá chưa CHỐT.
+                                                 Badge ổ khoá góc trên-phải (admin cũng thấy); KHÔNG nút gỡ —
+                                                 CHỐT bớt khách để gỡ. Không phủ kín để vẫn mở KH 💰 xanh lá. -->
+                                            <div t-if="quoteChotLockActive" class="o_vd_chot_lock_badge">
+                                                <i class="fa fa-lock o_vd_lock_shield_ico"/>
+                                                <div class="o_vd_lock_shield_lbl">ĐÃ KHOÁ</div>
+                                                <div class="o_vd_chot_lock_note">
+                                                    Hơn 3 KH đã báo giá <b>CHƯA CHỐT</b>.<br/>
+                                                    Mở khách <b>💰 xanh lá</b> → CHỐT BÁO GIÁ để gỡ.
                                                 </div>
                                             </div>
-                                            <!-- CALL-WATCH (user 2026-06-05): GIỮ bảng thông báo VÀNG,
-                                                 bên trong KHÔNG đổ danh sách dài — chỉ 1 BUTTON
-                                                 "N KHÁCH CHƯA GỌI" + popover hover (bỏ SĐT). Khoá -> đỏ. -->
-                                            <!-- COACHMARK KHOÁ CHỐT BÁO GIÁ — tự hiện khi > 3 KH
-                                                 báo giá chưa chốt; hướng dẫn NV cách xử lý. -->
-                                            <!-- Coachmark bong bóng cũ đã thay bằng badge ổ khoá góc
-                                                 trên-phải (o_vd_chot_lock_badge) — 2026-06-05. -->
-                                            <t t-if="leadsNoProblems.length">
-                                                <!-- Thu gọn tối đa ~10 dòng; nút Mở rộng trượt mép
-                                                     dưới xuống để hiện toàn bộ KH. -->
-                                                <!-- User spec 2026-06-11: chia 3 VÙNG phễu (chưa gọi /
-                                                     cần Zalo / đã Zalo). Tiêu đề vùng full-width tự xuống
-                                                     dòng → vừa là vạch ngăn vừa là nhãn việc cần làm. Các
-                                                     thẻ + tiêu đề đều là con TRỰC TIẾP của newPillsWrap để
-                                                     _measureNewPills đếm dòng đúng. -->
-                                                <div t-ref="newPillsWrap"
-                                                     t-att-class="'o_vd_new_pills' + (state.newTableExpanded ? ' o_vd_new_pills_expanded' : ' o_vd_new_pills_collapsed') + (newPillsHasMore ? ' o_vd_new_pills_fade' : '')">
-                                                    <t t-foreach="newPillsZonesCapped" t-as="zone" t-key="zone.key">
-                                                        <t t-if="zone.count">
-                                                            <div t-att-class="'o_vd_pill_zone_head o_vd_pill_zone_' + zone.key">
-                                                                <span class="o_vd_pill_zone_ico"><t t-esc="zone.icon"/></span>
-                                                                <span class="o_vd_pill_zone_name"><t t-esc="zone.label"/></span>
-                                                                <span class="o_vd_pill_zone_count"><t t-esc="zone.count"/></span>
-                                                                <span class="o_vd_pill_zone_hint"><t t-esc="zone.hint"/></span>
-                                                            </div>
-                                                            <t t-foreach="zone.leads" t-as="lead" t-key="lead.id">
-                                                                <t t-call="vd_crm_lead.LeadPill"/>
+                                            <div class="o_vd_filter_table_left">
+                                                <div class="o_vd_filter_table_lbl">
+                                                    <t t-esc="selectedStage and selectedStage.name or 'Khách mới'"/>
+                                                </div>
+                                                <div class="o_vd_filter_table_count">
+                                                    <t t-esc="leadsNoProblems.length"/>
+                                                </div>
+                                                <button t-if="newPillsHasMore || state.newTableExpanded" class="o_vd_nvs_more"
+                                                        t-on-click="() => this.toggleNewTable()">
+                                                    <t t-if="state.newTableExpanded">Thu gọn <i class="fa fa-chevron-up"/></t>
+                                                    <t t-else="">Xem thêm <i class="fa fa-chevron-down"/></t>
+                                                </button>
+                                            </div>
+                                            <div class="o_vd_filter_table_right">
+                                                <t t-if="leadsNoProblems.length">
+                                                    <!-- User spec 2026-06-11: chia 3 VÙNG phễu (chưa gọi /
+                                                         cần Zalo / đã Zalo). Tiêu đề vùng full-width tự xuống
+                                                         dòng → vừa là vạch ngăn vừa là nhãn việc cần làm. Các
+                                                         thẻ + tiêu đề đều là con TRỰC TIẾP của newPillsWrap để
+                                                         _measureNewPills đếm dòng đúng. -->
+                                                    <div t-ref="newPillsWrap"
+                                                         t-att-class="'o_vd_new_pills' + (state.newTableExpanded ? ' o_vd_new_pills_expanded' : ' o_vd_new_pills_collapsed') + (newPillsHasMore ? ' o_vd_new_pills_fade' : '')">
+                                                        <t t-foreach="newPillsZonesCapped" t-as="zone" t-key="zone.key">
+                                                            <t t-if="zone.count">
+                                                                <div t-att-class="'o_vd_pill_zone_head o_vd_pill_zone_' + zone.key">
+                                                                    <i t-att-class="'fa ' + zone.icon + ' o_vd_pill_zone_ico'"/>
+                                                                    <span class="o_vd_pill_zone_name"><t t-esc="zone.label"/></span>
+                                                                    <span class="o_vd_pill_zone_count"><t t-esc="zone.count"/></span>
+                                                                    <span class="o_vd_pill_zone_hint"><t t-esc="zone.hint"/></span>
+                                                                </div>
+                                                                <t t-foreach="zone.leads" t-as="lead" t-key="lead.id">
+                                                                    <t t-call="vd_crm_lead.LeadPill"/>
+                                                                </t>
                                                             </t>
                                                         </t>
-                                                    </t>
-                                                </div>
-                                                <button t-if="newPillsHasMore || state.newTableExpanded"
-                                                        t-att-class="'o_vd_new_pills_toggle' + (state.newTableExpanded ? '' : ' o_vd_new_pills_toggle_big')"
-                                                        t-on-click="() => this.toggleNewTable()">
-                                                    <t t-if="state.newTableExpanded">
-                                                        <i class="fa fa-chevron-up me-1"/> Thu gọn bảng
-                                                    </t>
-                                                    <t t-else="">
-                                                        <span class="o_vd_expand_main">
-                                                            <i class="fa fa-chevron-down o_vd_expand_chevron"/>
-                                                            XEM TẤT CẢ <t t-esc="leadsNoProblems.length"/> KHÁCH
-                                                            <i class="fa fa-chevron-down o_vd_expand_chevron"/>
-                                                        </span>
-                                                        <span class="o_vd_expand_sub">Bấm vào đây để mở rộng bảng</span>
-                                                    </t>
-                                                </button>
-                                            </t>
-                                            <div t-else="" class="o_vd_filter_table_empty">
-                                                <i class="fa fa-check-circle text-success me-1"/>
-                                                Tất cả KH mới đã có vấn đề — xem bảng dưới.
-                                            </div>
-                                            <!-- 🚨 Badge yêu cầu xử lý — chỉ hiện khi NV bị
-                                                 khoá nhận KH mới. Tự xuống dòng + căn giữa
-                                                 nhưng vẫn nằm trong bảng KHÁCH MỚI. -->
-                                            <!-- User spec 2026-05-29: tách 2 nhóm theo cuộc gọi
-                                                 - Khách MỚI (chưa gọi lần nào): pill TRẮNG
-                                                 - Khách CẦN GỌI LẠI (đã gọi rồi): pill XANH dương
-                                                 Display: [N Khách mới - M Khách cần gọi lại] -->
-                                            <t t-set="hasBlock" t-value="state.block_status?.is_blocked and !isAdminView"/>
-                                            <t t-set="newNotCalledCount" t-value="leadsNoProblems.filter(l => !l.call_stats || !l.call_stats.total).length"/>
-                                            <t t-set="callbackCount" t-value="leadsNoProblems.filter(l => l.call_stats and l.call_stats.total &gt; 0).length"/>
-                                            <t t-set="hasNeedCall" t-value="newNotCalledCount &gt; 0 or callbackCount &gt; 0"/>
-                                            <div t-if="hasBlock or hasNeedCall"
-                                                 class="o_vd_new_required_wrap o_vd_new_required_combo">
-                                                <span t-if="hasBlock" class="o_vd_new_required_badge">
-                                                    ⚠️ YÊU CẦU XỬ LÝ KHÁCH MỚI
-                                                </span>
-                                                <span t-if="hasNeedCall" class="o_vd_need_call_today_badge">
-                                                    📞 <b><t t-esc="newNotCalledCount"/></b> Khách mới
-                                                    <span class="o_vd_need_call_sep">—</span>
-                                                    <b><t t-esc="callbackCount"/></b> Khách cần gọi lại
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- User spec 2026-06-12: gom 3 nút vào 1 cột → xếp DỌC khi >40 KH.
-                                         display:contents khi ≤40 (giữ grid 3 ô như cũ). -->
-                                    
-                                </div>
-                            </t>
-                            <t t-else="">
-                                <div class="o_vd_lead_filter_bar o_vd_lead_filter_bar_big">
-                                    <span class="o_vd_filter_chip o_vd_filter_chip_active o_vd_filter_chip_big">
-                                        <i class="fa fa-filter o_vd_filter_funnel"/>
-                                        <span class="o_vd_filter_chip_lbl">
-                                            <t t-if="state.alertFilter"><t t-esc="alertTitle"/></t>
-                                            <t t-else=""><t t-esc="selectedStage and selectedStage.name or 'Khách hàng'"/></t>
-                                        </span>
-                                        <span class="o_vd_filter_chip_count">
-                                            <t t-esc="state.leads.length"/>
-                                        </span>
-                                    </span>
-                                    <button t-if="state.alertFilter" class="o_vd_clear_alert_btn"
-                                            t-on-click="() => this.clearAlertFilter()"
-                                            title="Xoá filter, quay lại pipeline">
-                                        <i class="fa fa-times me-1"/>Bỏ filter
-                                    </button>
-                                </div>
-                                <div class="o_vd_lead_section_body">
-                                    <t t-call="vd_crm_lead.LeadTableBody"/>
-                                </div>
-                            </t>
-                        </section>
-
-
-                        <!-- BẢNG "KHÁCH ĐÃ LÀM HỢP ĐỒNG" đã BỎ theo yêu cầu user 2026-08-06. -->
-
-                        <!-- ===== SECTION GỘP: ĐÃ BÁO GIÁ (user spec 2026-08-15) —
-                             gộp THI CÔNG GẤP + XỬ LÝ VẤN ĐỀ thành 1 danh sách. Bấm 1 KH
-                             → mở popup chi tiết (có nút Gọi lại trong đó). Bỏ chip vấn đề,
-                             nút Gọi lại inline và menu ⚙ (Mất tích / Huỷ khách) khỏi hàng. -->
-                        <section t-if="isNewStageSplit"
-                                 class="o_vd_lead_section o_vd_urgent_section">
-                            <div class="o_vd_split_table o_vd_split_table_single o_vd_split_quoted o_vd_filter_table_urgent o_vd_lockable">
-                                <t t-set="lockWhich" t-value="'quoted'"/>
-                                <t t-call="vd_crm_lead.TableLockShield"/>
-                                <div class="o_vd_filter_table_left">
-                                    <i class="fa fa-usd o_vd_filter_funnel_urgent"/>
-                                    <div class="o_vd_filter_table_lbl">
-                                        <span>ĐÃ</span>
-                                        <span>BÁO GIÁ</span>
-                                    </div>
-                                    <div class="o_vd_filter_table_count"><t t-esc="leadsQuoted.length"/></div>
-                                </div>
-                                <div class="o_vd_filter_table_right o_vd_filter_table_right_rows">
-                                    <t t-if="leadsQuoted.length">
-                                        <!-- Thu gọn 15 dòng, nút mở rộng -->
-                                        <t t-set="quotedShown" t-value="state.quotedExpanded ? leadsQuoted : leadsQuoted.slice(0, 15)"/>
-                                        <div t-foreach="quotedShown" t-as="lead" t-key="lead.id"
-                                             t-on-click="() => this.onPillClick(lead.id)"
-                                             t-att-data-vd-lead-id="lead.id"
-                                             t-att-class="'o_vd_problem_row o_vd_urgent_row' + (lead.need_help ? (lead.help_status === 'helping' ? ' o_vd_row_helping' : ' o_vd_row_waiting') : '') + (isLeadSelected(lead.id) ? ' o_vd_row_selected' : '') + (isLeadLocked(lead.id) ? ' o_vd_row_locked' : '')">
-                                            <!-- KHÔNG .stop ở tên → click nổi lên hàng để MỞ POPUP chi tiết
-                                                 (user 2026-08-15: bấm KH phải vào chi tiết, không phải copy tên). -->
-                                            <span class="o_vd_problem_row_name o_vd_name_pill"
-                                                  t-on-mouseenter="(ev) => this.onNameEnter(lead, ev)"
-                                                  t-on-mouseleave="() => this.onNameLeave()"
-                                                  t-att-title="lead.name">
-                                                <span class="o_vd_name_pill_txt"><t t-esc="lead.name"/></span><span t-if="lead.is_old_price" class="o_vd_oldprice_tag" title="Bảng giá của KH này vẫn là ĐƠN GIÁ CŨ — cần làm lại báo giá để cập nhật giá mới">giá cũ</span>
-                                            </span>
-                                            <!-- CỘT KHỚP TÀI CHÍNH — cạnh tên KH -->
-                                            <t t-call="vd_crm_lead.BudgetFitCell"/>
-                                        </div>
-                                        <button t-if="leadsQuoted.length > 15"
-                                                t-att-class="'o_vd_new_pills_toggle' + (state.quotedExpanded ? '' : ' o_vd_new_pills_toggle_big')"
-                                                t-on-click="() => this.toggleQuotedTable()">
-                                            <t t-if="state.quotedExpanded">
-                                                <i class="fa fa-chevron-up me-1"/> Thu gọn bảng
-                                            </t>
-                                            <t t-else="">
-                                                <span class="o_vd_expand_main">
-                                                    <i class="fa fa-chevron-down o_vd_expand_chevron"/>
-                                                    XEM TẤT CẢ <t t-esc="leadsQuoted.length"/> KHÁCH
-                                                    <i class="fa fa-chevron-down o_vd_expand_chevron"/>
-                                                </span>
-                                                <span class="o_vd_expand_sub">Bấm vào đây để mở rộng bảng</span>
-                                            </t>
-                                        </button>
-                                    </t>
-                                    <div t-else="" class="o_vd_filter_table_empty">
-                                        <i class="fa fa-check-circle me-2"/>
-                                        Chưa có KH đã báo giá.
-                                    </div>
-                                </div>
-                            
-                            </div><!-- /.o_vd_split_table_single -->
-                        </section>
-
-                                                </div><!-- /.o_vd_boards_col -->
-                        <div class="o_vd_icon_panel">
-                        <!-- BANG ICON RIENG (user spec 2026-06-12): gom Tham khao / Chua goi
-                             duoc / Huy / Bao gia mat tich / Gui hop dong - doc, vien rieng. -->
-
-                                    <!-- COUNTER: KH THAM KHẢO (đã liên lạc, chưa báo giá) -->
-                                    <div class="o_vd_trash_box o_vd_split_trash o_vd_split_reference o_vd_tile_shared"
-                                         t-on-mouseenter="(ev) => this.onTileEnter('reference', ev)"
-                                         t-on-mouseleave="() => this.onTileLeave('reference')"
-                                         title="Danh sách KH tham khảo">
-                                        <div class="o_vd_trash_icon o_vd_trash_icon_emoji">👀</div>
-                                        <div class="o_vd_trash_meta">
-                                            <div class="o_vd_trash_label">THAM KHẢO</div>
-                                            <div class="o_vd_trash_count"><t t-esc="leadsReference.length"/></div>
-                                        </div>
-                                        <!-- Round 11: popover wide với chủ đề CHƯA BÁO GIÁ +
-                                             callback date + nút GỌI LẠI nếu đến ngày. -->
-                                        <div t-att-class="'o_vd_trash_popover o_vd_trash_popover_wide_ref o_vd_popover_anchor_right o_vd_popover_ref_shift' + (state.pinnedTile === 'reference' ? ' o_vd_pop_pinned' : '')"
-                                             t-on-click.stop="() => this.noop()">
-                                            <div class="o_vd_trash_popover_head">
-                                                👀 KH THAM KHẢO (<t t-esc="leadsReference.length"/>)
-                                                <div class="o_vd_trash_popover_hint">
-                                                    KH CHƯA BÁO GIÁ · Đang nuôi dưỡng · Đến ngày callback hiện nút GỌI LẠI
-                                                </div>
-                                            </div>
-                                            <div class="o_vd_trash_popover_body o_vd_trash_table_body" t-if="state.pinnedTile === 'reference'">
-                                                <div t-if="!leadsReference.length" class="o_vd_trash_popover_empty">
-                                                    ✓ Không có KH nào trong nhóm này
-                                                </div>
-                                                <table t-if="leadsReference.length" class="o_vd_reference_table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Khách hàng</th>
-                                                            <th>NV</th>
-                                                            <th>Chủ đề</th>
-                                                            <th>Tóm tắt</th>
-                                                            <th>Gọi lại</th>
-                                                            <th>Hành động</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr t-foreach="leadsReference" t-as="ld" t-key="ld.id"
-                                                            t-att-class="'o_vd_ref_row ' + (ld.no_quote_callback_due ? 'o_vd_ref_due' : '')"
-                                                            t-on-click.stop="() => this.openLead(ld.id)">
-                                                            <td class="o_vd_ref_kh">
-                                                                <div class="o_vd_ref_name"><t t-esc="ld.name"/></div>
-                                                                <div class="o_vd_ref_phone" t-if="ld.phone">📞 <t t-esc="ld.phone"/></div>
-                                                            </td>
-                                                            <td class="o_vd_ref_nv"><t t-esc="ld.user_name or '—'"/></td>
-                                                            <td class="o_vd_ref_topic">
-                                                                <span t-if="ld.no_quote_category_label" class="o_vd_ref_topic_pill">
-                                                                    <t t-esc="ld.no_quote_category_label"/>
-                                                                </span>
-                                                                <span t-else="" class="o_vd_ref_topic_legacy">— (legacy)</span>
-                                                            </td>
-                                                            <td class="o_vd_ref_summary" t-att-title="ld.no_quote_reason_short or ''">
-                                                                <t t-if="ld.no_quote_reason_short"><t t-esc="ld.no_quote_reason_short"/></t>
-                                                                <t t-else=""><i class="text-muted">(không có ghi chú)</i></t>
-                                                            </td>
-                                                            <td class="o_vd_ref_callback">
-                                                                <span t-if="ld.no_quote_callback_due" class="o_vd_ref_chip_due">
-                                                                    🔥 Hôm nay/quá hạn
-                                                                </span>
-                                                                <span t-elif="ld.no_quote_callback_days != null"
-                                                                      t-att-class="'o_vd_ref_countdown' + (ld.no_quote_callback_days &lt; 5 ? ' o_vd_ref_countdown_urgent' : '')">
-                                                                    ⏳ còn <b><t t-esc="ld.no_quote_callback_days"/></b> ngày
-                                                                    <span class="o_vd_ref_cd_date">(<t t-esc="ld.no_quote_callback_date"/>)</span>
-                                                                </span>
-                                                                <span t-else="" class="o_vd_ref_chip_legacy">—</span>
-                                                            </td>
-                                                            <td class="o_vd_ref_action">
-                                                                <button t-if="ld.phone"
-                                                                        t-att-class="'btn btn-sm o_vd_ref_call_btn' + (ld.no_quote_callback_due ? ' o_vd_ref_call_btn_due' : '')"
-                                                                        t-on-click.stop.prevent="(ev) => this.callLeadDirect(ev, ld.id)"
-                                                                        title="Gọi lại KH">
-                                                                    <i class="fa fa-phone"/> Gọi lại
-                                                                </button>
-                                                                <span t-else="" class="o_vd_ref_action_done">—</span>
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- COUNTER: KHÁCH CHƯA GỌI ĐƯỢC — mở bằng CLICK-ghim (giống KH HỦY). -->
-                                    <div class="o_vd_trash_box o_vd_split_trash o_vd_split_notcalled o_vd_tile_shared"
-                                         t-on-mouseenter="(ev) => this.onTileEnter('notcalled', ev)"
-                                         t-on-mouseleave="() => this.onTileLeave('notcalled')"
-                                         title="Danh sách KH chưa gọi được">
-                                        <div class="o_vd_trash_icon o_vd_trash_icon_emoji">📵</div>
-                                        <div class="o_vd_trash_meta">
-                                            <div class="o_vd_trash_label">CHƯA GỌI ĐƯỢC</div>
-                                            <div class="o_vd_trash_count"><t t-esc="leadsNotCalled.length"/></div>
-                                        </div>
-                                        <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_center' + (state.pinnedTile === 'notcalled' ? ' o_vd_pop_pinned' : '')"
-                                             t-on-click.stop="() => this.noop()">
-                                            <div class="o_vd_trash_popover_head">
-                                                📵 KH CHƯA GỌI ĐƯỢC (<t t-esc="leadsNotCalled.length"/>)
-                                                <div class="o_vd_trash_popover_hint">
-                                                    ≥3 cuộc gọi · ≥3 ngày khác nhau · toàn thuê bao / không bắt máy
-                                                </div>
-                                            </div>
-                                            <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'notcalled'">
-                                                <div t-if="!leadsNotCalled.length" class="o_vd_trash_popover_empty">
-                                                    ✓ Không có KH nào trong nhóm này
-                                                </div>
-                                                <div t-foreach="leadsNotCalled" t-as="ld" t-key="ld.id"
-                                                     class="o_vd_trash_popover_item o_vd_notcalled_row"
-                                                     t-on-click.stop="() => this.openLead(ld.id)">
-                                                    <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
-                                                    <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
-                                                    <span class="o_vd_notcalled_stats" t-if="ld.call_stats">
-                                                        📞 <t t-esc="ld.call_stats.total or 0"/> · 📅 <t t-esc="ld.call_stats.distinct_days or 0"/>N
-                                                    </span>
-                                                    <button t-if="ld.phone"
-                                                            class="btn btn-sm btn-success o_vd_notcalled_call_btn"
-                                                            t-on-click.stop="(ev) => this.callLeadDirect(ev, ld.id)"
-                                                            title="Gọi lại KH ngay">
-                                                        <i class="fa fa-phone me-1"/> Gọi lại
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- COUNTER: THÙNG RÁC KH HỦY (naked) -->
-                                    <!-- KH HỦY: mở bằng CLICK (bảng có nút Duyệt hủy nên giữ nguyên
-                                         OWL, chỉ đổi trigger hover -> click-ghim). Bấm lại / bấm ra
-                                         ngoài để đóng. -->
-                                    <div t-att-class="'o_vd_trash_box o_vd_split_trash o_vd_tile_clickable' + (state.pinnedTile === 'lost' ? ' o_vd_tile_pinned' : '')"
-                                         t-on-click.stop="() => this.togglePinTile('lost')"
-                                         title="Bấm để xem danh sách KH hủy">
-                                        <div class="o_vd_trash_icon"><i class="fa fa-trash"/></div>
-                                        <div class="o_vd_trash_meta">
-                                            <div class="o_vd_trash_label">KH HỦY</div>
-                                            <div class="o_vd_trash_count"><t t-esc="leadsLost.length"/></div>
-                                        </div>
-                                        <!-- User spec round 7 phase 2: panel rộng, table 5 cột với
-                                             chủ đề hủy + nội dung tóm tắt + nút Duyệt hủy. -->
-                                        <div t-att-class="'o_vd_trash_popover o_vd_trash_popover_lost o_vd_trash_popover_wide o_vd_popover_anchor_right' + (state.pinnedTile === 'lost' ? ' o_vd_pop_pinned' : '')"
-                                             t-on-click.stop="() => this.noop()">
-                                            <div class="o_vd_trash_popover_head">
-                                                🗑️ KH HỦY (<t t-esc="leadsLost.length"/>)
-                                                <div class="o_vd_trash_popover_hint">
-                                                    NV đề xuất hủy → Admin duyệt → KH archive thực sự
-                                                </div>
-                                            </div>
-                                            <div class="o_vd_trash_popover_body o_vd_trash_table_body" t-if="state.pinnedTile === 'lost'">
-                                                <!-- 📊 ĐỒNG BỘ bảng thống kê KH mới/hủy (6 kỳ) như popover trưởng phòng -->
-                                                <div t-if="state.cancelReport and state.cancelReport.length" class="o_vd_ncr_box">
-                                                    <span class="o_vd_ncr_box_lbl"><i class="fa fa-bar-chart me-1"/>KH mới / hủy</span>
-                                                    <div t-foreach="state.cancelReport" t-as="r" t-key="r_index" class="o_vd_ncr_card">
-                                                        <div class="o_vd_ncr_card_period"><t t-esc="r.label"/></div>
-                                                        <div class="o_vd_ncr_card_nums">
-                                                            <span class="o_vd_ncr_new"><t t-esc="r.created or 0"/></span>
-                                                            <span class="o_vd_ncr_sep">/</span>
-                                                            <span class="o_vd_ncr_cancel"><t t-esc="r.cancelled or 0"/></span>
-                                                        </div>
-                                                        <div t-att-class="'o_vd_ncr_card_pct ' + ((r.pct or 0) >= 30 ? 'o_vd_ncr_pct_hi' : ((r.pct or 0) >= 15 ? 'o_vd_ncr_pct_mid' : 'o_vd_ncr_pct_ok'))">
-                                                            <t t-esc="r.pct or 0"/>% hủy
-                                                        </div>
                                                     </div>
+                                                </t>
+                                                <div t-else="" class="o_vd_filter_table_empty">
+                                                    <i class="fa fa-check-circle text-success me-1"/>
+                                                    Tất cả KH mới đã có vấn đề — xem bảng dưới.
                                                 </div>
-                                                <!-- DÙNG CHUNG bảng KH hủy với thùng rác dòng NV (trưởng phòng/GĐ) -->
-                                                <t t-set="cancelLeads" t-value="leadsLost"/>
-                                                <t t-call="vd_crm_lead.CancelTable"/>
+                                                <!-- 🚨 Badge yêu cầu xử lý — chỉ hiện khi NV bị
+                                                     khoá nhận KH mới. Tự xuống dòng + căn giữa
+                                                     nhưng vẫn nằm trong bảng KHÁCH MỚI. -->
+                                                <!-- User spec 2026-05-29: tách 2 nhóm theo cuộc gọi
+                                                     - Khách MỚI (chưa gọi lần nào): pill TRẮNG
+                                                     - Khách CẦN GỌI LẠI (đã gọi rồi): pill XANH dương
+                                                     Display: [N Khách mới - M Khách cần gọi lại] -->
+                                                <t t-set="hasBlock" t-value="state.block_status?.is_blocked and !isAdminView"/>
+                                                <t t-set="newNotCalledCount" t-value="leadsNoProblems.filter(l => !l.call_stats || !l.call_stats.total).length"/>
+                                                <t t-set="callbackCount" t-value="leadsNoProblems.filter(l => l.call_stats and l.call_stats.total &gt; 0).length"/>
+                                                <t t-set="hasNeedCall" t-value="newNotCalledCount &gt; 0 or callbackCount &gt; 0"/>
+                                                <div t-if="hasBlock or hasNeedCall"
+                                                     class="o_vd_new_required_wrap o_vd_new_required_combo">
+                                                    <span t-if="hasBlock" class="o_vd_new_required_badge">
+                                                        ⚠️ YÊU CẦU XỬ LÝ KHÁCH MỚI
+                                                    </span>
+                                                    <span t-if="hasNeedCall" class="o_vd_need_call_today_badge">
+                                                        📞 <b><t t-esc="newNotCalledCount"/></b> Khách mới
+                                                        <span class="o_vd_need_call_sep">—</span>
+                                                        <b><t t-esc="callbackCount"/></b> Khách cần gọi lại
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                    
+                                </t>
+                                <t t-else="">
+                                    <div class="o_vd_lead_filter_bar o_vd_lead_filter_bar_big">
+                                        <span class="o_vd_filter_chip o_vd_filter_chip_active o_vd_filter_chip_big">
+                                            <i class="fa fa-filter o_vd_filter_funnel"/>
+                                            <span class="o_vd_filter_chip_lbl">
+                                                <t t-if="state.alertFilter"><t t-esc="alertTitle"/></t>
+                                                <t t-else=""><t t-esc="selectedStage and selectedStage.name or 'Khách hàng'"/></t>
+                                            </span>
+                                            <span class="o_vd_filter_chip_count">
+                                                <t t-esc="state.leads.length"/>
+                                            </span>
+                                        </span>
+                                        <button t-if="state.alertFilter" class="o_vd_clear_alert_btn"
+                                                t-on-click="() => this.clearAlertFilter()"
+                                                title="Xoá filter, quay lại pipeline">
+                                            <i class="fa fa-times me-1"/>Bỏ filter
+                                        </button>
+                                    </div>
+                                    <div class="o_vd_lead_section_body">
+                                        <t t-call="vd_crm_lead.LeadTableBody"/>
+                                    </div>
+                                </t>
+                            </section>
 
+
+                            <!-- ===== SECTION GỘP: ĐÃ BÁO GIÁ (user spec 2026-08-15) —
+                                 gộp THI CÔNG GẤP + XỬ LÝ VẤN ĐỀ thành 1 danh sách. Bấm 1 KH
+                                 → mở popup chi tiết (có nút Gọi lại trong đó). Bỏ chip vấn đề,
+                                 nút Gọi lại inline và menu ⚙ (Mất tích / Huỷ khách) khỏi hàng. -->
+                            <section t-if="isNewStageSplit"
+                                     class="o_vd_lead_section o_vd_urgent_section">
+                                <div class="o_vd_split_table o_vd_split_table_single o_vd_split_quoted o_vd_filter_table_urgent o_vd_lockable">
+                                    <t t-set="lockWhich" t-value="'quoted'"/>
+                                    <t t-call="vd_crm_lead.TableLockShield"/>
+                                    <div class="o_vd_filter_table_left">
+                                        <div class="o_vd_filter_table_lbl">Đã báo giá</div>
+                                        <div class="o_vd_filter_table_count"><t t-esc="leadsQuoted.length"/></div>
+                                        <button t-if="leadsQuoted.length > 15" class="o_vd_nvs_more"
+                                                t-on-click="() => this.toggleQuotedTable()">
+                                            <t t-if="state.quotedExpanded">Thu gọn <i class="fa fa-chevron-up"/></t>
+                                            <t t-else="">Xem thêm <i class="fa fa-chevron-down"/></t>
+                                        </button>
+                                    </div>
+                                    <div class="o_vd_filter_table_right o_vd_filter_table_right_rows">
+                                        <t t-if="leadsQuoted.length">
+                                            <!-- Thu gọn 15 dòng, nút mở rộng -->
+                                            <t t-set="quotedShown" t-value="state.quotedExpanded ? leadsQuoted : leadsQuoted.slice(0, 15)"/>
+                                            <div t-foreach="quotedShown" t-as="lead" t-key="lead.id"
+                                                 t-on-click="() => this.onPillClick(lead.id)"
+                                                 t-att-data-vd-lead-id="lead.id"
+                                                 t-att-class="'o_vd_problem_row o_vd_urgent_row' + (lead.need_help ? (lead.help_status === 'helping' ? ' o_vd_row_helping' : ' o_vd_row_waiting') : '') + (isLeadSelected(lead.id) ? ' o_vd_row_selected' : '') + (isLeadLocked(lead.id) ? ' o_vd_row_locked' : '')">
+                                                <!-- KHÔNG .stop ở tên → click nổi lên hàng để MỞ POPUP chi tiết
+                                                     (user 2026-08-15: bấm KH phải vào chi tiết, không phải copy tên). -->
+                                                <span class="o_vd_prov" t-att-title="lead.province_name or 'Chưa có tỉnh'"><t t-esc="provinceAbbr(lead.province_name)"/></span>
+                                                <span class="o_vd_problem_row_name o_vd_name_pill"
+                                                      t-on-mouseenter="(ev) => this.onNameEnter(lead, ev)"
+                                                      t-on-mouseleave="() => this.onNameLeave()"
+                                                      t-att-title="lead.name">
+                                                    <span class="o_vd_name_pill_txt"><t t-esc="lead.name"/></span><span t-if="lead.is_old_price" class="o_vd_oldprice_tag" title="Bảng giá của KH này vẫn là ĐƠN GIÁ CŨ — cần làm lại báo giá để cập nhật giá mới">giá cũ</span>
+                                                </span>
+                                                <!-- CỘT KHỚP TÀI CHÍNH — cạnh tên KH -->
+                                                <t t-call="vd_crm_lead.BudgetFitCell"/>
+                                            </div>
+                                        </t>
+                                        <div t-else="" class="o_vd_filter_table_empty">
+                                            <i class="fa fa-check-circle me-2"/>
+                                            Chưa có KH đã báo giá.
+                                        </div>
+                                    </div>
+
+                                </div><!-- /.o_vd_split_table_single -->
+                            </section>
+                        </main>
+
+                        <!-- ===== CỘT PHẢI: các ô đếm (hover / bấm mở danh sách KH) ===== -->
+                        <aside class="o_vd_icon_panel">
+                            <!-- ĐÃ HẸN GẶP: NV bấm nút "Đã hẹn gặp" sau báo giá
+                                 (vd_has_appointment) — 2026-09-14 -->
+                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_appointment o_vd_tile_shared"
+                                 t-on-mouseenter="(ev) => this.onTileEnter('appointment', ev)"
+                                 t-on-mouseleave="() => this.onTileLeave('appointment')"
+                                 title="KH đã hẹn gặp sau báo giá.">
+                                <div class="o_vd_trash_icon"><i class="fa fa-calendar-check-o"/></div>
+                                <div class="o_vd_trash_meta">
+                                    <div class="o_vd_trash_label">Đã hẹn gặp</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsAppointment.length"/></div>
+                                </div>
+                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_appointment' + (state.pinnedTile === 'appointment' ? ' o_vd_pop_pinned' : '')"
+                                     t-on-click.stop="() => this.noop()">
+                                    <div class="o_vd_trash_popover_head">
+                                        📅 ĐÃ HẸN GẶP (<t t-esc="leadsAppointment.length"/>)
+                                        <div class="o_vd_trash_popover_hint">
+                                            Đã báo giá · đã hẹn lịch đi gặp khách
+                                        </div>
+                                    </div>
+                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'appointment'">
+                                        <div t-if="!leadsAppointment.length" class="o_vd_trash_popover_empty">
+                                            ✓ Không có KH nào trong nhóm này
+                                        </div>
+                                        <div t-foreach="leadsAppointment" t-as="ld" t-key="ld.id"
+                                             class="o_vd_trash_popover_item"
+                                             t-on-click.stop="() => this.openLead(ld.id)">
+                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
+                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
+                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
+                                            <button t-if="ld.phone"
+                                                    class="btn btn-sm o_vd_notcalled_call_btn"
+                                                    t-on-click="(ev) => this.callLeadDirect(ev, ld.id)"
+                                                    title="Gọi KH ngay">
+                                                <i class="fa fa-phone me-1"/> Gọi
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOX: KHÁCH GỬI HỢP ĐỒNG — đã kích hoạt "Làm hợp đồng - Hẹn
+                                 gặp" (đặt lịch ký HĐ) chưa ký xong (user spec 2026-06-12). -->
+                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_planned_sign o_vd_tile_shared"
+                                 t-on-mouseenter="(ev) => this.onTileEnter('planned_sign', ev)"
+                                 t-on-mouseleave="() => this.onTileLeave('planned_sign')"
+                                 title="KH đã đặt lịch ký HĐ.">
+                                <div class="o_vd_trash_icon"><i class="fa fa-pencil-square-o"/></div>
+                                <div class="o_vd_trash_meta">
+                                    <div class="o_vd_trash_label">Gửi hợp đồng</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsPlannedSign.length"/></div>
+                                </div>
+                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_planned_sign' + (state.pinnedTile === 'planned_sign' ? ' o_vd_pop_pinned' : '')"
+                                     t-on-click.stop="() => this.noop()">
+                                    <div class="o_vd_trash_popover_head">
+                                        📝 KHÁCH GỬI HỢP ĐỒNG (<t t-esc="leadsPlannedSign.length"/>)
+                                        <div class="o_vd_trash_popover_hint">
+                                            Đã đặt lịch ký HĐ (Làm hợp đồng - Hẹn gặp) · chưa ký xong
+                                        </div>
+                                    </div>
+                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'planned_sign'">
+                                        <div t-if="!leadsPlannedSign.length" class="o_vd_trash_popover_empty">
+                                            ✓ Không có KH nào trong nhóm này
+                                        </div>
+                                        <div t-foreach="leadsPlannedSign" t-as="ld" t-key="ld.id"
+                                             class="o_vd_trash_popover_item o_vd_planned_sign_row"
+                                             t-on-click.stop="() => this.openLead(ld.id)">
+                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
+                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
+                                            <span class="o_vd_planned_sign_cd" t-att-title="ld.planned_sign_date">
+                                                <t t-esc="ld.planned_sign_countdown or '📝 chờ ký'"/>
+                                            </span>
+                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
+                                            <button t-if="ld.phone"
+                                                    class="btn btn-sm o_vd_notcalled_call_btn"
+                                                    t-on-click="(ev) => this.callLeadDirect(ev, ld.id)"
+                                                    title="Gọi KH ngay">
+                                                <i class="fa fa-phone me-1"/> Gọi
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ĐÃ CHỐT (ký HĐ): vd_contract_signed — user spec 2026-09-19 -->
+                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_contract o_vd_tile_shared"
+                                 t-on-mouseenter="(ev) => this.onTileEnter('contract', ev)"
+                                 t-on-mouseleave="() => this.onTileLeave('contract')"
+                                 title="KH đã chốt — ký hợp đồng.">
+                                <div class="o_vd_trash_icon"><i class="fa fa-trophy"/></div>
+                                <div class="o_vd_trash_meta">
+                                    <div class="o_vd_trash_label">Đã chốt (ký HĐ)</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsContractSigned.length"/></div>
+                                </div>
+                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_contract' + (state.pinnedTile === 'contract' ? ' o_vd_pop_pinned' : '')"
+                                     t-on-click.stop="() => this.noop()">
+                                    <div class="o_vd_trash_popover_head">
+                                        🏆 ĐÃ CHỐT (ký HĐ) (<t t-esc="leadsContractSigned.length"/>)
+                                        <div class="o_vd_trash_popover_hint">
+                                            Khách đã ký được hợp đồng
+                                        </div>
+                                    </div>
+                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'contract'">
+                                        <div t-if="!leadsContractSigned.length" class="o_vd_trash_popover_empty">
+                                            ✓ Chưa có KH chốt nào trong nhóm này
+                                        </div>
+                                        <div t-foreach="leadsContractSigned" t-as="ld" t-key="ld.id"
+                                             class="o_vd_trash_popover_item"
+                                             t-on-click.stop="() => this.openLead(ld.id)">
+                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
+                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
+                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COUNTER: KH THAM KHẢO (đã liên lạc, chưa báo giá) -->
+                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_reference o_vd_tile_shared"
+                                 t-on-mouseenter="(ev) => this.onTileEnter('reference', ev)"
+                                 t-on-mouseleave="() => this.onTileLeave('reference')"
+                                 title="Danh sách KH tham khảo">
+                                <div class="o_vd_trash_icon"><i class="fa fa-eye"/></div>
+                                <div class="o_vd_trash_meta">
+                                    <div class="o_vd_trash_label">Tham khảo</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsReference.length"/></div>
+                                </div>
+                                <!-- Round 11: popover wide với chủ đề CHƯA BÁO GIÁ +
+                                     callback date + nút GỌI LẠI nếu đến ngày. -->
+                                <div t-att-class="'o_vd_trash_popover o_vd_trash_popover_wide_ref o_vd_popover_anchor_right o_vd_popover_ref_shift' + (state.pinnedTile === 'reference' ? ' o_vd_pop_pinned' : '')"
+                                     t-on-click.stop="() => this.noop()">
+                                    <div class="o_vd_trash_popover_head">
+                                        👀 KH THAM KHẢO (<t t-esc="leadsReference.length"/>)
+                                        <div class="o_vd_trash_popover_hint">
+                                            KH CHƯA BÁO GIÁ · Đang nuôi dưỡng · Đến ngày callback hiện nút GỌI LẠI
+                                        </div>
+                                    </div>
+                                    <div class="o_vd_trash_popover_body o_vd_trash_table_body" t-if="state.pinnedTile === 'reference'">
+                                        <div t-if="!leadsReference.length" class="o_vd_trash_popover_empty">
+                                            ✓ Không có KH nào trong nhóm này
+                                        </div>
+                                        <table t-if="leadsReference.length" class="o_vd_reference_table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Khách hàng</th>
+                                                    <th>NV</th>
+                                                    <th>Chủ đề</th>
+                                                    <th>Tóm tắt</th>
+                                                    <th>Gọi lại</th>
+                                                    <th>Hành động</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr t-foreach="leadsReference" t-as="ld" t-key="ld.id"
+                                                    t-att-class="'o_vd_ref_row ' + (ld.no_quote_callback_due ? 'o_vd_ref_due' : '')"
+                                                    t-on-click.stop="() => this.openLead(ld.id)">
+                                                    <td class="o_vd_ref_kh">
+                                                        <div class="o_vd_ref_name"><t t-esc="ld.name"/></div>
+                                                        <div class="o_vd_ref_phone" t-if="ld.phone">📞 <t t-esc="ld.phone"/></div>
+                                                    </td>
+                                                    <td class="o_vd_ref_nv"><t t-esc="ld.user_name or '—'"/></td>
+                                                    <td class="o_vd_ref_topic">
+                                                        <span t-if="ld.no_quote_category_label" class="o_vd_ref_topic_pill">
+                                                            <t t-esc="ld.no_quote_category_label"/>
+                                                        </span>
+                                                        <span t-else="" class="o_vd_ref_topic_legacy">— (legacy)</span>
+                                                    </td>
+                                                    <td class="o_vd_ref_summary" t-att-title="ld.no_quote_reason_short or ''">
+                                                        <t t-if="ld.no_quote_reason_short"><t t-esc="ld.no_quote_reason_short"/></t>
+                                                        <t t-else=""><i class="text-muted">(không có ghi chú)</i></t>
+                                                    </td>
+                                                    <td class="o_vd_ref_callback">
+                                                        <span t-if="ld.no_quote_callback_due" class="o_vd_ref_chip_due">
+                                                            🔥 Hôm nay/quá hạn
+                                                        </span>
+                                                        <span t-elif="ld.no_quote_callback_days != null"
+                                                              t-att-class="'o_vd_ref_countdown' + (ld.no_quote_callback_days &lt; 5 ? ' o_vd_ref_countdown_urgent' : '')">
+                                                            ⏳ còn <b><t t-esc="ld.no_quote_callback_days"/></b> ngày
+                                                            <span class="o_vd_ref_cd_date">(<t t-esc="ld.no_quote_callback_date"/>)</span>
+                                                        </span>
+                                                        <span t-else="" class="o_vd_ref_chip_legacy">—</span>
+                                                    </td>
+                                                    <td class="o_vd_ref_action">
+                                                        <button t-if="ld.phone"
+                                                                t-att-class="'btn btn-sm o_vd_ref_call_btn' + (ld.no_quote_callback_due ? ' o_vd_ref_call_btn_due' : '')"
+                                                                t-on-click.stop.prevent="(ev) => this.callLeadDirect(ev, ld.id)"
+                                                                title="Gọi lại KH">
+                                                            <i class="fa fa-phone"/> Gọi lại
+                                                        </button>
+                                                        <span t-else="" class="o_vd_ref_action_done">—</span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COUNTER: KHÁCH CHƯA GỌI ĐƯỢC — mở bằng CLICK-ghim (giống KH HỦY). -->
+                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_notcalled o_vd_tile_shared"
+                                 t-on-mouseenter="(ev) => this.onTileEnter('notcalled', ev)"
+                                 t-on-mouseleave="() => this.onTileLeave('notcalled')"
+                                 title="Danh sách KH chưa gọi được">
+                                <div class="o_vd_trash_icon o_vd_ico_off"><i class="fa fa-phone"/></div>
+                                <div class="o_vd_trash_meta">
+                                    <div class="o_vd_trash_label">Chưa gọi được</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsNotCalled.length"/></div>
+                                </div>
+                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_center' + (state.pinnedTile === 'notcalled' ? ' o_vd_pop_pinned' : '')"
+                                     t-on-click.stop="() => this.noop()">
+                                    <div class="o_vd_trash_popover_head">
+                                        📵 KH CHƯA GỌI ĐƯỢC (<t t-esc="leadsNotCalled.length"/>)
+                                        <div class="o_vd_trash_popover_hint">
+                                            ≥3 cuộc gọi · ≥3 ngày khác nhau · toàn thuê bao / không bắt máy
+                                        </div>
+                                    </div>
+                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'notcalled'">
+                                        <div t-if="!leadsNotCalled.length" class="o_vd_trash_popover_empty">
+                                            ✓ Không có KH nào trong nhóm này
+                                        </div>
+                                        <div t-foreach="leadsNotCalled" t-as="ld" t-key="ld.id"
+                                             class="o_vd_trash_popover_item o_vd_notcalled_row"
+                                             t-on-click.stop="() => this.openLead(ld.id)">
+                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
+                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
+                                            <span class="o_vd_notcalled_stats" t-if="ld.call_stats">
+                                                📞 <t t-esc="ld.call_stats.total or 0"/> · 📅 <t t-esc="ld.call_stats.distinct_days or 0"/>N
+                                            </span>
+                                            <button t-if="ld.phone"
+                                                    class="btn btn-sm btn-success o_vd_notcalled_call_btn"
+                                                    t-on-click.stop="(ev) => this.callLeadDirect(ev, ld.id)"
+                                                    title="Gọi lại KH ngay">
+                                                <i class="fa fa-phone me-1"/> Gọi lại
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BÁO GIÁ XONG MẤT TÍCH: đã báo giá nhưng mất liên lạc -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_quoted_lost o_vd_tile_shared"
                                  t-on-mouseenter="(ev) => this.onTileEnter('quoted_lost', ev)"
                                  t-on-mouseleave="() => this.onTileLeave('quoted_lost')"
                                  title="KH đã báo giá rồi mất tích.">
-                                <div class="o_vd_trash_icon o_vd_trash_icon_emoji">📵</div>
+                                <div class="o_vd_trash_icon o_vd_ico_off"><i class="fa fa-comment-o"/></div>
                                 <div class="o_vd_trash_meta">
-                                    <div class="o_vd_trash_label">BÁO GIÁ XONG<br/>MẤT TÍCH</div>
+                                    <div class="o_vd_trash_label">Báo giá mất liên lạc</div>
                                     <div class="o_vd_trash_count"><t t-esc="leadsQuotedLost.length"/></div>
                                 </div>
                                 <!-- Popover CLICK: danh sách KH + số ngày từ ngày báo giá + nút Gọi lại. -->
@@ -2124,129 +2133,53 @@
                                     </div>
                                 </div>
                             </div>
-                            <!-- BOX: KHÁCH GỬI HỢP ĐỒNG — đã kích hoạt "Làm hợp đồng - Hẹn
-                                 gặp" (đặt lịch ký HĐ) chưa ký xong (user spec 2026-06-12). -->
-                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_planned_sign o_vd_tile_shared"
-                                 t-on-mouseenter="(ev) => this.onTileEnter('planned_sign', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('planned_sign')"
-                                 title="KH đã đặt lịch ký HĐ.">
-                                <div class="o_vd_trash_icon o_vd_trash_icon_emoji">📝</div>
+
+                            <!-- COUNTER: THÙNG RÁC KH HỦY (naked) -->
+                            <!-- KH HỦY: mở bằng CLICK (bảng có nút Duyệt hủy nên giữ nguyên
+                                 OWL, chỉ đổi trigger hover -> click-ghim). Bấm lại / bấm ra
+                                 ngoài để đóng. -->
+                            <div t-att-class="'o_vd_trash_box o_vd_split_trash o_vd_tile_clickable' + (state.pinnedTile === 'lost' ? ' o_vd_tile_pinned' : '')"
+                                 t-on-click.stop="() => this.togglePinTile('lost')"
+                                 title="Bấm để xem danh sách KH hủy">
+                                <div class="o_vd_trash_icon"><i class="fa fa-times-circle-o"/></div>
                                 <div class="o_vd_trash_meta">
-                                    <div class="o_vd_trash_label">KHÁCH GỬI<br/>HỢP ĐỒNG</div>
-                                    <div class="o_vd_trash_count"><t t-esc="leadsPlannedSign.length"/></div>
+                                    <div class="o_vd_trash_label">Khách hủy</div>
+                                    <div class="o_vd_trash_count"><t t-esc="leadsLost.length"/></div>
                                 </div>
-                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_planned_sign' + (state.pinnedTile === 'planned_sign' ? ' o_vd_pop_pinned' : '')"
+                                <!-- User spec round 7 phase 2: panel rộng, table 5 cột với
+                                     chủ đề hủy + nội dung tóm tắt + nút Duyệt hủy. -->
+                                <div t-att-class="'o_vd_trash_popover o_vd_trash_popover_lost o_vd_trash_popover_wide o_vd_popover_anchor_right' + (state.pinnedTile === 'lost' ? ' o_vd_pop_pinned' : '')"
                                      t-on-click.stop="() => this.noop()">
                                     <div class="o_vd_trash_popover_head">
-                                        📝 KHÁCH GỬI HỢP ĐỒNG (<t t-esc="leadsPlannedSign.length"/>)
+                                        🗑️ KH HỦY (<t t-esc="leadsLost.length"/>)
                                         <div class="o_vd_trash_popover_hint">
-                                            Đã đặt lịch ký HĐ (Làm hợp đồng - Hẹn gặp) · chưa ký xong
+                                            NV đề xuất hủy → Admin duyệt → KH archive thực sự
                                         </div>
                                     </div>
-                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'planned_sign'">
-                                        <div t-if="!leadsPlannedSign.length" class="o_vd_trash_popover_empty">
-                                            ✓ Không có KH nào trong nhóm này
+                                    <div class="o_vd_trash_popover_body o_vd_trash_table_body" t-if="state.pinnedTile === 'lost'">
+                                        <!-- 📊 ĐỒNG BỘ bảng thống kê KH mới/hủy (6 kỳ) như popover trưởng phòng -->
+                                        <div t-if="state.cancelReport and state.cancelReport.length" class="o_vd_ncr_box">
+                                            <span class="o_vd_ncr_box_lbl"><i class="fa fa-bar-chart me-1"/>KH mới / hủy</span>
+                                            <div t-foreach="state.cancelReport" t-as="r" t-key="r_index" class="o_vd_ncr_card">
+                                                <div class="o_vd_ncr_card_period"><t t-esc="r.label"/></div>
+                                                <div class="o_vd_ncr_card_nums">
+                                                    <span class="o_vd_ncr_new"><t t-esc="r.created or 0"/></span>
+                                                    <span class="o_vd_ncr_sep">/</span>
+                                                    <span class="o_vd_ncr_cancel"><t t-esc="r.cancelled or 0"/></span>
+                                                </div>
+                                                <div t-att-class="'o_vd_ncr_card_pct ' + ((r.pct or 0) >= 30 ? 'o_vd_ncr_pct_hi' : ((r.pct or 0) >= 15 ? 'o_vd_ncr_pct_mid' : 'o_vd_ncr_pct_ok'))">
+                                                    <t t-esc="r.pct or 0"/>% hủy
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div t-foreach="leadsPlannedSign" t-as="ld" t-key="ld.id"
-                                             class="o_vd_trash_popover_item o_vd_planned_sign_row"
-                                             t-on-click.stop="() => this.openLead(ld.id)">
-                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
-                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
-                                            <span class="o_vd_planned_sign_cd" t-att-title="ld.planned_sign_date">
-                                                <t t-esc="ld.planned_sign_countdown or '📝 chờ ký'"/>
-                                            </span>
-                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
-                                            <button t-if="ld.phone"
-                                                    class="btn btn-sm o_vd_notcalled_call_btn"
-                                                    t-on-click="(ev) => this.callLeadDirect(ev, ld.id)"
-                                                    title="Gọi KH ngay">
-                                                <i class="fa fa-phone me-1"/> Gọi
-                                            </button>
-                                        </div>
+                                        <!-- DÙNG CHUNG bảng KH hủy với thùng rác dòng NV (trưởng phòng/GĐ) -->
+                                        <t t-set="cancelLeads" t-value="leadsLost"/>
+                                        <t t-call="vd_crm_lead.CancelTable"/>
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- ĐÃ HẸN GẶP: NV bấm nút "Đã hẹn gặp" sau báo giá
-                                 (vd_has_appointment) — 2026-09-14 -->
-                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_appointment o_vd_tile_shared"
-                                 t-on-mouseenter="(ev) => this.onTileEnter('appointment', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('appointment')"
-                                 title="KH đã hẹn gặp sau báo giá.">
-                                <div class="o_vd_trash_icon o_vd_trash_icon_emoji">📅</div>
-                                <div class="o_vd_trash_meta">
-                                    <div class="o_vd_trash_label">ĐÃ HẸN<br/>GẶP</div>
-                                    <div class="o_vd_trash_count"><t t-esc="leadsAppointment.length"/></div>
-                                </div>
-                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_appointment' + (state.pinnedTile === 'appointment' ? ' o_vd_pop_pinned' : '')"
-                                     t-on-click.stop="() => this.noop()">
-                                    <div class="o_vd_trash_popover_head">
-                                        📅 ĐÃ HẸN GẶP (<t t-esc="leadsAppointment.length"/>)
-                                        <div class="o_vd_trash_popover_hint">
-                                            Đã báo giá · đã hẹn lịch đi gặp khách
-                                        </div>
-                                    </div>
-                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'appointment'">
-                                        <div t-if="!leadsAppointment.length" class="o_vd_trash_popover_empty">
-                                            ✓ Không có KH nào trong nhóm này
-                                        </div>
-                                        <div t-foreach="leadsAppointment" t-as="ld" t-key="ld.id"
-                                             class="o_vd_trash_popover_item"
-                                             t-on-click.stop="() => this.openLead(ld.id)">
-                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
-                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
-                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
-                                            <button t-if="ld.phone"
-                                                    class="btn btn-sm o_vd_notcalled_call_btn"
-                                                    t-on-click="(ev) => this.callLeadDirect(ev, ld.id)"
-                                                    title="Gọi KH ngay">
-                                                <i class="fa fa-phone me-1"/> Gọi
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ĐÃ CHỐT (ký HĐ): vd_contract_signed — user spec 2026-09-19 -->
-                            <div class="o_vd_trash_box o_vd_split_trash o_vd_split_contract o_vd_tile_shared"
-                                 t-on-mouseenter="(ev) => this.onTileEnter('contract', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('contract')"
-                                 title="KH đã chốt — ký hợp đồng.">
-                                <div class="o_vd_trash_icon o_vd_trash_icon_emoji">🏆</div>
-                                <div class="o_vd_trash_meta">
-                                    <div class="o_vd_trash_label">ĐÃ CHỐT<br/>(ký HĐ)</div>
-                                    <div class="o_vd_trash_count"><t t-esc="leadsContractSigned.length"/></div>
-                                </div>
-                                <div t-att-class="'o_vd_trash_popover o_vd_popover_anchor_right o_vd_trash_popover_contract' + (state.pinnedTile === 'contract' ? ' o_vd_pop_pinned' : '')"
-                                     t-on-click.stop="() => this.noop()">
-                                    <div class="o_vd_trash_popover_head">
-                                        🏆 ĐÃ CHỐT (ký HĐ) (<t t-esc="leadsContractSigned.length"/>)
-                                        <div class="o_vd_trash_popover_hint">
-                                            Khách đã ký được hợp đồng
-                                        </div>
-                                    </div>
-                                    <div class="o_vd_trash_popover_body" t-if="state.pinnedTile === 'contract'">
-                                        <div t-if="!leadsContractSigned.length" class="o_vd_trash_popover_empty">
-                                            ✓ Chưa có KH chốt nào trong nhóm này
-                                        </div>
-                                        <div t-foreach="leadsContractSigned" t-as="ld" t-key="ld.id"
-                                             class="o_vd_trash_popover_item"
-                                             t-on-click.stop="() => this.openLead(ld.id)">
-                                            <span class="o_vd_trash_popover_name"><t t-esc="ld.name"/></span>
-                                            <span class="o_vd_trash_popover_phone">📞 <t t-esc="ld.phone or '—'"/></span>
-                                            <span class="o_vd_trash_popover_nv"><t t-esc="ld.user_name or '—'"/></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div><!-- /.o_vd_icon_panel -->
-                        </div><!-- /.o_vd_lead_dual_cols -->
-
-                        <!-- Thùng rác KH hủy đã merge vào split row trên cùng với CHƯA GỌI ĐƯỢC. -->
-
-                        <!-- Bảng xếp hạng NV đã xoá theo yêu cầu admin. -->
-                    </main>
+                        </aside>
+                    </div><!-- /.o_vd_nvs_body -->
                 </div>
             </div>
 
@@ -2354,36 +2287,38 @@
          cho các mốc xa; (2) CHƯA GỌI X NGÀY — chỉ KH chưa đặt hẹn.
          ============================================================ -->
     <t t-name="vd_crm_lead.DayFilterBar">
-      <!-- 2 bộ lọc DẠNG BUTTON pill, CÙNG 1 HÀNG (user 2026-10-11: đổi từ dropdown
-           sang button bấm chọn — thấy ngay mọi mốc + số lượng, không phải xổ menu).
-           Button đang chọn highlight. Bấm lại button đang chọn = bỏ lọc (toggle). -->
-      <div class="o_vd_dayfilter_wrap o_vd_dayfilter_oneline">
-        <div class="o_vd_dayfilter_group">
-            <span class="o_vd_pfilter_lbl">📅 Lịch hẹn gọi</span>
-            <div class="o_vd_dfbtns">
-                <button class="o_vd_dfbtn" t-att-class="{o_vd_dfbtn_on: !filterVal(scope)}"
-                        t-on-click="() => this.setFilter(scope, 0)">
-                    <t t-if="scope === 'new'">📞 Cần gọi hôm nay</t>
-                    <t t-else="">Tất cả</t>
-                </button>
-                <button t-foreach="cbBucketOptions" t-as="cb" t-key="cb.k"
-                        class="o_vd_dfbtn" t-att-class="{o_vd_dfbtn_on: filterVal(scope) === cb.k}"
-                        t-on-click="() => this.setFilter(scope, cb.k)">
-                    <t t-esc="cb.l"/> <span class="o_vd_dfbtn_n">(<t t-esc="filterCount(scope, cb.k) or 0"/>)</span>
-                </button>
-            </div>
-        </div>
-        <div class="o_vd_dayfilter_group">
-            <span class="o_vd_pfilter_lbl">☎️ Chưa gọi</span>
-            <div class="o_vd_dfbtns">
-                <button class="o_vd_dfbtn" t-att-class="{o_vd_dfbtn_on: !filterVal(scope)}"
-                        t-on-click="() => this.setFilter(scope, 0)">Tất cả</button>
-                <button t-foreach="ncBucketOptions" t-as="nc" t-key="nc.k"
-                        class="o_vd_dfbtn" t-att-class="{o_vd_dfbtn_on: filterVal(scope) === nc.k}"
-                        t-on-click="() => this.setFilter(scope, nc.k)">
-                    <t t-esc="nc.l"/> <span class="o_vd_dfbtn_n">(<t t-esc="filterCount(scope, nc.k) or 0"/>)</span>
-                </button>
-            </div>
+      <!-- 1 HÀNG CHIP theo ảnh mẫu (user 2026-12-23): Tất cả · Cần gọi lại (KH đã hẹn
+           đến hạn hôm nay) · các mốc lịch hẹn gọi · "Chưa gọi ▾" xổ các mốc số ngày.
+           Bấm lại chip đang chọn = bỏ lọc. -->
+      <t t-set="ncPicked" t-value="ncBucketOptions.find((o) => o.k === filterVal(scope))"/>
+      <div class="o_vd_dfchips">
+        <button class="o_vd_dfbtn" t-att-class="{ o_vd_dfbtn_on: !filterVal(scope) }"
+                t-on-click="() => this.setFilter(scope, 0)">Tất cả</button>
+        <button t-if="scope === 'new'" class="o_vd_dfbtn o_vd_dfbtn_call" title="Khách đã hẹn — cần gọi lại hôm nay"
+                t-on-click="() => this.goCallbackToday()">
+            <i class="fa fa-phone"/>Cần gọi lại <span class="o_vd_dfbtn_n"><t t-esc="callbackDueCount"/></span>
+        </button>
+        <button t-foreach="cbBucketOptions" t-as="cb" t-key="cb.k"
+                class="o_vd_dfbtn" t-att-class="{ o_vd_dfbtn_on: filterVal(scope) === cb.k }"
+                t-on-click="() => this.setFilter(scope, cb.k)">
+            <t t-esc="cb.l"/> <span class="o_vd_dfbtn_n"><t t-esc="filterCount(scope, cb.k) or 0"/></span>
+        </button>
+        <div class="o_vd_dfdrop">
+            <button class="o_vd_dfbtn" t-att-class="{ o_vd_dfbtn_on: ncPicked }"
+                    t-on-click="() => this.state.ncMenuOpen = !this.state.ncMenuOpen">
+                Chưa gọi<t t-if="ncPicked"> <t t-esc="ncPicked.l"/></t> <i class="fa fa-chevron-down"/>
+            </button>
+            <t t-if="state.ncMenuOpen">
+                <div class="o_vd_dfdrop_mask" t-on-click="() => this.state.ncMenuOpen = false"/>
+                <div class="o_vd_dfdrop_menu">
+                    <button t-foreach="ncBucketOptions" t-as="nc" t-key="nc.k"
+                            class="o_vd_dfdrop_item" t-att-class="{ o_on: filterVal(scope) === nc.k }"
+                            t-on-click="() => this.pickNcFilter(scope, nc.k)">
+                        <span>Chưa gọi <t t-esc="nc.l"/></span>
+                        <span class="o_vd_dfbtn_n"><t t-esc="filterCount(scope, nc.k) or 0"/></span>
+                    </button>
+                </div>
+            </t>
         </div>
       </div>
     </t>

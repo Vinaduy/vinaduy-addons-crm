@@ -216,6 +216,8 @@ export class VdCrmDashboard extends Component {
             selected_user_id: 0,   // 0 = "all"
             viewAsNV: false,       // quản lý bấm "Xem như nhân viên" → ẩn chrome admin, hiện đúng màn hình NV
             reportMenuOpen: false, // dropdown "Báo cáo" (copy gửi Zalo) trên header
+            nvsNavOff: false,      // ☰ ẩn cột trái (khung 3 cột NV)
+            ncMenuOpen: false,     // chip "Chưa gọi ▾" đang xổ
             users: [],             // [{id, name, login}] — NV để manager chọn
             kpi: {},
             errors: {},
@@ -315,7 +317,6 @@ export class VdCrmDashboard extends Component {
             hoverTile: "",
             // Ô mở bằng CLICK-ghim (KH HỦY): bấm mở, bấm lại / bấm ra ngoài đóng.
             pinnedTile: "",
-            cbMoreOpen: "",
             rowGearOpen: 0,
             // Thùng rác CÔNG TY — tổng KH ĐÃ DUYỆT hủy (chỉ Admin + Giám đốc).
             company_trash_count: 0,
@@ -504,10 +505,6 @@ export class VdCrmDashboard extends Component {
                     && !closest('.o_vd_refrec_libfilter')
                     && !closest('.o_vd_refrec_pop')) {
                     this.state.refRecHover = null;
-                }
-                // Menu "Xa hơn" của bộ lọc hẹn → đóng nếu bấm ngoài.
-                if (this.state.cbMoreOpen && !closest('.o_vd_daymore')) {
-                    this.state.cbMoreOpen = "";
                 }
                 // Menu bánh răng trên dòng → đóng nếu bấm ngoài.
                 if (this.state.rowGearOpen && !closest('.o_vd_rowgear')) {
@@ -1202,7 +1199,11 @@ export class VdCrmDashboard extends Component {
 
     async onChangeUser(ev) {
         const val = ev.target.value;
-        this.state.selected_user_id = val === "all" ? 0 : parseInt(val, 10);
+        await this.switchNv(val === "all" ? 0 : parseInt(val, 10));
+    }
+    // Đổi NV đang xem (0 = bảng tổng: quản lý → toàn công ty; trưởng nhóm → của mình).
+    async switchNv(userId) {
+        this.state.selected_user_id = userId;
         this.state.viewAsNV = false;   // đổi NV → thoát chế độ xem-như-NV
         this._persistSelectedNv();
         // Đóng NV detail panel nếu đang mở
@@ -1252,8 +1253,11 @@ export class VdCrmDashboard extends Component {
     get vmIsManager() { return this.state.is_manager && !this.state.viewAsNV; }
     get vmTeamLeader() { return this.state.is_team_leader && !this.state.viewAsNV; }
     get vmCanReassign() { return this.state.can_reassign && !this.state.viewAsNV; }
-    get canViewAsNV() { return !!(this.state.is_manager && this.state.selected_user_id); }
-    toggleViewAsNV() { this.state.viewAsNV = !this.state.viewAsNV; }
+    // Nút "Nhân viên | Quản lý/Trưởng nhóm" trên thanh đầu (user 2026-12-23).
+    get canViewAsNV() {
+        return !!((this.state.is_manager && this.state.selected_user_id) || this.state.is_team_leader);
+    }
+    setViewAsNV(on) { this.state.viewAsNV = on; }
     // Nút "Báo cáo" trên header → dropdown copy gửi Zalo (Lọc số/Quỳnh Anh + QL).
     // Nút Báo cáo trên header: CHỈ Lọc số (Quỳnh Anh) — user 2026-10-12.
     // Admin/GĐ copy qua tab "Chia số" riêng, KHÔNG dùng nút header này (tránh hiện
@@ -1452,6 +1456,46 @@ export class VdCrmDashboard extends Component {
         const g = this.selfTeamGroups;
         return (g && g[0] && g[0].nvs && g[0].nvs[0]) || null;
     }
+    // ===== KHUNG 3 CỘT NV (user 2026-12-23) — hồ sơ + nhóm ở cột trái =====
+    get nvsProfile() {
+        const nv = this.currentNvRow;
+        const grp = this.selfTeamGroups[0];
+        const self = !this.state.selected_user_id || this.state.selected_user_id === this.state.current_user_id;
+        let role = "Nhân viên";
+        if (self && this.state.is_director) role = "Giám đốc";
+        else if (nv && nv.is_team_leader) role = "Trưởng nhóm";
+        else if (self && this.state.is_manager) role = "Quản lý";
+        return {
+            name: (nv && (nv.full_name || nv.name)) || this.state.user.name || "",
+            role,
+            city: grp ? this.teamFullName(grp.team) : this.state.team_label,
+            total: nv ? nv.total_leads || 0 : null,
+            self,
+        };
+    }
+    // Quản lý: mọi NV; trưởng nhóm: NV trong nhóm (trừ mình).
+    get nvsMembers() {
+        return this.vmIsManager ? this.state.users || [] : this.teamMembers;
+    }
+    nvsInitials(name) {
+        const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+        if (!w.length) return "?";
+        return (w.length > 1 ? w[w.length - 2][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase();
+    }
+    // Chip tỉnh ở bảng Đã báo giá: "Bắc Ninh" → BN, "TP. Hồ Chí Minh" → HCM.
+    provinceAbbr(name) {
+        return String(name || "").replace(/^\s*(tỉnh|thành phố|tp\.?)\s+/i, "")
+            .split(/[\s-]+/).filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 4) || "—";
+    }
+    // Nút "Tài khoản" = Tuỳ chọn người dùng của Odoo (đổi mật khẩu, ngôn ngữ…).
+    async openMyAccount() {
+        const action = await this.orm.call("res.users", "action_get");
+        this.action.doAction({ ...action, res_id: this.state.current_user_id });
+    }
+    pickNcFilter(scope, k) {
+        this.state.ncMenuOpen = false;
+        this.setFilter(scope, k);
+    }
     // Ngày hiện tại (dd/mm/yyyy) hiện trên header báo cáo.
     get todayLabel() {
         const d = new Date();
@@ -1527,11 +1571,7 @@ export class VdCrmDashboard extends Component {
     // Click tên NV trong bảng → switch dashboard sang NV cụ thể đó
     async selectNvFromDashboard(userId) {
         if (!userId || !this.canDrillNv) return;
-        this.state.selected_user_id = userId;
-        this.state.viewAsNV = false;
-        this._persistSelectedNv();
-        this.state.nvDetail = null;
-        await this.loadDashboard();
+        await this.switchNv(userId);
     }
 
     // Map code team → tên đầy đủ để hiện ở thanh dọc bên trái nhóm
@@ -1786,9 +1826,9 @@ export class VdCrmDashboard extends Component {
             else z2.push(l);                              // đã gọi, chưa Zalo
         }
         return [
-            { key: 'z1', icon: '📞', label: 'CHƯA GỌI', hint: 'Gọi ngay', leads: z1 },
-            { key: 'z2', icon: '💬', label: 'CẦN KẾT BẠN ZALO', hint: 'Đã gọi — kết bạn Zalo để chăm', leads: z2 },
-            { key: 'z3', icon: '✅', label: 'ĐÃ KẾT BẠN ZALO', hint: 'Đang chăm → đẩy lên Báo giá', leads: z3 },
+            { key: 'z1', icon: 'fa-phone', label: 'Chưa gọi', hint: 'Gọi ngay', leads: z1 },
+            { key: 'z2', icon: 'fa-user-plus', label: 'Cần kết bạn Zalo', hint: 'Đã gọi — kết bạn Zalo để chăm', leads: z2 },
+            { key: 'z3', icon: 'fa-check-circle-o', label: 'Đã kết bạn Zalo', hint: 'Đang chăm → đẩy lên Báo giá', leads: z3 },
         ];
     }
     // KHI THU GỌN: mỗi vùng chỉ DỰNG 25 pill đầu (thay vì cả 300+ rồi cắt bằng CSS)
@@ -4143,24 +4183,6 @@ export class VdCrmDashboard extends Component {
             stale: "💤 KH chưa gọi 14+ ngày",
         };
         return TITLES[this.state.alertFilter] || "Danh sách KH";
-    }
-
-    funnelStepClass(stage) {
-        // Màu funnel theo stage code hoặc % probability.
-        if (stage.is_won)  return "o_vd_funnel_won";       // xanh lá
-        if (stage.is_lost) return "o_vd_funnel_lost_clr";  // xám
-        const code = stage.code || "";
-        if (code === "new")       return "o_vd_funnel_cold";  // xanh dương nhạt
-        if (code === "quote")     return "o_vd_funnel_warm";  // vàng
-        if (code === "negotiate") return "o_vd_funnel_hot";   // cam
-        if (code === "lead")      return "o_vd_funnel_lead";  // xanh dương
-        // Fallback theo probability
-        const p = stage.default_probability || 0;
-        if (p >= 100) return "o_vd_funnel_won";
-        if (p >= 75)  return "o_vd_funnel_hot";
-        if (p >= 50)  return "o_vd_funnel_warm";
-        if (p >= 25)  return "o_vd_funnel_lead";
-        return "o_vd_funnel_cold";
     }
 
     perfBarClass(pct) {
