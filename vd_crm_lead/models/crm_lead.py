@@ -4552,6 +4552,18 @@ class CrmLead(models.Model):
                                 'Liên hệ Trưởng nhóm hoặc Admin.'
                             ) % (rec.name or rec.partner_name or 'KH'))
 
+        # ===== Đánh dấu KH CHUYỂN GIAO từ NV khác (user spec 2026-12-23) =====
+        # user_id đổi sang NV KHÁC mà ĐANG có NV cũ THẬT = chuyển giao → set cờ
+        # vd_from_transfer (thẻ tô HỒNG + đẩy LÊN ĐẦU dashboard NV nhận). Gán lần
+        # đầu (NV cũ trống) KHÔNG tính. Caller tự set cờ thì tôn trọng, không ghi đè.
+        # Bắt MỌI luồng chuyển: wizard header, chia số kéo chuột, nghỉ việc rải lại.
+        _vd_xfer_from = {}
+        if 'user_id' in vals and vals.get('user_id') and 'vd_from_transfer' not in vals:
+            _vd_xfer_new = vals['user_id']
+            for rec in self:
+                if rec.user_id and rec.user_id.id != _vd_xfer_new:
+                    _vd_xfer_from[rec.id] = rec.user_id.id
+
         # MỌI thay đổi stage_id (kể cả qua badge widget / auto-save / external API)
         # đều cần disable auto-tracking — server chưa config email sender, sẽ
         # raise "Invalid Operation: Unable to send message, please configure
@@ -4636,6 +4648,20 @@ class CrmLead(models.Model):
         if (self._VD_QUOTE_DRIVER_FIELDS & set(vals.keys())
                 and not self.env.context.get('vd_syncing_quote_lines')):
             self.with_context(vd_syncing_quote_lines=True)._vd_sync_auto_quote_lines()
+        # Ghi cờ CHUYỂN GIAO sau khi user_id đã đổi (gom theo NV cũ). Write chỉ 3
+        # trường cờ (không user_id/stage_id) → KHÔNG kích lại nhánh nào ở trên.
+        if _vd_xfer_from:
+            from collections import defaultdict as _vd_dd
+            _vd_now = fields.Datetime.now()
+            _vd_by_old = _vd_dd(list)
+            for _lid, _old in _vd_xfer_from.items():
+                _vd_by_old[_old].append(_lid)
+            for _old_uid, _lids in _vd_by_old.items():
+                self.browse(_lids).write({
+                    'vd_from_transfer': True,
+                    'vd_transfer_from_user_id': _old_uid,
+                    'vd_transfer_date': _vd_now,
+                })
         return result
 
     # ============================================================
@@ -9388,6 +9414,16 @@ class CrmLead(models.Model):
 
     @api.model
     def _dashboard_serialize_leads(self, leads):
+        # KH CHUYỂN GIAO từ NV khác (vd_from_transfer) LÊN ĐẦU mọi danh sách để NV
+        # nhận DỄ THẤY, không lẫn lộn (user spec 2026-12-23). Mới chuyển nhất lên
+        # trên cùng; phần còn lại GIỮ nguyên thứ tự sort gốc của từng bảng (ổn định).
+        if leads:
+            from datetime import datetime as _vd_dt0
+            _vd_ep = _vd_dt0(1970, 1, 1)
+            leads = leads.sorted(key=lambda l: (
+                not l.vd_from_transfer,
+                -((l.vd_transfer_date or _vd_ep) - _vd_ep).total_seconds(),
+            ))
         # Tổng hợp thống kê cuộc gọi cho tất cả leads trong batch — 1 query duy nhất
         call_stats_by_lead = self._dashboard_compute_call_stats(leads)
         _today_d = fields.Date.context_today(self)  # cho cờ 'cần hỗ trợ' (active = hôm nay)
