@@ -229,7 +229,6 @@ export class VdCrmDashboard extends Component {
             selected_user_id: 0,   // 0 = "all"
             viewAsNV: false,       // quản lý bấm "Xem như nhân viên" → ẩn chrome admin, hiện đúng màn hình NV
             reportMenuOpen: false, // dropdown "Báo cáo" (copy gửi Zalo) trên header
-            ncMenuOpen: false,     // nút "Chưa gọi lại ▾" đang xổ
             nvsPrefsOpen: false,   // ⚙️ cài đặt cá nhân đang mở
             // Ảnh đại diện (avatar = mã đổi-ảnh, '' = chưa có) + màu chủ đạo của
             // người đang đăng nhập — server trả trong dashboard_data.
@@ -1509,14 +1508,23 @@ export class VdCrmDashboard extends Component {
         return VD_ACCENTS.find((a) => a.k === this.state.my_prefs.color) || VD_ACCENTS[0];
     }
     get nvsAccentStyle() { return `--vd-acc:${this.nvsAccent.c};--vd-acc-soft:${this.nvsAccent.s}`; }
-    async saveMyPrefs(vals) {
+    // Lưu cài đặt cho người đang hiện ở hồ sơ: chính mình, hoặc NV khác (chỉ admin, chỉ ảnh).
+    async savePrefs(vals) {
+        const uid = this.nvsProfile.uid;
+        const self = uid === this.state.current_user_id;
         try {
-            const p = await this.orm.call("res.users", "vd_set_my_prefs", [], vals);
-            this.state.my_prefs = p;
+            const p = await this.orm.call("res.users", "vd_set_my_prefs", [],
+                                          self ? vals : { ...vals, user_id: uid });
+            const caches = Object.values(this._dashCache || {});
             // Cache dashboard theo NV giữ bản cũ → vá luôn để đổi NV không nháy về màu/ảnh cũ.
-            for (const d of Object.values(this._dashCache || {})) d.my_prefs = p;
-            const me = (this.state.users || []).find((u) => u.id === this.state.current_user_id);
-            if (me) me.avatar = p.avatar;
+            if (self) {
+                this.state.my_prefs = p;
+                for (const d of caches) d.my_prefs = p;
+            }
+            for (const list of [this.state.users, ...caches.map((d) => d.users)]) {
+                const u = (list || []).find((x) => x.id === uid);
+                if (u) u.avatar = p.avatar;
+            }
         } catch (e) {
             this.notification.add((e.data && e.data.message) || e.message || "Không lưu được cài đặt",
                                   { type: "danger" });
@@ -1533,7 +1541,7 @@ export class VdCrmDashboard extends Component {
             this.notification.add("Không đọc được ảnh này — chọn ảnh JPG hoặc PNG.", { type: "warning" });
             return;
         }
-        await this.saveMyPrefs({ avatar: b64 });
+        await this.savePrefs({ avatar: b64 });
     }
     // Thu ảnh về ≤512px, JPEG nền trắng → gửi nhẹ (server chỉ nhận JPG/PNG).
     async _avatarJpegB64(file) {
@@ -1573,14 +1581,6 @@ export class VdCrmDashboard extends Component {
     async openMyAccount() {
         const action = await this.orm.call("res.users", "action_get");
         this.action.doAction({ ...action, res_id: this.state.current_user_id });
-    }
-    pickNcFilter(scope, k) {
-        this.state.ncMenuOpen = false;
-        this.setFilter(scope, k);
-    }
-    // Tổng KH lâu chưa gọi lại (mọi mốc ngày cộng lại — mỗi KH chỉ thuộc 1 mốc).
-    ncTotal(scope) {
-        return this.ncBucketOptions.reduce((n, o) => n + this.filterCount(scope, o.k), 0);
     }
     // Ngày hiện tại (dd/mm/yyyy) hiện trên header báo cáo.
     get todayLabel() {
@@ -2661,59 +2661,55 @@ export class VdCrmDashboard extends Component {
         this._tilePopEl = d;
         return d;
     }
+    // Popup ô phải (thiết kế lại 2026-12-23): khung trắng; đầu = vòng icon màu của ô +
+    // tên in hoa + mô tả + số; mỗi KH 1 dòng: số thứ tự · tên / SĐT · trạng thái · nút.
     _tilePopHtml(key) {
+        const cfg = {
+            appointment: ["fa-calendar-check-o", "Đã hẹn gặp", "Đã báo giá · đã hẹn lịch đi gặp khách", this.leadsAppointment],
+            planned_sign: ["fa-pencil-square-o", "Gửi hợp đồng", "Đã đặt lịch ký HĐ · chưa ký xong", this.leadsPlannedSign],
+            contract: ["fa-trophy", "Đã chốt (ký HĐ)", "Khách đã ký được hợp đồng", this.leadsContractSigned],
+            reference: ["fa-eye", "Tham khảo", "Chưa báo giá · đang nuôi dưỡng", this.leadsReference],
+            notcalled: ["fa-phone", "Chưa gọi được", "Gọi nhiều lần, nhiều ngày chưa ai nghe máy", this.leadsNotCalled],
+            quoted_lost: ["fa-comment-o", "Báo giá mất liên lạc", "Đã báo giá rồi không liên lạc được", this.leadsQuotedLost],
+        }[key];
+        if (!cfg) return "";
+        const [icon, title, hint, raw] = cfg;
+        const list = raw || [];
         const e = (s) => this._escHtml(s);
-        const callBtn = (ld) => ld.phone
-            ? `<button class="o_vd_tilepop_btn" data-act="call" data-id="${ld.id}"><i class="fa fa-phone"></i> Gọi lại</button>` : "";
-        const wrap = (title, list, rowFn) => {
-            const head = `<div class="o_vd_tilepop_head">${title} (${list.length})</div>`;
-            if (!list.length) return head + `<div class="o_vd_tilepop_empty">✓ Không có KH nào</div>`;
-            return head + `<div class="o_vd_tilepop_body">${list.map(rowFn).join("")}</div>`;
-        };
-        const base = (ld, extra) => `<div class="o_vd_tilepop_row" data-act="open" data-id="${ld.id}">`
-            + `<span class="o_vd_tilepop_nm">${e(ld.name)}</span>`
-            + `<span class="o_vd_tilepop_ph"><i class="fa fa-phone"></i> ${e(ld.phone || "—")}</span>`
-            + (extra || "") + callBtn(ld) + `</div>`;
-        if (key === "notcalled") {
-            return wrap("📵 CHƯA GỌI ĐƯỢC", this.leadsNotCalled || [], (ld) => {
+        const chip = (txt, hot) => `<span class="o_vd_tilepop_st${hot ? " o_hot" : ""}">${txt}</span>`;
+        const status = (ld) => {
+            if (key === "notcalled") {
                 const cs = ld.call_stats || {};
-                return base(ld, `<span class="o_vd_tilepop_st">📞 ${cs.total || 0} · 📅 ${cs.distinct_days || 0}N</span>`);
-            });
-        }
-        if (key === "reference") {
-            return wrap("👀 THAM KHẢO", this.leadsReference || [], (ld) => {
-                let cb = "";
-                if (ld.no_quote_callback_due) cb = `<span class="o_vd_tilepop_st" style="color:#e03131">🔥 gọi lại</span>`;
-                else if (ld.no_quote_callback_days != null) cb = `<span class="o_vd_tilepop_st">⏳ ${ld.no_quote_callback_days}N</span>`;
-                return base(ld, cb);
-            });
-        }
-        if (key === "quoted_lost") {
-            return wrap("📵 BÁO GIÁ XONG MẤT TÍCH", this.leadsQuotedLost || [], (ld) => {
-                const d = ld.quote_days != null ? `<span class="o_vd_tilepop_st">📅 ${ld.quote_days}N</span>` : "";
-                const contacted = `<button class="o_vd_tilepop_btn" style="background:#1971c2" data-act="contacted" data-id="${ld.id}"><i class="fa fa-check"></i> Đã LL</button>`;
-                return `<div class="o_vd_tilepop_row" data-act="open" data-id="${ld.id}">`
-                    + `<span class="o_vd_tilepop_nm">${e(ld.name)}</span>`
-                    + `<span class="o_vd_tilepop_ph"><i class="fa fa-phone"></i> ${e(ld.phone || "—")}</span>`
-                    + d + callBtn(ld) + contacted + `</div>`;
-            });
-        }
-        if (key === "planned_sign") {
-            return wrap("📝 KHÁCH GỬI HỢP ĐỒNG", this.leadsPlannedSign || [], (ld) => base(ld, ""));
-        }
-        if (key === "appointment") {
-            return wrap("📅 ĐÃ HẸN GẶP", this.leadsAppointment || [], (ld) => base(ld, ""));
-        }
-        if (key === "contract") {
-            return wrap("🏆 ĐÃ CHỐT (ký HĐ)", this.leadsContractSigned || [], (ld) => base(ld, ""));
-        }
-        return "";
+                return chip(`${cs.total || 0} cuộc · ${cs.distinct_days || 0} ngày`);
+            }
+            if (key === "reference") {
+                if (ld.no_quote_callback_due) return chip("Gọi lại hôm nay", true);
+                if (ld.no_quote_callback_days != null) return chip(`Còn ${ld.no_quote_callback_days} ngày gọi lại`);
+            }
+            if (key === "quoted_lost" && ld.quote_days != null) return chip(`${ld.quote_days} ngày từ báo giá`);
+            return "";
+        };
+        const rows = list.map((ld, i) => `<div class="o_vd_tilepop_row" data-act="open" data-id="${ld.id}">`
+            + `<span class="o_vd_tilepop_no">${i + 1}</span>`
+            + `<span class="o_vd_tilepop_main"><span class="o_vd_tilepop_nm">${e(ld.name)}</span>`
+            + `<span class="o_vd_tilepop_sub"><i class="fa fa-phone"></i>${e(ld.phone || "—")}${status(ld)}</span></span>`
+            + (key === "quoted_lost"
+                ? `<button class="o_vd_tilepop_btn o_vd_tilepop_btn_ok" data-act="contacted" data-id="${ld.id}" title="Đã liên lạc được — đưa KH ra khỏi ô này"><i class="fa fa-check"></i>Đã LL</button>` : "")
+            + (ld.phone ? `<button class="o_vd_tilepop_btn" data-act="call" data-id="${ld.id}" title="Gọi khách"><i class="fa fa-phone"></i>Gọi</button>` : "")
+            + `</div>`).join("");
+        return `<div class="o_vd_tilepop_head">`
+            + `<span class="o_vd_tilepop_ico${key === "notcalled" || key === "quoted_lost" ? " o_off" : ""}"><i class="fa ${icon}"></i></span>`
+            + `<span class="o_vd_tilepop_tt"><b>${title}</b><small>${hint}</small></span>`
+            + `<span class="o_vd_tilepop_cnt">${list.length}</span></div>`
+            + (list.length ? `<div class="o_vd_tilepop_body">${rows}</div>`
+                : `<div class="o_vd_tilepop_empty"><i class="fa fa-check-circle"></i> Không có khách nào</div>`);
     }
     _showTilePop(key, tileEl) {
         if (!tileEl || !document.body.contains(tileEl)) return;
         const html = this._tilePopHtml(key);
         if (!html) return;
         const d = this._ensureTilePop();
+        d.className = "o_vd_tilepop o_vd_tilepop_" + key;
         d.innerHTML = html;
         d.style.display = "block";
         // Cho popover cao gần HẾT màn hình → danh sách dài hiện nhiều + body tự
@@ -2804,9 +2800,9 @@ export class VdCrmDashboard extends Component {
     get dselGoLabel() {
         const n = this.selectedCount;
         const p = this.dselPickedNvs;
-        if (!p.length) return `Chia đều ${n} khách cho mọi NV đang nhận số`;
-        if (p.length === 1) return `Chia ${n} khách cho ${p[0].short}`;
-        return `Chia đều ${n} khách cho ${p.length} NV đã chọn`;
+        if (!p.length) return "Chia đều";
+        if (p.length === 1) return `Chia cho ${p[0].short.split(" ").pop()}`;
+        return `Chia đều ${p.length} NV`;
     }
     toggleDselNv(id) {
         this.state.dselPick = { ...this.state.dselPick, [id]: !this.state.dselPick[id] };

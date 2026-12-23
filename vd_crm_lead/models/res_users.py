@@ -75,15 +75,27 @@ class ResUsers(models.Model):
         by_partner = {a['res_id']: (a['checksum'] or '')[:12] for a in atts}
         return {u.id: by_partner.get(u.partner_id.id, '') for u in self}
 
-    @api.model
-    def vd_my_prefs(self):
-        u = self.env.user
-        return {'color': u.vd_ui_color or '', 'avatar': u._vd_avatar_tokens()[u.id]}
+    def _vd_prefs(self):
+        self.ensure_one()
+        return {'color': self.vd_ui_color or '', 'avatar': self._vd_avatar_tokens()[self.id]}
 
     @api.model
-    def vd_set_my_prefs(self, color=None, avatar=None):
-        """NV đổi màu chủ đạo / ảnh đại diện CỦA CHÍNH MÌNH. avatar: base64 JPG/PNG,
-        '' = bỏ ảnh. Trả lại cài đặt mới (như vd_my_prefs)."""
+    def vd_my_prefs(self):
+        return self.env.user._vd_prefs()
+
+    @api.model
+    def vd_set_my_prefs(self, color=None, avatar=None, user_id=None):
+        """Đổi màu chủ đạo / ảnh đại diện CỦA CHÍNH MÌNH. Admin được đổi ẢNH cho NV
+        khác (user_id). avatar: base64 JPG/PNG, '' = bỏ ảnh. Trả lại cài đặt mới."""
+        target = self.env.user
+        if user_id and user_id != target.id:
+            if not (target._is_superuser() or target.has_group('vd_crm_lead.vd_crm_group_admin')):
+                raise UserError('Chỉ admin được đổi ảnh cho nhân viên khác.')
+            if color is not None:
+                raise UserError('Màu chủ đạo do nhân viên tự chọn.')
+            target = self.browse(user_id).exists()
+            if not target:
+                raise UserError('Không tìm thấy nhân viên.')
         vals = {}
         if color is not None:
             if color and not re.fullmatch(r'[a-z]{2,12}', color):
@@ -101,9 +113,9 @@ class ResUsers(models.Model):
                     raise UserError('Ảnh quá lớn (tối đa 5MB).')
             vals['image_1920'] = avatar or False
         if vals:
-            self.env.user.sudo().write(vals)
+            target.sudo().write(vals)
             self.env.flush_all()   # ảnh 128px (trường tính) ghi xong mới lấy được mã mới
-        return self.vd_my_prefs()
+        return target._vd_prefs()
 
     # ===== TEAM/PHÒNG BAN suy từ TÊN (user spec 2026-06-13) =====
     # Hệ thống lấy team theo TIỀN TỐ TÊN ("HCM1 - Tên" → HCM1), KHÔNG dùng
