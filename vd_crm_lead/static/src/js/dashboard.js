@@ -130,19 +130,9 @@ export class VdOmiDialog extends Component {
 
 // User spec 2026-05-31: nhớ NV manager đang xem qua F5 (sessionStorage, theo tab).
 const VD_DASH_NV_KEY = "vd_dash_selected_nv";
-// Nhớ tab Chia số (qua F5) + trang con đang mở ⚙️ / Chi phí (cả khi mở lại tab)
-// — user 2026-12-23: "reload hay bấm vào tab chia số thì luôn quay về trang báo cáo".
+// Nhớ tab Chia số qua F5; mở lại (F5 / bấm tab) LUÔN ở trang báo cáo, không giữ ⚙️/Chi phí
+// — user 2026-12-23: "muốn nó quay về trang báo cáo chứ k phải trang đang xem".
 const VD_DASH_SUB_KEY = "vd_dash_subview";
-const VD_DIST_PANEL_KEY = "vd_dist_panel";
-function vdSessionSet(key, value) {
-    try {
-        if (value) {
-            browser.sessionStorage.setItem(key, value);
-        } else {
-            browser.sessionStorage.removeItem(key);
-        }
-    } catch (_e) { /* sessionStorage bị chặn → bỏ qua */ }
-}
 
 // Phân biệt "F5 / page reload" vs "click menu Dashboard NV trong SPA".
 // Module-scope flag chỉ reset khi bundle JS chạy lại = full page reload (F5).
@@ -380,10 +370,6 @@ export class VdCrmDashboard extends Component {
                 // Vào lại qua menu → reset về danh sách NV cho đồng bộ với F5 sau đó.
                 browser.sessionStorage.removeItem(VD_DASH_NV_KEY);
                 browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
-            }
-            const distPanel = browser.sessionStorage.getItem(VD_DIST_PANEL_KEY);
-            if (distPanel === "toggles" || distPanel === "cost") {
-                this.state.distPanel = distPanel;
             }
         } catch (_e) { /* sessionStorage bị chặn → bỏ qua, dùng mặc định */ }
 
@@ -852,14 +838,9 @@ export class VdCrmDashboard extends Component {
     }
 
     // ⚙️ công tắc | Chi phí quảng cáo: mở RIÊNG 1 nội dung (ẩn báo cáo); bấm lại nút
-    // đó hoặc "← Báo cáo" để quay về. Trang đang mở được nhớ qua F5 / mở lại tab.
+    // đó hoặc "← Báo cáo" để quay về. F5 / bấm tab Chia số → luôn về báo cáo.
     toggleDistPanel(which) {
         this.state.distPanel = this.state.distPanel === which ? null : which;
-        vdSessionSet(VD_DIST_PANEL_KEY, this.state.distPanel);
-        this._loadDistPanelData();
-    }
-
-    _loadDistPanelData() {
         if (this.state.distPanel !== "cost") return;
         if (!this.state.adspend) this.loadAdspend(this.state.adspendDate);
         this.loadPeriods();
@@ -1317,10 +1298,13 @@ export class VdCrmDashboard extends Component {
 
     setDashSubView(mode) {
         if (this.state.dashSubView !== mode) this.state.dashSubView = mode;
-        vdSessionSet(VD_DASH_SUB_KEY, mode === "dist" ? mode : null);
+        try {
+            if (mode === "dist") browser.sessionStorage.setItem(VD_DASH_SUB_KEY, mode);
+            else browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
+        } catch (_e) { /* sessionStorage bị chặn → bỏ qua */ }
         if (mode === "dist") {
+            this.state.distPanel = null;
             this.loadDistReport();
-            this._loadDistPanelData();
         }
     }
 
