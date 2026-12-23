@@ -18,7 +18,6 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { VdHouseLibDialog } from "./vd_house_lib";
 import { VdDriveLibDialog } from "./vd_nghiem_thu_lib";
 import { VdQuickAddDialog } from "./vd_quickadd";
-import { VdNvPickerDialog } from "./vd_nv_picker";
 import { Dialog } from "@web/core/dialog/dialog";
 
 // ============ SỐ OMI — popup thẻ khách OMI + nút gọi (user 2026-07-21) ============
@@ -323,6 +322,11 @@ export class VdCrmDashboard extends Component {
             can_reassign: false,
             is_loc_so: false,   // Lọc số (Quỳnh Anh) — chỉ nhóm này xem phần COPY gửi Zalo
             selectedLeadIds: {},
+            // Thanh chia số KH đã chọn: NV nhận số · NV đang bấm chọn · ô tìm · đang gửi.
+            dselNvs: [],
+            dselPick: {},
+            dselSearch: "",
+            dselBusy: false,
             // Chỉ DỰNG tooltip của pill đang hover (lazy) — trước đây MỖI pill (có
             // thể ~200) dựng sẵn 1 tooltip nặng trong DOM → ~5000 node vô hình +
             // hàng nghìn lời gọi getter mỗi lần render = "đơ". Giờ chỉ 1 tooltip.
@@ -398,7 +402,11 @@ export class VdCrmDashboard extends Component {
 
         // Keyboard handler cho preview popup: ESC đóng, ←/→ chuyển KH.
         this._onKeydown = (ev) => {
-            if (!this.state.previewLead.open) return;
+            // Esc = bỏ chọn KH đang bôi (thanh chia số) khi không mở thẻ KH.
+            if (!this.state.previewLead.open) {
+                if (ev.key === 'Escape' && this.selectedCount) this.clearSelection();
+                return;
+            }
             // FIX 2026-10-07 ("đang gọi/ghi chú bị NHẢY sang KH khác"): form KH là
             // <View> OWL thật (không iframe) nên keydown từ ô nhập liệu NỔI lên
             // window. NV gõ ghi chú rồi bấm ←/→ để di chuyển con trỏ => trước đây
@@ -2397,11 +2405,12 @@ export class VdCrmDashboard extends Component {
     // ========================================================================
     // Quyền hiển thị nút: manager đang xem dashboard + backend cho phép reassign.
     get canBulkReassign() {
-        // Quyền CHIA SỐ (kéo chuột phải) = quyền CHUYỂN KH (can_reassign) — giống
+        // Quyền CHIA SỐ (chuột phải chọn KH) = quyền CHUYỂN KH (can_reassign) — giống
         // nút "Chuyển NV" từng lead. Admin + đội "Lọc số" + vị trí có quyền chuyển
         // đều chia được, KHÔNG bắt buộc là quản lý (fix 2026-10-07: trưởng nhóm /
         // Lọc số như Quỳnh Anh có can_reassign nhưng is_manager=False bị chặn nhầm).
-        return !!this.vmCanReassign;
+        // Dùng được cả khi đang xem chế độ "Nhân viên" (user 2026-12-23).
+        return !!this.state.can_reassign;
     }
     // Click TRÁI 1 pill KH → mở thẻ. Chọn để chia số dùng KÉO CHUỘT PHẢI (_dragSel).
     onPillClick(leadId) {
@@ -2733,25 +2742,20 @@ export class VdCrmDashboard extends Component {
     isLeadSelected(leadId) {
         return !!this.state.selectedLeadIds[leadId];
     }
-    toggleLeadSelect(leadId) {
-        // Gán object mới để OWL reactive bắt được thay đổi.
-        const next = Object.assign({}, this.state.selectedLeadIds);
-        if (next[leadId]) {
-            delete next[leadId];
-        } else {
-            next[leadId] = true;
-        }
-        this.state.selectedLeadIds = next;
-    }
     clearSelection() {
         this.state.selectedLeadIds = {};
+        this.state.dselPick = {};
+        this.state.dselSearch = "";
     }
-    // ===== KÉO CHUỘT PHẢI CHỌN KH (bôi xanh) → CHIA SỐ =====
+    // ===== CHUỘT PHẢI CHỌN KH (bôi xanh) → CHIA SỐ (thanh nổi, user 2026-12-23) =====
+    // Bấm chuột phải lên thẻ CHƯA chọn → chọn (kéo tiếp = chọn thêm); lên thẻ ĐÃ chọn
+    // → bỏ chọn (kéo tiếp = bỏ thêm).
     _dragSelStart(ev) {
         if (ev.button !== 2 || !this.canBulkReassign) return;
         const card = ev.target.closest('[data-vd-lead-id]');
         if (!card) return;
         ev.preventDefault();
+        this._dragSelAdd = !this.isLeadSelected(parseInt(card.getAttribute('data-vd-lead-id'), 10));
         this._dragSelActive = true;
         document.body.classList.add('o_vd_dragselecting');
         this._dragSelPaint(card);
@@ -2769,19 +2773,61 @@ export class VdCrmDashboard extends Component {
     }
     _dragSelPaint(card) {
         const id = parseInt(card.getAttribute('data-vd-lead-id'), 10);
-        if (!id || this.state.selectedLeadIds[id]) return;
+        if (!id || this.isLeadSelected(id) === this._dragSelAdd) return;
+        // Gán object mới để OWL reactive bắt được thay đổi.
         const next = Object.assign({}, this.state.selectedLeadIds);
-        next[id] = true;
+        if (this._dragSelAdd) next[id] = true;
+        else delete next[id];
         this.state.selectedLeadIds = next;
+        if (this._dragSelAdd) this._loadDselNvs();
     }
-    // Mở dialog chia số đơn giản cho KH đã bôi chọn.
-    openDistributePicker() {
-        const ids = this.selectedLeadIdList;
-        if (!ids.length) return;
-        this.dialog.add(VdNvPickerDialog, {
-            leadIds: ids,
-            onDone: () => { this.clearSelection(); this.loadDashboard(); },
+    // NV nhận số (đang bật nhận) cho thanh chia — nạp 1 lần khi chọn KH đầu tiên.
+    _loadDselNvs() {
+        if (this._dselNvsReq) return;
+        this._dselNvsReq = this.orm.call("crm.lead", "vd_quickadd_meta", []).then((m) => {
+            this.state.dselNvs = ((m && m.nvs) || []).filter((n) => n.on).map((n) => ({
+                id: n.id, name: n.name, team: n.team,
+                short: String(n.name || "").replace(/^[A-ZĐ]+\d*\s*[-–—]\s*/, ""),
+            }));
+        }).catch(() => {
+            this._dselNvsReq = null;
+            this.notification.add("Không tải được danh sách nhân viên.", { type: "danger" });
         });
+    }
+    get dselNvList() {
+        const q = (this.state.dselSearch || "").toLowerCase().trim();
+        return this.state.dselNvs.filter((n) => !q || n.name.toLowerCase().includes(q));
+    }
+    get dselPickedNvs() {
+        return this.state.dselNvs.filter((n) => this.state.dselPick[n.id]);
+    }
+    get dselGoLabel() {
+        const n = this.selectedCount;
+        const p = this.dselPickedNvs;
+        if (!p.length) return `Chia đều ${n} khách cho mọi NV đang nhận số`;
+        if (p.length === 1) return `Chia ${n} khách cho ${p[0].short}`;
+        return `Chia đều ${n} khách cho ${p.length} NV đã chọn`;
+    }
+    toggleDselNv(id) {
+        this.state.dselPick = { ...this.state.dselPick, [id]: !this.state.dselPick[id] };
+    }
+    async submitDsel() {
+        const ids = this.selectedLeadIdList;
+        if (!ids.length || this.state.dselBusy) return;
+        this.state.dselBusy = true;
+        try {
+            const r = await this.orm.call("crm.lead", "vd_quickadd_distribute",
+                                          [ids, this.dselPickedNvs.map((n) => n.id)]);
+            this.notification.add(`✅ Đã chia ${r.moved} khách` + (r.detail ? ` → ${r.detail}` : ""),
+                                  { type: "success" });
+            this.clearSelection();
+            this.loadDashboard();
+        } catch (e) {
+            this.notification.add((e.data && e.data.message) || e.message || "Chia số lỗi.",
+                                  { type: "danger" });
+        } finally {
+            this.state.dselBusy = false;
+        }
     }
     // ===== BẢNG KHÁCH MỚI — thu gọn ĐÚNG 10 dòng + nút mở rộng =====
     // Đếm SỐ DÒNG pill thực tế qua offsetTop (pill cùng dòng có cùng top).

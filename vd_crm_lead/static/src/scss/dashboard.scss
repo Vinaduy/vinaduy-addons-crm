@@ -10987,21 +10987,119 @@ $vd-rose:      #b06a6a;
     background: #1f3a63; color: #fff; border-color: #1f3a63;
 }
 
-/* ===== CHỌN KH BẰNG KÉO CHUỘT PHẢI → CHIA SỐ (user 2026-10-07) ===== */
-.o_vd_dsel_bar {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    .o_vd_dsel_count { font-weight: 700; color: #2f9e44; }
-    .o_vd_dsel_go {
-        border: none; border-radius: 8px; padding: 7px 16px; cursor: pointer;
-        background: #714B67; color: #fff; font-weight: 700;
-        &:hover { background: #5c3d54; }
+/* ===== CHIA SỐ KH ĐÃ CHỌN (chuột phải bấm / kéo qua thẻ KH) — thanh nổi dính đáy
+   cột giữa, không dialog (user 2026-12-23): bấm tên NV nhận → Chia ===== */
+.o_vd_crm_dashboard .o_vd_dsel {
+    position: sticky;
+    bottom: 0.8rem;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem 0.9rem;
+    background: #fff;
+    border: 2px solid #2f9e44;
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+}
+.o_vd_crm_dashboard .o_vd_dsel_top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.9rem;
+}
+.o_vd_crm_dashboard .o_vd_dsel_n {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #2b8a3e;
+    i { font-size: 1.3rem; }
+}
+.o_vd_crm_dashboard .o_vd_dsel_sub { font-size: 0.92rem; color: #667085; }
+.o_vd_crm_dashboard .o_vd_dsel_search {
+    margin-left: auto;
+    width: 210px;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid #d0d5dd;
+    border-radius: 9px;
+    font-size: 1rem;
+    &:focus { outline: none; border-color: #2f9e44; }
+}
+.o_vd_crm_dashboard .o_vd_dsel_x {
+    margin-left: auto;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #f2f4f7;
+    color: #475467;
+    font-size: 1.1rem;
+    cursor: pointer;
+    &:hover { background: #ffe3e3; color: #e03131; }
+}
+.o_vd_crm_dashboard .o_vd_dsel_search + .o_vd_dsel_x { margin-left: 0; }
+.o_vd_crm_dashboard .o_vd_dsel_nvs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 7.6rem;
+    overflow-y: auto;
+}
+.o_vd_crm_dashboard .o_vd_dsel_nv {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+    border: 1px solid #e4e7ec;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #344054;
+    cursor: pointer;
+    .o_vd_nvs_av { flex: 0 0 28px; width: 28px; height: 28px; font-size: 0.72rem; }
+    small { font-size: 0.75rem; font-weight: 700; color: #98a2b3; }
+    &:hover { border-color: #2f9e44; background: #f4fbf5; }
+    &.o_on {
+        background: #2f9e44;
+        border-color: #2f9e44;
+        color: #fff;
+        small { color: rgba(255, 255, 255, 0.85); }
     }
-    .o_vd_dsel_clear {
-        border: 1px solid #d4d4d8; border-radius: 8px; padding: 6px 12px;
-        background: #fff; cursor: pointer; color: #666;
-        &:hover { background: #f4f3f6; }
-    }
-    .o_vd_dsel_hint { color: #868e96; font-size: 13px; }
+}
+.o_vd_crm_dashboard .o_vd_dsel_load { font-size: 0.95rem; color: #98a2b3; }
+.o_vd_crm_dashboard .o_vd_dsel_go {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    border: 0;
+    border-radius: 12px;
+    background: #2f9e44;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(47, 158, 68, 0.3);
+    &:hover { background: #2b8a3e; }
+    &:disabled { opacity: 0.6; cursor: wait; }
+}
+/* Gợi ý nhỏ cạnh tiêu đề "Khách mới" (người có quyền chia số) */
+.o_vd_crm_dashboard .o_vd_dsel_tip {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #f2f4f7;
+    color: #667085;
+    font-size: 0.88rem;
+    font-weight: 600;
+    + .o_vd_nvs_more { margin-left: 0.3rem; }
 }
 /* Thẻ KH đang bôi chọn → sáng xanh lá */
 .o_vd_problem_row.o_vd_row_selected {

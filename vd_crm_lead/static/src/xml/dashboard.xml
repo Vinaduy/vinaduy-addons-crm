@@ -1487,21 +1487,6 @@
                         </div>
                     </div>
 
-                    <!-- CHỌN KH BẰNG KÉO CHUỘT PHẢI → CHIA SỐ (admin/GĐ/người chia số) -->
-                    <div t-if="canBulkReassign" class="o_vd_dsel_bar">
-                        <t t-if="selectedCount">
-                            <span class="o_vd_dsel_count">Đã chọn <b t-esc="selectedCount"/> KH</span>
-                            <button class="o_vd_dsel_go" t-on-click="() => this.openDistributePicker()">
-                                💰 Chia số
-                            </button>
-                            <button class="o_vd_dsel_clear" t-on-click="() => this.clearSelection()">
-                                Bỏ chọn
-                            </button>
-                        </t>
-                        <span t-else="" class="o_vd_dsel_hint">
-                            🖱️ Giữ <b>chuột phải</b> và kéo qua các khách để chọn (sáng xanh) → Chia số
-                        </span>
-                    </div>
                     <div class="o_vd_nvs_body">
                         <!-- ===== CỘT TRÁI: hồ sơ · báo cáo · nhóm kinh doanh ===== -->
                         <aside class="o_vd_nvs_nav">
@@ -1742,6 +1727,10 @@
                                                 <div class="o_vd_filter_table_count">
                                                     <t t-esc="leadsNoProblems.length"/>
                                                 </div>
+                                                <span t-if="canBulkReassign and !selectedCount" class="o_vd_dsel_tip"
+                                                      title="Bấm chuột phải lên thẻ khách, hoặc giữ chuột phải kéo qua nhiều thẻ → chia cho nhân viên">
+                                                    <i class="fa fa-mouse-pointer"/>Chuột phải để chọn khách chia số
+                                                </span>
                                                 <button t-if="newPillsHasMore || state.newTableExpanded" class="o_vd_nvs_more"
                                                         t-on-click="() => this.toggleNewTable()">
                                                     <t t-if="state.newTableExpanded">Thu gọn <i class="fa fa-chevron-up"/></t>
@@ -1856,6 +1845,32 @@
 
                                 </div><!-- /.o_vd_split_table_single -->
                             </section>
+                            <!-- CHIA SỐ KH ĐÃ CHỌN (user 2026-12-23: gọn, không dialog). Chọn = bấm
+                                 chuột phải lên thẻ KH / giữ chuột phải kéo qua nhiều thẻ (bấm lại =
+                                 bỏ chọn). Thanh nổi dính đáy màn hình: bấm tên NV nhận → Chia. -->
+                            <div t-if="canBulkReassign and selectedCount" class="o_vd_dsel">
+                                <div class="o_vd_dsel_top">
+                                    <span class="o_vd_dsel_n"><i class="fa fa-check-square"/><b t-esc="selectedCount"/> khách đã chọn</span>
+                                    <span class="o_vd_dsel_sub">Bấm tên NV nhận · không chọn ai = chia đều mọi NV đang nhận số</span>
+                                    <input t-if="state.dselNvs.length &gt; 12" class="o_vd_dsel_search"
+                                           placeholder="Tìm nhân viên…" t-model="state.dselSearch"/>
+                                    <button class="o_vd_dsel_x" title="Bỏ chọn (Esc)" t-on-click="() => this.clearSelection()">
+                                        <i class="fa fa-times"/>
+                                    </button>
+                                </div>
+                                <div class="o_vd_dsel_nvs">
+                                    <button t-foreach="dselNvList" t-as="n" t-key="n.id" class="o_vd_dsel_nv"
+                                            t-att-class="{ o_on: state.dselPick[n.id] }" t-on-click="() => this.toggleDselNv(n.id)">
+                                        <span t-att-class="'o_vd_nvs_av o_vd_nvs_c' + (n.id % 6)" t-esc="nvsInitials(n.short)"/>
+                                        <span class="o_vd_dsel_nv_name" t-esc="n.short"/>
+                                        <small t-if="n.team" t-esc="n.team"/>
+                                    </button>
+                                    <span t-if="!state.dselNvs.length" class="o_vd_dsel_load">Đang tải nhân viên…</span>
+                                </div>
+                                <button class="o_vd_dsel_go" t-att-disabled="state.dselBusy" t-on-click="() => this.submitDsel()">
+                                    <i class="fa fa-share"/><t t-esc="dselGoLabel"/>
+                                </button>
+                            </div>
                         </main>
 
                         <!-- ===== CỘT PHẢI: các ô đếm (hover / bấm mở danh sách KH) ===== -->
