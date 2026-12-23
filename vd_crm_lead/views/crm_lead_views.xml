@@ -1926,17 +1926,17 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
     </record>
 
     <!-- ================================================================
-         FORM RÚT GỌN CHO POPUP XEM NHANH trên dashboard (2026-08-14).
-         Mở/đóng 1 khách chậm KHÔNG phải vì server (đo: read cả 173 field
-         hết 0,123s) mà vì client phải dựng lại 173 component mỗi lần đổi
-         khách. Nặng nhất là panel VẤN ĐỀ: nó nhúng nguyên một kanban con
-         (vd_lead_problem_ids) tức thêm một sub-view đầy đủ với template
-         riêng.
-         Dùng invisible="1" chứ KHÔNG xoá node: node ẩn tĩnh thì Odoo không
-         dựng component cho nó (được đúng phần tiết kiệm cần), trong khi xoá
-         hẳn có rủi ro một modifier ở chỗ khác còn tham chiếu field bên trong
-         -> view vỡ -> sập trang.
-         Form ĐẦY ĐỦ giữ nguyên: mở khách theo đường thường vẫn có panel VẤN ĐỀ.
+         FORM RÚT GỌN CHO POPUP XEM NHANH trên dashboard.
+         - 2026-08-14: ẩn panel VẤN ĐỀ (nhúng nguyên kanban con → đổi khách chậm).
+         - 2026-12-23 (ảnh mẫu user): popup Y HỆT ảnh mẫu.
+           TRÁI (.o_vd_pc): thẻ KHÁCH HÀNG · Thông tin tư vấn · Công năng · Ngân sách —
+           ô chưa có dữ liệu là ô trống / dropdown để chọn, chọn xong in đậm (CSS
+           vd_lead_card.scss). PHẢI: Báo giá chi tiết + hàng nút (Copy, Hủy, Chốt /
+           Huỷ báo giá, Hẹn gọi lại…) chung hàng với Lưu / Tải PDF.
+           Khối cũ (bảng nhập 11 bước, thanh workflow, bảng hướng dẫn, nút phụ báo
+           giá) ẨN bằng invisible="1" chứ KHÔNG xoá node: node ẩn tĩnh thì Odoo không
+           dựng component (nhẹ) mà field bên trong vẫn nạp → không vỡ modifier/JS.
+         Form ĐẦY ĐỦ giữ nguyên: mở khách theo đường thường vẫn như cũ.
          ================================================================ -->
     <record id="crm_lead_view_form_vd_popup" model="ir.ui.view">
         <field name="name">crm.lead.form.vd.popup</field>
@@ -1945,55 +1945,337 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
         <field name="mode">primary</field>
         <field name="priority">99</field>
         <field name="arch" type="xml">
-            <!-- User spec 2026-08-15: panel VẤN ĐỀ cũ QUÁ NẶNG kiểm soát (status,
-                 deadline, gia hạn, khai thác sâu) — user KHÔNG dùng để khoá/kiểm
-                 soát nữa. ẨN panel gốc (giữ node để không vỡ tham chiếu field). -->
             <xpath expr="//div[hasclass('o_vd_negotiate_panel')]" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
-            <!-- THẺ KHÁCH HÀNG + TÓM TẮT THÔNG TIN TƯ VẤN (ảnh mẫu user 2026-12-23): KH đủ
-                 thông tin → hiện tóm tắt gọn, ẩn bảng nhập (bấm "Sửa" để mở lại). -->
-            <xpath expr="//div[hasclass('o_vd_intake_popup_panel')]" position="before">
-                <widget name="vd_lead_summary"/>
+            <xpath expr="//div[hasclass('o_vd_intake_popup_panel')]" position="attributes">
+                <attribute name="invisible">1</attribute>
             </xpath>
-            <!-- KHỐI VẤN ĐỀ — user spec 2026-08-28: bỏ bảng rườm rà, CHỈ 1 ô text
-                 để nhập lưu ý / ghi chú. Đơn giản, gọn gàng. -->
-            <xpath expr="//div[hasclass('o_vd_quote_panel')]" position="after">
-                <div class="o_vd_negotiate_panel o_vd_problem_note_only"
-                     invisible="not vd_intake_locked and stage_code not in ['quote', 'negotiate', 'won']">
-                    <div class="o_vd_nego_head">
-                        <i class="fa fa-exclamation-triangle"/>
-                        <span>Lưu ý / Ghi chú</span>
+            <xpath expr="//div[hasclass('o_vd_workflow_bar')]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('o_vd_zguide_panel')]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('o_vd_quote_actions')]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Báo giá LUÔN hiện: chưa đủ thông tin thì bảng trống + hàng nút. -->
+            <xpath expr="//div[hasclass('o_vd_quote_panel')]" position="attributes">
+                <attribute name="invisible"/>
+            </xpath>
+
+            <!-- ===== CỘT TRÁI ===== -->
+            <xpath expr="//div[hasclass('o_vd_intake_popup_panel')]" position="before">
+                <div class="o_vd_pc">
+                    <!-- Có marker = đã chốt → JS (intake_select_fix) khoá các ô nhập. -->
+                    <span class="o_vd_steps_lock_marker" invisible="not vd_intake_locked"/>
+                    <div class="o_vd_pc_cust">
+                        <widget name="vd_lead_head"/>
+                        <div class="o_vd_pc_line o_vd_pc_loc">
+                            <i class="fa fa-map-marker"/>
+                            <field name="vd_intake_district" nolabel="1"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   domain="[('state_id', '=', vd_intake_province_id)]"
+                                   placeholder="Phường / Xã"/>
+                            <field name="vd_intake_province_id" nolabel="1"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   context="{'vd_province_picker': 1}"
+                                   placeholder="Tỉnh / Thành phố"/>
+                        </div>
+                        <div class="o_vd_pc_calls">
+                            <span class="o_ok"><i class="fa fa-check-circle"/>Nghe máy
+                                <field name="vd_call_answered_count" readonly="1" nolabel="1"/></span>
+                            <span class="o_no"><i class="fa fa-times-circle"/>Không nghe
+                                <field name="vd_call_not_answered_count" readonly="1" nolabel="1"/></span>
+                            <span class="o_vd_pc_rate o_hi" invisible="vd_lead_call_rating != 'high'">🔥 Nghe máy cao</span>
+                            <span class="o_vd_pc_rate" invisible="vd_lead_call_rating != 'low'">⚖️ Nghe máy thấp</span>
+                            <span class="o_vd_pc_rate o_lo" invisible="vd_lead_call_rating != 'none'">🚫 Không nghe máy</span>
+                            <span class="o_vd_pc_rate o_lo" invisible="vd_lead_call_rating != 'unreachable'">📵 Thuê bao</span>
+                        </div>
                     </div>
-                    <field name="vd_problem_note" nolabel="1"
-                           placeholder="Nhập lưu ý / ghi chú cho khách hàng này..."/>
-                    <!-- 3 NÚT SAU BÁO GIÁ — nằm ngay dưới ô ghi chú nhưng TÁCH RỜI
-                         bằng đường kẻ + khoảng cách (user spec 2026-09-19). -->
-                    <div class="o_vd_note_actions"
-                         invisible="not vd_intake_locked or stage_is_lost">
-                        <button string="📵 Báo giá xong mất tích"
-                                name="action_mark_quoted_lost" type="object"
-                                class="o_vd_act_btn o_vd_act_lost"
-                                invisible="vd_contract_signed or vd_quoted_lost_manual"
-                                title="KH báo giá xong rồi mất tích (không liên lạc lại) → đưa vào box BÁO GIÁ XONG MẤT TÍCH."/>
-                        <button string="📅 Đã hẹn gặp"
-                                name="action_mark_appointment" type="object"
-                                class="o_vd_act_btn o_vd_act_appt"
-                                invisible="vd_contract_signed or vd_has_appointment"
-                                title="KH đồng ý báo giá + đã hẹn lịch đi gặp để chốt hợp đồng."/>
-                        <button string="✅ ĐÃ HẸN GẶP"
-                                name="action_unmark_appointment" type="object"
-                                class="o_vd_act_btn o_vd_act_appt o_vd_act_appt_on"
-                                invisible="not vd_has_appointment or vd_contract_signed"
-                                title="Đang ở trạng thái ĐÃ HẸN GẶP. Bấm để bỏ đánh dấu."/>
-                        <button string="🏆 ĐÃ CHỐT (ký HĐ)"
-                                name="action_mark_contract_signed" type="object"
-                                class="o_vd_act_btn o_vd_act_won"
-                                invisible="vd_contract_signed"
-                                title="Đã ký được hợp đồng với khách → đánh dấu ĐÃ CHỐT."/>
-                        <span class="o_vd_act_btn o_vd_act_won_badge"
-                              invisible="not vd_contract_signed">🏆 ĐÃ CHỐT HĐ</span>
+
+                    <div class="o_vd_pc_card">
+                        <div class="o_vd_pc_head">
+                            <span class="o_vd_pc_title">Thông tin tư vấn</span>
+                            <span class="o_vd_pc_pill" invisible="not vd_intake_locked"><i class="fa fa-lock"/>Đã chốt</span>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-calendar-o"/>Khởi công</span>
+                            <field name="vd_intake_timeline" widget="vd_timeline_select" nolabel="1"/>
+                        </div>
+                        <div class="o_vd_pc_row o_vd_pc_house">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-home"/>Mẫu nhà</span>
+                            <field name="vd_intake_house_type" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn mẫu nhà" options="{'exclude': ['mai_ton'], 'click_only': True}"/>
+                            <field name="vd_house_extra" widget="vd_house_extra_picker" nolabel="1"/>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-expand"/>Kích thước</span>
+                            <span class="o_vd_pc_val o_vd_pc_dims">
+                                <field name="vd_intake_house_width_m" widget="vd_num_input" nolabel="1" placeholder="Rộng"/>
+                                <span>×</span>
+                                <field name="vd_intake_house_length_m" widget="vd_num_input" nolabel="1" placeholder="Dài"/>
+                                <span>m</span>
+                            </span>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-map-o"/>Loại đất</span>
+                            <field name="vd_intake_land_type" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn loại đất" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-cubes"/>Loại móng</span>
+                            <field name="vd_intake_foundation_type" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn loại móng" options="{'extensible': True, 'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-clone"/>Quy mô</span>
+                            <span class="o_vd_pc_val o_vd_pc_scale">
+                                <field name="vd_intake_floors_count" widget="vd_num_input" nolabel="1" placeholder="Số"/>
+                                <span>tầng</span>
+                                <button name="action_toggle_lung" type="object" string="+ lửng"
+                                        class="o_vd_pc_tog o_on" invisible="not vd_intake_has_lung"
+                                        title="Đang có lửng — bấm để bỏ"/>
+                                <button name="action_toggle_lung" type="object" string="+ lửng"
+                                        class="o_vd_pc_tog" invisible="vd_intake_has_lung"
+                                        title="Bấm để thêm lửng"/>
+                                <button name="action_toggle_tum" type="object" string="+ tum"
+                                        class="o_vd_pc_tog o_on" invisible="not vd_intake_has_tum"
+                                        title="Đang có tum — bấm để bỏ"/>
+                                <button name="action_toggle_tum" type="object" string="+ tum"
+                                        class="o_vd_pc_tog" invisible="vd_intake_has_tum"
+                                        title="Bấm để thêm tum"/>
+                            </span>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-truck"/>Chỗ để đất</span>
+                            <field name="vd_intake_soil_dump" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-car"/>Ô tô vào</span>
+                            <field name="vd_intake_car_access_select" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-file-text-o"/>Sổ đỏ / GP</span>
+                            <field name="vd_intake_dimensions" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn" options="{'extensible': True, 'click_only': True}"/>
+                        </div>
+
+                        <div class="o_vd_pc_sub">Công năng</div>
+                        <div class="o_vd_pc_floor">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 1</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_1_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_1_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="not vd_intake_has_lung">
+                            <div class="o_vd_pc_fh">
+                                <b>Lửng</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_lung_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_lung_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['2', '3', '4', '5', '6', '7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 2</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_2_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_2_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['3', '4', '5', '6', '7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 3</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_3_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_3_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['4', '5', '6', '7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 4</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_4_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_4_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['5', '6', '7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 5</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_5_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_5_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['6', '7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 6</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_6_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_6_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="vd_intake_floors_select not in ['7']">
+                            <div class="o_vd_pc_fh">
+                                <b>Tầng 7</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_7_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_7_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
+                        <div class="o_vd_pc_floor"
+                             invisible="not vd_intake_has_tum">
+                            <div class="o_vd_pc_fh">
+                                <b>Tum</b>
+                                <span class="o_vd_pc_m2">
+                                    <field name="vd_intake_floor_tum_m2" widget="vd_num_input" nolabel="1" placeholder="m²"/>
+                                    <span>m²</span>
+                                </span>
+                            </div>
+                            <field name="vd_intake_floor_tum_function_ids" widget="vd_floor_function_chips"
+                                   nolabel="1" options="{'click_only': True}"/>
+                        </div>
                     </div>
+
+                    <div class="o_vd_pc_card o_vd_pc_budget">
+                        <div class="o_vd_pc_row">
+                            <span class="o_vd_pc_lbl"><i class="fa fa-credit-card"/>Ngân sách khách</span>
+                            <field name="vd_intake_budget_range" widget="vd_selection_dropdown" nolabel="1"
+                                   placeholder="Chọn tầm tài chính" options="{'extensible': True, 'click_only': True}"/>
+                        </div>
+                        <widget name="vd_budget_gap"/>
+                    </div>
+                </div>
+            </xpath>
+
+            <!-- ===== HÀNG NÚT cuối bảng báo giá (chung hàng Lưu / Tải PDF) ===== -->
+            <xpath expr="//div[hasclass('o_vd_quote_edit_box_lines')]" position="after">
+                <div class="o_vd_qacts">
+                    <!-- Copy gửi Zalo: rê chuột xem trước, bấm là copy (JS intake_select_fix). -->
+                    <div class="o_vd_copy_zalo_wrap">
+                        <button name="action_copy_zalo" type="object" class="o_vd_copy_zalo_btn o_vd_qact"
+                                title="Rê chuột xem trước — bấm để copy gửi Zalo">
+                            <i class="fa fa-clipboard"/><span>Copy</span>
+                        </button>
+                        <div class="o_vd_copy_zalo_panel">
+                            <div class="o_vd_copy_zalo_panel_hd">
+                                <i class="fa fa-clipboard"/><span>Nội dung sẽ copy vào Zalo</span>
+                            </div>
+                            <field name="vd_zalo_copy_text" readonly="1" nolabel="1" class="o_vd_copy_zalo_text"/>
+                        </div>
+                    </div>
+                    <button name="action_hangup_active" type="object" class="o_vd_qact o_vd_qact_red"
+                            invisible="not vd_in_call" title="Cúp máy / kết thúc cuộc gọi">
+                        <i class="fa fa-phone"/><span>Cúp máy</span>
+                    </button>
+                    <button name="action_mark_no_demand" type="object" class="o_vd_qact"
+                            invisible="stage_is_lost" title="KH không có nhu cầu — hủy lead">
+                        <i class="fa fa-times-circle"/><span>Hủy</span>
+                    </button>
+                    <button name="action_show_cancel_history" type="object" class="o_vd_qact o_vd_qact_red"
+                            invisible="not stage_is_lost" title="Xem lịch sử huỷ — ai huỷ, khi nào, lý do">
+                        <i class="fa fa-ban"/><span>ĐÃ HUỶ — xem chi tiết</span>
+                    </button>
+                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
+                            invisible="vd_intake_locked or vd_intake_complete or vd_no_quote_state == 'pending'"
+                            title="KH chưa đủ điều kiện báo giá → THAM KHẢO + đặt ngày gọi lại">
+                        <i class="fa fa-pause-circle"/><span>KHÁCH THAM KHẢO</span>
+                    </button>
+                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue o_on"
+                            invisible="vd_no_quote_state != 'pending'"
+                            title="Đang THAM KHẢO — bấm để cập nhật lý do / ngày gọi lại">
+                        <i class="fa fa-pause-circle"/><span>ĐANG THAM KHẢO</span>
+                    </button>
+                    <button name="action_save_intake_done" type="object" class="o_vd_qact o_vd_qact_go"
+                            invisible="vd_intake_locked or not vd_intake_complete or vd_quote_cancelled"
+                            title="Khoá thông tin tư vấn + chốt báo giá">
+                        <i class="fa fa-lock"/><span>CHỐT BÁO GIÁ</span>
+                    </button>
+                    <button name="action_cancel_quote" type="object" class="o_vd_qact o_vd_qact_red"
+                            invisible="not vd_intake_complete or vd_intake_locked or vd_quote_cancelled"
+                            title="Tạm huỷ báo giá để sửa lại thông tin tư vấn (dữ liệu giữ nguyên)">
+                        <i class="fa fa-trash-o"/><span>HUỶ BÁO GIÁ</span>
+                    </button>
+                    <button name="action_redo_quote" type="object" class="o_vd_qact o_vd_qact_go"
+                            invisible="not vd_quote_cancelled" title="Khôi phục / làm lại báo giá">
+                        <i class="fa fa-pencil-square-o"/><span>LÀM BÁO GIÁ</span>
+                    </button>
+                    <button name="action_open_callback_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
+                            invisible="not vd_intake_locked and not vd_callback_badge"
+                            title="Hẹn / dời ngày gọi lại khách (NV được dời tối đa 3 lần)">
+                        <i class="fa fa-calendar"/><span>Hẹn ngày gọi lại</span>
+                    </button>
+                    <button name="action_mark_appointment" type="object" class="o_vd_qact o_vd_qact_blue"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or vd_has_appointment"
+                            title="KH đồng ý báo giá + đã hẹn lịch đi gặp để chốt hợp đồng">
+                        <i class="fa fa-calendar-check-o"/><span>Đã hẹn gặp</span>
+                    </button>
+                    <button name="action_unmark_appointment" type="object" class="o_vd_qact o_vd_qact_blue o_on"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or not vd_has_appointment"
+                            title="Đang ĐÃ HẸN GẶP — bấm để bỏ đánh dấu">
+                        <i class="fa fa-check"/><span>ĐÃ HẸN GẶP</span>
+                    </button>
+                    <button name="action_mark_contract_signed" type="object" class="o_vd_qact o_vd_qact_go"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed"
+                            title="Đã ký được hợp đồng với khách → ĐÃ CHỐT">
+                        <i class="fa fa-trophy"/><span>ĐÃ CHỐT (ký HĐ)</span>
+                    </button>
+                    <span class="o_vd_qact o_vd_qact_won"
+                          invisible="not vd_intake_locked or stage_is_lost or not vd_contract_signed">
+                        <i class="fa fa-trophy"/>ĐÃ CHỐT HĐ
+                    </span>
+                    <button name="action_mark_quoted_lost" type="object" class="o_vd_qact o_vd_qact_red"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or vd_quoted_lost_manual"
+                            title="KH báo giá xong rồi mất tích → box BÁO GIÁ XONG MẤT TÍCH">
+                        <i class="fa fa-user-times"/><span>Báo giá xong mất tích</span>
+                    </button>
+                    <button name="action_unlock_intake" type="object" class="o_vd_qact"
+                            invisible="not vd_intake_locked" groups="vd_crm_lead.vd_crm_group_admin"
+                            title="Mở khoá thông tin tư vấn (admin)">
+                        <i class="fa fa-unlock"/><span>Mở khoá</span>
+                    </button>
+                    <button name="action_vd_requote_new_price" type="object" class="o_vd_qact o_vd_qact_warn"
+                            invisible="not vd_is_old_price"
+                            title="Cập nhật toàn bộ báo giá sang ĐƠN GIÁ MỚI (kể cả file PDF)">
+                        <i class="fa fa-refresh"/><span>Làm lại theo đơn giá mới</span>
+                    </button>
                 </div>
             </xpath>
         </field>

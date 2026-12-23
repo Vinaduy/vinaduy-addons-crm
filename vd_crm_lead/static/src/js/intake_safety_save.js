@@ -7,8 +7,7 @@
  * vào DB → MẤT.
  *
  * Cách chữa: nghe sự kiện "rời bảng" → flush ô số đang gõ + record.save() NGAY.
- *   - focusout khỏi .o_vd_steps_panel (và focus mới KHÔNG còn trong bảng / overlay
- *     dropdown đang chọn) → lưu.
+ *   - focusout khỏi .o_vd_steps_panel / .o_vd_pc (cột trái popup KH) → lưu.
  *   - tab ẩn (visibilitychange) / đóng trang (pagehide) → lưu best-effort.
  * Chỉ lưu khi record DIRTY (tránh reload thừa). Có cờ chặn lưu chồng.
  *
@@ -42,7 +41,7 @@ async function _safetySave(reason) {
 // Rời ô nhập → lưu ngầm (không reload nên chạy lúc nào cũng an toàn).
 document.addEventListener("focusout", (ev) => {
     const t = ev.target;
-    if (!(t instanceof Element) || !t.closest(".o_vd_steps_panel")) return;
+    if (!(t instanceof Element) || !t.closest(".o_vd_steps_panel, .o_vd_pc")) return;
     if (_focusTimer) clearTimeout(_focusTimer);
     _focusTimer = setTimeout(() => {
         _focusTimer = null;

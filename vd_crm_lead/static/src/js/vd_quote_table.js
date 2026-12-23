@@ -10,7 +10,7 @@
  *    đổi thông tin không bị xoá). Sửa đủ Hạng mục / ĐVT / Khối lượng / Đơn giá, xoá
  *    được; "+ Thêm dòng" hoặc Enter để thêm.
  * Thành tiền = Khối lượng (qty) × Đơn giá, nhảy ngay khi đang gõ. Lưu ngầm qua
- * window.__vdScheduleIntakeSave; nút Lưu / Tải PDF bấm hộ nút form tương ứng.
+ * window.__vdScheduleIntakeSave; nút Lưu / Tải PDF / Dựng lại bấm hộ nút form tương ứng.
  *
  * Gắn: <field name="vd_quote_line_ids" widget="vd_quote_table" nolabel="1">
  *          <list create="0" delete="0"> ...fields... </list>
@@ -68,6 +68,10 @@ export class VdQuoteTable extends Component {
     }
     get readonly() {
         return this.props.readonly;
+    }
+    // Đủ thông tin tư vấn → có báo giá công thức; chưa đủ thì bảng chỉ để trống.
+    get complete() {
+        return !!this.props.record.data.vd_intake_complete;
     }
     _val(line, f) {
         const lv = this.state.live[line.id];

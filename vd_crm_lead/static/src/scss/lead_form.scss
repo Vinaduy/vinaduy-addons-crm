@@ -10587,31 +10587,7 @@ $vd-panel-head-radius: 10px;
 }
 
 /* ============================================================================
-   PREVIEW TOPBAR — chip NV (cạnh nút Copy tên + Copy SĐT)
-   .o_vd_preview_name + .o_vd_preview_phone là button (.o_vd_preview_copy_btn) →
-   styled trong dashboard.scss. Chỉ còn .o_vd_preview_user là span thuần.
-   ============================================================================ */
-.o_vd_preview_user {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.75rem;
-    border: 1px solid rgba(201, 162, 106, 0.45);
-    border-radius: 999px;
-    color: rgba(255, 255, 255, 0.95);
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    line-height: 1.2;
-    background: rgba(255, 255, 255, 0.06);
-    white-space: nowrap;
-}
-.o_vd_preview_user i.fa {
-    font-size: 12px !important;
-    color: #c9a26a;
-}
-
-/* ============================================================================
-   ẨN CUSTOMER_FRAME — đã chuyển name+phone+NV lên preview topbar
+   ẨN CUSTOMER_FRAME cũ — tên / SĐT nay nằm ở thẻ KHÁCH HÀNG của popup KH
    ============================================================================ */
 .o_vd_summary_card .o_vd_customer_frame { display: none !important; }
 .o_vd_summary_card .o_vd_summary_header { display: none !important; }

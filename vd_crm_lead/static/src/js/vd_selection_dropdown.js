@@ -28,6 +28,10 @@ export class VdSelectionDropdown extends Component {
         // extensible: cho phép user gõ value mới + bấm "+ Thêm" → tạo record
         //             vd.field.option mới rồi auto-select.
         extensible: { type: Boolean, optional: true },
+        // exclude: các key KHÔNG hiện trong danh sách (vd ['mai_ton']).
+        exclude: { type: Array, optional: true },
+        // clickOnly: chỉ mở khi BẤM (không tự mở khi rê chuột) — dùng ở popup KH.
+        clickOnly: { type: Boolean, optional: true },
     };
 
     setup() {
@@ -81,7 +85,10 @@ export class VdSelectionDropdown extends Component {
 
     get options() {
         const fieldDef = this.props.record.fields[this.props.name];
-        const base = fieldDef && fieldDef.selection ? [...fieldDef.selection] : [];
+        const skip = this.props.exclude || [];
+        const cur = this.props.record.data[this.props.name];
+        const base = (fieldDef && fieldDef.selection ? fieldDef.selection : [])
+            .filter(([k]) => k === cur || !skip.includes(k));
         // Merge local extras (vừa thêm qua "+ Thêm mới" trong session)
         for (const [k, l] of this.state.localExtras) {
             if (!base.find(([kk]) => kk === k)) base.push([k, l]);
@@ -156,7 +163,7 @@ export class VdSelectionDropdown extends Component {
 
     onMouseEnter() {
         if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = null; }
-        if (!this.state.open) {
+        if (!this.state.open && !this.props.clickOnly) {
             this.state.open = true;
             this.state.search = "";
         }
@@ -260,6 +267,8 @@ export const vdSelectionDropdownField = {
         filterField: (options && options.filter_field) || null,
         filterMap: (options && options.filter_map) || null,
         extensible: Boolean(options && options.extensible),
+        exclude: (options && options.exclude) || [],
+        clickOnly: Boolean(options && options.click_only),
     }),
 };
 

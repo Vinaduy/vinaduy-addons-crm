@@ -540,13 +540,9 @@ html, body {
 
 /* ============================================================
    8d. MOBILE (≤900px) — POPUP XEM KH: mũi tên chuyển KH + nút gọi
-   đang ĐÈ lên form (user spec 2026-06-13). Sửa: ẩn hint bàn phím,
-   đưa mũi tên xuống góc TRÁI dưới (nhỏ tròn), thu nút gọi + chừa đáy.
+   đang ĐÈ lên form (user spec 2026-06-13). Sửa: đưa mũi tên xuống góc TRÁI dưới (nhỏ tròn), thu nút gọi + chừa đáy.
    ============================================================ */
 @media (max-width: 900px) {
-    /* Hint "← → · Esc" vô dụng trên touch → ẩn */
-    .o_vd_preview_footer_hint { display: none !important; }
-
     /* Mũi tên ◀▶: từ 2 cạnh GIỮA (đè form) → góc TRÁI DƯỚI, nhỏ tròn.
        Nút gọi ở góc PHẢI dưới nên không đụng nhau. */
     .o_vd_preview_arrow {

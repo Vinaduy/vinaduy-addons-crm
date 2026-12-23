@@ -468,7 +468,7 @@ function schedule() {
         _schedTimer = null;
         // Popup intake KHÔNG mở → không có gì để vá. Bỏ qua NGAY để dashboard
         // (re-render nhiều lần/giây) không phải chạy 8 hàm quét DOM mỗi nhịp.
-        if (!document.querySelector(".o_vd_intake_compact, .o_vd_steps_panel")) return;
+        if (!document.querySelector(".o_vd_intake_compact, .o_vd_steps_panel, .o_vd_pc")) return;
         patchAllSelects();
         attachMonthPicker();
         fadeZeroDims();
@@ -500,7 +500,8 @@ function schedule() {
 //   - JS chỉ cần check existence để biết lock state
 function syncIntakeLockedClass() {
     try {
-        document.querySelectorAll('.o_vd_steps_panel').forEach((panel) => {
+        // .o_vd_pc = cột trái popup KH (marker nằm ngay trong nó).
+        document.querySelectorAll('.o_vd_steps_panel, .o_vd_pc').forEach((panel) => {
             const isLocked = !!panel.querySelector('.o_vd_steps_lock_marker');
             panel.classList.toggle('vd-intake-locked', isLocked);
             // Set HTML5 `inert` attribute trên từng step row (KHÔNG set lên
@@ -508,7 +509,7 @@ function syncIntakeLockedClass() {
             // `inert` block CẢ click LẪN keystroke — user spec 2026-05-29: dù
             // input đã focus sẵn, lock xong vẫn không gõ được. Khác overlay
             // (chỉ block pointer, không block keyboard sau khi focus).
-            panel.querySelectorAll('.o_vd_step, .o_vd_intake_consult_script_wrap').forEach((row) => {
+            panel.querySelectorAll('.o_vd_step, .o_vd_intake_consult_script_wrap, .o_vd_pc_row, .o_vd_pc_floor, .o_vd_pc_loc').forEach((row) => {
                 if (isLocked) row.setAttribute('inert', '');
                 else row.removeAttribute('inert');
             });

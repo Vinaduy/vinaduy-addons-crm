@@ -6985,221 +6985,53 @@
     }
 }
 
-/* ===== Topbar — sang trọng: navy deep + gold hairline ===== */
+/* ===== Thanh trên GỌN (ảnh mẫu user 2026-12-23): nền sáng liền thân popup, chỉ còn
+   NV phụ trách · Chuyển NV · ← → · ✕ dồn bên phải (tên / SĐT nằm trong thẻ KHÁCH HÀNG). */
 .o_vd_preview_topbar {
     flex-shrink: 0;
-    position: sticky;
-    top: 0;
-    z-index: 5;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.7rem 1.2rem;
-    background: linear-gradient(135deg, #0f2540 0%, #1e3a5f 55%, #1f2a44 100%);
-    color: #fff;
-    border-radius: 0;
-    border-bottom: 2px solid #c9a26a; /* gold hairline */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    position: relative;
-}
-/* Gold top hairline — double-frame elegant */
-.o_vd_preview_topbar::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg,
-        transparent 0%, rgba(201, 162, 106, 0.4) 15%,
-        #c9a26a 50%, rgba(201, 162, 106, 0.4) 85%, transparent 100%);
-    pointer-events: none;
-}
-.o_vd_preview_topbar_left {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    min-width: 0;
-    flex: 1;
-}
-.o_vd_preview_topbar_right {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-/* Nút CHUYỂN NV (admin) trên topbar preview — chip cam nổi bật trên nền tối */
-.o_vd_preview_reassign {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex: 0 0 auto;
-    padding: 0.28rem 0.7rem;
-    background: linear-gradient(135deg, #ffd8a8 0%, #ffa94d 100%);
-    color: #7a3d00;
-    border: none;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 800;
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(255, 169, 77, 0.45);
-    transition: filter 0.15s ease, transform 0.05s ease;
-    &:hover { filter: brightness(1.07); }
-    &:active { transform: translateY(1px); }
-    i { font-size: 0.85rem; }
-}
-/* Nút GỌI LẠI trong popup chi tiết KH (user spec 2026-08-15) — xanh lá nổi bật */
-.o_vd_preview_callback {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex: 0 0 auto;
-    padding: 0.32rem 0.85rem;
-    background: linear-gradient(135deg, #40c057 0%, #2f9e44 100%);
-    color: #fff;
-    border: none;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 800;
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(47, 158, 68, 0.5);
-    transition: filter 0.15s ease, transform 0.05s ease;
-    &:hover { filter: brightness(1.08); }
-    &:active { transform: translateY(1px); }
-    i { font-size: 0.85rem; }
-}
-/* Copy chip (tên + phone) — sang trọng: viền gold mảnh, nền trong suốt, hover bừng sáng */
-.o_vd_preview_copy_btn {
-    display: inline-flex;
-    align-items: center;
+    justify-content: flex-end;
     gap: 0.45rem;
-    padding: 0.35rem 0.85rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(201, 162, 106, 0.5);  /* gold subtle */
-    color: #fff;
-    font-weight: 600;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-
-    i { color: #c9a26a; font-size: 0.85rem; flex-shrink: 0; }
-    span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-    }
-    &:hover {
-        background: rgba(201, 162, 106, 0.18);
-        border-color: #c9a26a;
-        box-shadow: 0 0 0 3px rgba(201, 162, 106, 0.15);
-        transform: translateY(-1px);
-    }
-    &:active {
-        transform: translateY(0);
-        background: rgba(201, 162, 106, 0.28);
-    }
+    padding: 0.45rem 0.8rem 0.2rem;
+    background: #f5f7fa;
 }
-.o_vd_preview_name {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #fff;
-    min-width: 0;
-    max-width: 38%;
-}
-/* Tên KH SỬA ĐƯỢC ở topbar — input inline trên nền tối + icon copy */
-.o_vd_preview_name_edit {
+.o_vd_preview_user {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.25rem 0.5rem 0.25rem 0.7rem;
+    margin-right: auto;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid #e4e7ec;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(201, 162, 106, 0.5);
-    max-width: 100%;
-
-    > i.fa { color: #c9a26a; font-size: 0.85rem; flex-shrink: 0; }
-
-    .o_vd_preview_name_input {
-        background: transparent;
-        border: none;
-        outline: none;
-        color: #fff;
-        font-size: 1.05rem;
-        font-weight: 700;
-        min-width: 6ch;
-        width: 18ch;
-        max-width: 100%;
-        padding: 0.1rem 0.15rem;
-        border-bottom: 1px dashed transparent;
-        &::placeholder { color: rgba(255, 255, 255, 0.45); font-weight: 500; }
-        &:hover { border-bottom-color: rgba(201, 162, 106, 0.5); }
-        &:focus {
-            border-bottom-color: #c9a26a;
-            background: rgba(255, 255, 255, 0.08);
-        }
-    }
-    .o_vd_preview_name_copy {
-        padding: 0.2rem 0.4rem;
-        gap: 0;
-        flex-shrink: 0;
-        i { font-size: 0.8rem; }
-    }
-}
-.o_vd_preview_btn {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #fff;
-    padding: 0.35rem 0.85rem;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.82rem;
+    background: #fff;
+    color: #344054;
+    font-size: 0.85rem;
     font-weight: 600;
-    transition: background 0.12s ease;
-
-    &:hover { background: rgba(255, 255, 255, 0.22); }
-    &.o_vd_preview_btn_primary {
-        background: #339af0;
-        border-color: #339af0;
-        &:hover { background: #1c7ed6; }
-    }
+    white-space: nowrap;
+    i { color: #2f7d6b; }
 }
-/* Nút chuyển KH trước/sau — nằm trên topbar (cạnh nút đóng), không đè nút THƯ VIỆN */
-.o_vd_preview_navtop {
-    background: linear-gradient(135deg, #4dabf7, #1c7ed6);
-    border: none;
-    color: #fff;
-    width: 34px;
-    height: 34px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1.05rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.12s ease, transform 0.12s ease;
-    &:hover { background: #1971c2; transform: scale(1.08); }
-}
+.o_vd_preview_reassign,
+.o_vd_preview_navtop,
 .o_vd_preview_close {
-    background: rgba(255, 255, 255, 0.12);
-    border: none;
-    color: #fff;
-    width: 34px;
-    height: 34px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1.05rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.12s ease, transform 0.12s ease;
-
-    &:hover { background: #e03131; transform: scale(1.08); }
+    gap: 0.35rem;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 0.6rem;
+    border: 1px solid #e4e7ec;
+    border-radius: 9px;
+    background: #fff;
+    color: #475467;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover { border-color: #2f7d6b; color: #2f7d6b; }
 }
+.o_vd_preview_close:hover { border-color: #f04438; background: #f04438; color: #fff; }
 
 /* ===== Body — full form view embedded =====
    KHÔNG có overflow ở đây hoặc bất kỳ ancestor nào tới backdrop → Popper
@@ -7481,7 +7313,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     &.o_vd_preview_today   { color: #d9480f; font-weight: 800; }
     &.o_vd_preview_money   { color: #2b8a3e; font-weight: 800; }
 }
-/* .o_vd_preview_phone style sống trong .o_vd_preview_topbar — đã styled qua .o_vd_preview_copy_btn */
 
 /* ===== Call stats grid ===== */
 .o_vd_preview_status_chip {
@@ -7560,33 +7391,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     &[data-urgency="today"] { background: #fff4e6; border-color: #ffa94d; color: #d9480f; }
 }
 .o_vd_preview_sign_countdown { font-weight: 700; }
-
-/* ===== Footer hint — fixed bottom of viewport ===== */
-.o_vd_preview_footer_hint {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    text-align: center;
-    padding: 0.4rem;
-    background: #1f2a44;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.72rem;
-    border-radius: 0;
-    z-index: 2001;
-
-    kbd {
-        display: inline-block;
-        padding: 1px 6px;
-        background: rgba(255, 255, 255, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 4px;
-        font-size: 0.7rem;
-        font-family: inherit;
-        margin: 0 2px;
-        color: #fff;
-    }
-}
 
 /* ===== Nav arrows — NHỎ, sát mép, chỉ THÒ RA khi hover (user spec 2026-07-01) */
 .o_vd_preview_arrow {

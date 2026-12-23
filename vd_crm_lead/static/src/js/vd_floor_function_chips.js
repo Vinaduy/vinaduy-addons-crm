@@ -22,7 +22,11 @@ import { useService } from "@web/core/utils/hooks";
 
 export class VdFloorFunctionChips extends Component {
     static template = "vd_crm_lead.VdFloorFunctionChips";
-    static props = { ...standardFieldProps };
+    static props = {
+        ...standardFieldProps,
+        // clickOnly: chỉ mở khi BẤM (không tự mở khi rê chuột) — dùng ở popup KH.
+        clickOnly: { type: Boolean, optional: true },
+    };
 
     setup() {
         this.orm = useService("orm");
@@ -92,7 +96,9 @@ export class VdFloorFunctionChips extends Component {
 
     onMouseEnter() {
         if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = null; }
-        this.state.open = true;
+        if (!this.props.clickOnly) {
+            this.state.open = true;
+        }
     }
 
     onMouseLeave() {
@@ -169,6 +175,7 @@ export const vdFloorFunctionChipsField = {
     displayName: "Công năng tầng (chip multi-select)",
     supportedTypes: ["many2many"],
     relatedFields: () => [{ name: "name", type: "char" }],
+    extractProps: ({ options }) => ({ clickOnly: Boolean(options && options.click_only) }),
 };
 
 registry.category("fields").add("vd_floor_function_chips", vdFloorFunctionChipsField);

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Đầu thẻ KHÁCH HÀNG (popup KH): tên sửa tại chỗ + SĐT bấm là copy. -->
+    <t t-name="vd_crm_lead.VdLeadHead">
+        <div class="o_vd_pc_head_w">
+            <div class="o_vd_pc_kicker">Khách hàng</div>
+            <input class="o_vd_pc_name" t-att-value="d.name" placeholder="Tên khách hàng"
+                   t-att-readonly="props.readonly" title="Bấm để sửa tên"
+                   t-on-change="onName" t-on-keydown="onNameKey"/>
+            <button t-if="d.phone" type="button" class="o_vd_pc_line o_vd_pc_phone"
+                    title="Bấm để copy số điện thoại" t-on-click="copyPhone">
+                <i class="fa fa-phone"/><span t-esc="d.phone"/><i class="fa fa-clone o_vd_pc_copyico"/>
+            </button>
+        </div>
+    </t>
+
+    <!-- Dòng so ngân sách khách với Tổng báo giá. -->
+    <t t-name="vd_crm_lead.VdBudgetGap">
+        <div t-if="gap !== null" class="o_vd_pc_gap" t-att-class="gap &gt; 0 ? 'o_over' : 'o_ok'">
+            <t t-if="gap &gt; 0">
+                <i class="fa fa-info-circle"/>Vượt ngân sách <t t-esc="money(gap)"/> <u>đ</u>
+            </t>
+            <t t-else="">
+                <i class="fa fa-check-circle"/>Trong ngân sách · còn dư <t t-esc="money(gap)"/> <u>đ</u>
+            </t>
+        </div>
+    </t>
+
+</templates>

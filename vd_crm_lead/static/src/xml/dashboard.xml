@@ -2005,66 +2005,37 @@
                  t-on-click="(ev) => this.onPreviewBackdropClick(ev)">
                 <t t-set="L" t-value="previewLeadObj"/>
                 <div class="o_vd_preview_modal" t-if="L">
-                    <!-- Topbar: tên KH (click copy) + phone (click copy) + NV + close X -->
+                    <!-- Thanh trên GỌN (ảnh mẫu user 2026-12-23): tên / SĐT nằm trong thẻ
+                         KHÁCH HÀNG của form; ở đây chỉ còn NV phụ trách · Chuyển NV · ← → · ✕. -->
                     <div class="o_vd_preview_topbar">
-                        <div class="o_vd_preview_topbar_left">
-                            <!-- Tên KH SỬA ĐƯỢC: input inline, lưu qua ORM khi blur/Enter.
-                                 Icon copy tách riêng bên phải. (user spec 2026-06-01) -->
-                            <span class="o_vd_preview_name o_vd_preview_name_edit">
-                                <i class="fa fa-user"/>
-                                <input class="o_vd_preview_name_input"
-                                       t-att-value="L.name"
-                                       t-att-data-lead-id="L.id"
-                                       placeholder="Tên khách hàng"
-                                       t-on-click.stop="() => {}"
-                                       t-on-change.stop="(ev) => this.savePreviewName(ev)"
-                                       t-on-keydown.stop="(ev) => this.onPreviewNameKeydown(ev)"/>
-                                <button class="o_vd_preview_copy_btn o_vd_preview_name_copy"
-                                        t-on-click.stop="() => this.copyPreviewName()"
-                                        title="Bấm để copy tên khách hàng">
-                                    <i class="fa fa-clone"/>
-                                </button>
-                            </span>
-                            <button class="o_vd_preview_phone o_vd_preview_copy_btn"
-                                    t-if="L.phone"
-                                    t-on-click.stop="() => this.copyPreviewPhone()"
-                                    title="Bấm để copy số điện thoại">
-                                <i class="fa fa-phone"/>
-                                <span><t t-esc="L.phone"/></span>
-                            </button>
-                            <span class="o_vd_preview_user" t-if="L.user_name">
-                                <i class="fa fa-user-circle"/>
-                                <t t-esc="L.user_name"/>
-                            </span>
-                            <!-- CHUYỂN KH cho NV khác — chỉ admin/người chia số/trưởng nhóm -->
-                            <button t-if="vmCanReassign" class="o_vd_preview_reassign"
-                                    t-on-click.stop="() => this.openReassignFromPreview()"
-                                    title="Chuyển khách hàng này cho nhân viên khác">
-                                <i class="fa fa-exchange"/>
-                                <span>Chuyển NV</span>
-                            </button>
-                        </div>
-                        <div class="o_vd_preview_topbar_right">
-                            <!-- Mũi tên chuyển KH cùng nhóm — đưa lên topbar (cùng thanh
-                                 tên/SĐT) để không đè lên các nút THƯ VIỆN nổi. -->
-                            <button t-if="state.previewLead.index > 0"
-                                    class="o_vd_preview_navtop"
-                                    t-on-click.stop="() => this.prevPreview()"
-                                    title="KH trước (←)">
-                                <i class="fa fa-chevron-left"/>
-                            </button>
-                            <button t-if="state.previewLead.index &lt; state.previewLead.ids.length - 1"
-                                    class="o_vd_preview_navtop"
-                                    t-on-click.stop="() => this.nextPreview()"
-                                    title="KH sau (→)">
-                                <i class="fa fa-chevron-right"/>
-                            </button>
-                            <button class="o_vd_preview_close"
-                                    t-on-click="() => this.closePreview()"
-                                    title="Đóng (Esc)">
-                                <i class="fa fa-times"/>
-                            </button>
-                        </div>
+                        <span class="o_vd_preview_user" t-if="L.user_name" title="Nhân viên phụ trách">
+                            <i class="fa fa-user-circle"/>
+                            <t t-esc="L.user_name"/>
+                        </span>
+                        <!-- CHUYỂN KH cho NV khác — chỉ admin/người chia số/trưởng nhóm -->
+                        <button t-if="vmCanReassign" class="o_vd_preview_reassign"
+                                t-on-click.stop="() => this.openReassignFromPreview()"
+                                title="Chuyển khách hàng này cho nhân viên khác">
+                            <i class="fa fa-exchange"/>
+                            <span>Chuyển NV</span>
+                        </button>
+                        <button t-if="state.previewLead.index > 0"
+                                class="o_vd_preview_navtop"
+                                t-on-click.stop="() => this.prevPreview()"
+                                title="KH trước (←)">
+                            <i class="fa fa-chevron-left"/>
+                        </button>
+                        <button t-if="state.previewLead.index &lt; state.previewLead.ids.length - 1"
+                                class="o_vd_preview_navtop"
+                                t-on-click.stop="() => this.nextPreview()"
+                                title="KH sau (→)">
+                            <i class="fa fa-chevron-right"/>
+                        </button>
+                        <button class="o_vd_preview_close"
+                                t-on-click="() => this.closePreview()"
+                                title="Đóng (Esc)">
+                            <i class="fa fa-times"/>
+                        </button>
                     </div>
 
                     <!-- Body: render form view crm.lead INLINE (không wrap Dialog).
@@ -2076,13 +2047,7 @@
                                   t-key="state.previewLead.ids[state.previewLead.index]"/>
                         </div>
                     </div>
-
-                    <!-- Footer hint -->
-                    <div class="o_vd_preview_footer_hint">
-                        <kbd>←</kbd> <kbd>→</kbd> chuyển KH cùng nhóm · <kbd>Esc</kbd> đóng
-                    </div>
                 </div>
-
             </div>
         </div>
     </t>

@@ -138,7 +138,7 @@ export class VdCallStatusWidget extends Component {
         // rơi vào khoảng đó là load() vứt sạch. Trạng thái cuộc gọi vẫn cập nhật
         // tức thì qua Stringee SDK + bus nên không cần load ở đây.
         try {
-            const panel = document.querySelector(".o_vd_steps_panel");
+            const panel = document.querySelector(".o_vd_steps_panel, .o_vd_pc");
             const lastTouch = (window.__vdIntake && window.__vdIntake.lastType) || 0;
             if (panel && Date.now() - lastTouch < 30000) return false;
         } catch (_e) {}

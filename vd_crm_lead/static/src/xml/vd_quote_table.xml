@@ -48,7 +48,11 @@
                         <td/>
                     </tr>
                     <tr t-if="!formulaLines.length" class="o_vd_qt_empty">
-                        <td colspan="6">Chưa có dòng — bấm <b>Đặt lại theo thông tin</b> để dựng bảng.</td>
+                        <td t-if="complete" colspan="6">
+                            Chưa có dòng —
+                            <button class="o_vd_qt_regen" t-on-click="() => this.runButton('action_regen_quote_lines')">dựng lại theo thông tin</button>
+                        </td>
+                        <td t-else="" colspan="6">Chưa đủ thông tin tư vấn — chọn các ô còn trống bên trái, báo giá tự tính.</td>
                     </tr>
                     <tr class="o_vd_qt_sec o_vd_qt_sec_x">
                         <td colspan="4"><i class="fa fa-pencil"/>Phát sinh &amp; chi phí khác</td>
@@ -106,10 +110,10 @@
                     <b><t t-esc="fmt(total)"/> <u>đ</u></b>
                 </div>
                 <div class="o_vd_qt_btns">
-                    <button t-if="!readonly" class="o_vd_qt_btn" t-on-click="() => this.runButton('action_save_quote_edit')">
+                    <button t-if="complete and !readonly" class="o_vd_qt_btn" t-on-click="() => this.runButton('action_save_quote_edit')">
                         <i class="fa fa-floppy-o"/>Lưu
                     </button>
-                    <button class="o_vd_qt_btn o_vd_qt_btn_pdf" t-on-click="() => this.runButton('action_download_quote_now')">
+                    <button t-if="complete" class="o_vd_qt_btn o_vd_qt_btn_pdf" t-on-click="() => this.runButton('action_download_quote_now')">
                         <i class="fa fa-download"/>Tải PDF
                     </button>
                 </div>
