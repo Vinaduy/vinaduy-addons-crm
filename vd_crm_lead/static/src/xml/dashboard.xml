@@ -1377,12 +1377,8 @@
                      TRÁI hồ sơ + báo cáo + nhóm · GIỮA lọc + bảng KH · PHẢI các ô đếm.
                      Thẻ KH (pill), popup chi tiết, khoá… GIỮ NGUYÊN.
                      ============================================================ -->
-                <div t-else="" t-att-class="'o_vd_dash_grid o_vd_nvs' + (state.nvsNavOff ? ' o_vd_nvs_navoff' : '')">
+                <div t-else="" class="o_vd_dash_grid o_vd_nvs" t-att-style="nvsAccentStyle">
                     <header class="o_vd_nvs_top">
-                        <button class="o_vd_nvs_burger" title="Ẩn / hiện cột trái"
-                                t-on-click="() => this.state.nvsNavOff = !this.state.nvsNavOff">
-                            <i class="fa fa-bars"/>
-                        </button>
                         <span class="o_vd_nvs_brand"><i class="fa fa-home"/>VINADUY</span>
                         <div class="o_vd_nvs_top_r">
                             <!-- Manager: chọn NV -->
@@ -1511,7 +1507,41 @@
                         <aside class="o_vd_nvs_nav">
                             <t t-set="pf" t-value="nvsProfile"/>
                             <div class="o_vd_nvs_profile">
-                                <div class="o_vd_nvs_avatar"><t t-esc="nvsInitials(pf.name)"/><i class="o_vd_nvs_online"/></div>
+                                <!-- ⚙️ Cài đặt cá nhân (user 2026-12-23): ảnh đại diện + màu chủ đạo -->
+                                <button t-if="pf.self" class="o_vd_nvs_gear" title="Cài đặt cá nhân"
+                                        t-on-click="() => this.state.nvsPrefsOpen = !this.state.nvsPrefsOpen">
+                                    <i class="fa fa-cog"/>
+                                </button>
+                                <t t-if="pf.self and state.nvsPrefsOpen">
+                                    <div class="o_vd_dfdrop_mask" t-on-click="() => this.state.nvsPrefsOpen = false"/>
+                                    <div class="o_vd_nvs_prefs">
+                                        <div class="o_vd_nvs_prefs_t">Cài đặt cá nhân</div>
+                                        <div class="o_vd_nvs_prefs_l">Ảnh đại diện</div>
+                                        <div class="o_vd_nvs_prefs_row">
+                                            <label class="o_vd_nvs_prefs_btn">
+                                                <i class="fa fa-camera"/>Đổi ảnh
+                                                <input type="file" accept="image/*" class="d-none"
+                                                       t-on-change="(ev) => this.onPickAvatar(ev)"/>
+                                            </label>
+                                            <button t-if="pf.avatar" class="o_vd_nvs_prefs_btn"
+                                                    t-on-click="() => this.saveMyPrefs({ avatar: '' })">
+                                                <i class="fa fa-trash-o"/>Bỏ ảnh
+                                            </button>
+                                        </div>
+                                        <div class="o_vd_nvs_prefs_l">Màu chủ đạo</div>
+                                        <div class="o_vd_nvs_swatches">
+                                            <button t-foreach="accentOptions" t-as="a" t-key="a.k"
+                                                    class="o_vd_nvs_swatch" t-att-class="{ o_on: nvsAccent.k === a.k }"
+                                                    t-att-style="'background:' + a.c" t-att-title="a.l"
+                                                    t-on-click="() => this.saveMyPrefs({ color: a.k })"/>
+                                        </div>
+                                    </div>
+                                </t>
+                                <div class="o_vd_nvs_avatar">
+                                    <img t-if="pf.avatar" t-att-src="avatarUrl(pf.uid, pf.avatar)" alt=""/>
+                                    <t t-else="" t-esc="nvsInitials(pf.name)"/>
+                                    <i class="o_vd_nvs_online"/>
+                                </div>
                                 <div class="o_vd_nvs_pname" t-esc="pf.name"/>
                                 <div class="o_vd_nvs_prole"><t t-esc="pf.role"/><t t-if="pf.city"> · <t t-esc="pf.city"/></t></div>
                                 <div t-if="pf.total !== null" class="o_vd_nvs_pcount"><t t-esc="pf.total"/> khách hàng</div>
@@ -1569,7 +1599,8 @@
                                 <button t-foreach="nvsMembers" t-as="u" t-key="u.id" class="o_vd_nvs_item"
                                         t-att-class="{ o_on: state.selected_user_id === u.id }"
                                         t-on-click="() => this.selectNvFromDashboard(u.id)">
-                                    <span t-att-class="'o_vd_nvs_av o_vd_nvs_c' + (u.id % 6)" t-esc="nvsInitials(u.name)"/>
+                                    <img t-if="u.avatar" class="o_vd_nvs_av" t-att-src="avatarUrl(u.id, u.avatar)" alt=""/>
+                                    <span t-else="" t-att-class="'o_vd_nvs_av o_vd_nvs_c' + (u.id % 6)" t-esc="nvsInitials(u.name)"/>
                                     <span class="o_vd_nvs_item_name" t-esc="u.name"/>
                                 </button>
                             </div>
@@ -1719,25 +1750,25 @@
                                             </div>
                                             <div class="o_vd_filter_table_right">
                                                 <t t-if="leadsNoProblems.length">
-                                                    <!-- User spec 2026-06-11: chia 3 VÙNG phễu (chưa gọi /
-                                                         cần Zalo / đã Zalo). Tiêu đề vùng full-width tự xuống
-                                                         dòng → vừa là vạch ngăn vừa là nhãn việc cần làm. Các
-                                                         thẻ + tiêu đề đều là con TRỰC TIẾP của newPillsWrap để
-                                                         _measureNewPills đếm dòng đúng. -->
+                                                    <!-- 3 VÙNG phễu (chưa gọi / cần kết bạn Zalo / đã kết bạn
+                                                         Zalo) — mỗi vùng 1 KHUNG MÀU riêng (user 2026-12-23: phân
+                                                         biệt rõ). _measureNewPills đếm dòng qua tiêu đề + thẻ. -->
                                                     <div t-ref="newPillsWrap"
                                                          t-att-class="'o_vd_new_pills' + (state.newTableExpanded ? ' o_vd_new_pills_expanded' : ' o_vd_new_pills_collapsed') + (newPillsHasMore ? ' o_vd_new_pills_fade' : '')">
                                                         <t t-foreach="newPillsZonesCapped" t-as="zone" t-key="zone.key">
-                                                            <t t-if="zone.count">
-                                                                <div t-att-class="'o_vd_pill_zone_head o_vd_pill_zone_' + zone.key">
-                                                                    <i t-att-class="'fa ' + zone.icon + ' o_vd_pill_zone_ico'"/>
+                                                            <section t-if="zone.count" t-att-class="'o_vd_pill_zone o_vd_pill_zone_' + zone.key">
+                                                                <div class="o_vd_pill_zone_head">
+                                                                    <span class="o_vd_pill_zone_ico"><i t-att-class="'fa ' + zone.icon"/></span>
                                                                     <span class="o_vd_pill_zone_name"><t t-esc="zone.label"/></span>
                                                                     <span class="o_vd_pill_zone_count"><t t-esc="zone.count"/></span>
                                                                     <span class="o_vd_pill_zone_hint"><t t-esc="zone.hint"/></span>
                                                                 </div>
-                                                                <t t-foreach="zone.leads" t-as="lead" t-key="lead.id">
-                                                                    <t t-call="vd_crm_lead.LeadPill"/>
-                                                                </t>
-                                                            </t>
+                                                                <div class="o_vd_pill_zone_pills">
+                                                                    <t t-foreach="zone.leads" t-as="lead" t-key="lead.id">
+                                                                        <t t-call="vd_crm_lead.LeadPill"/>
+                                                                    </t>
+                                                                </div>
+                                                            </section>
                                                         </t>
                                                     </div>
                                                 </t>
@@ -1745,27 +1776,9 @@
                                                     <i class="fa fa-check-circle text-success me-1"/>
                                                     Tất cả KH mới đã có vấn đề — xem bảng dưới.
                                                 </div>
-                                                <!-- 🚨 Badge yêu cầu xử lý — chỉ hiện khi NV bị
-                                                     khoá nhận KH mới. Tự xuống dòng + căn giữa
-                                                     nhưng vẫn nằm trong bảng KHÁCH MỚI. -->
-                                                <!-- User spec 2026-05-29: tách 2 nhóm theo cuộc gọi
-                                                     - Khách MỚI (chưa gọi lần nào): pill TRẮNG
-                                                     - Khách CẦN GỌI LẠI (đã gọi rồi): pill XANH dương
-                                                     Display: [N Khách mới - M Khách cần gọi lại] -->
-                                                <t t-set="hasBlock" t-value="state.block_status?.is_blocked and !isAdminView"/>
-                                                <t t-set="newNotCalledCount" t-value="leadsNoProblems.filter(l => !l.call_stats || !l.call_stats.total).length"/>
-                                                <t t-set="callbackCount" t-value="leadsNoProblems.filter(l => l.call_stats and l.call_stats.total &gt; 0).length"/>
-                                                <t t-set="hasNeedCall" t-value="newNotCalledCount &gt; 0 or callbackCount &gt; 0"/>
-                                                <div t-if="hasBlock or hasNeedCall"
-                                                     class="o_vd_new_required_wrap o_vd_new_required_combo">
-                                                    <span t-if="hasBlock" class="o_vd_new_required_badge">
-                                                        ⚠️ YÊU CẦU XỬ LÝ KHÁCH MỚI
-                                                    </span>
-                                                    <span t-if="hasNeedCall" class="o_vd_need_call_today_badge">
-                                                        📞 <b><t t-esc="newNotCalledCount"/></b> Khách mới
-                                                        <span class="o_vd_need_call_sep">—</span>
-                                                        <b><t t-esc="callbackCount"/></b> Khách cần gọi lại
-                                                    </span>
+                                                <!-- 🚨 Badge yêu cầu xử lý — chỉ hiện khi NV bị khoá nhận KH mới. -->
+                                                <div t-if="state.block_status?.is_blocked and !isAdminView" class="o_vd_new_required_wrap">
+                                                    <span class="o_vd_new_required_badge">⚠️ YÊU CẦU XỬ LÝ KHÁCH MỚI</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -2288,8 +2301,8 @@
          ============================================================ -->
     <t t-name="vd_crm_lead.DayFilterBar">
       <!-- 1 HÀNG CHIP theo ảnh mẫu (user 2026-12-23): Tất cả · Cần gọi lại (KH đã hẹn
-           đến hạn hôm nay) · các mốc lịch hẹn gọi · "Chưa gọi ▾" xổ các mốc số ngày.
-           Bấm lại chip đang chọn = bỏ lọc. -->
+           đến hạn hôm nay) · các mốc lịch hẹn gọi · nút "Chưa gọi lại ▾" xổ các mốc số
+           ngày chưa gọi. Bấm lại chip đang chọn = bỏ lọc. -->
       <t t-set="ncPicked" t-value="ncBucketOptions.find((o) => o.k === filterVal(scope))"/>
       <div class="o_vd_dfchips">
         <button class="o_vd_dfbtn" t-att-class="{ o_vd_dfbtn_on: !filterVal(scope) }"
@@ -2304,9 +2317,12 @@
             <t t-esc="cb.l"/> <span class="o_vd_dfbtn_n"><t t-esc="filterCount(scope, cb.k) or 0"/></span>
         </button>
         <div class="o_vd_dfdrop">
-            <button class="o_vd_dfbtn" t-att-class="{ o_vd_dfbtn_on: ncPicked }"
+            <button class="o_vd_dfbtn o_vd_dfbtn_nc" t-att-class="{ o_vd_dfbtn_on: ncPicked }"
+                    title="Khách lâu chưa gọi lại — chọn số ngày"
                     t-on-click="() => this.state.ncMenuOpen = !this.state.ncMenuOpen">
-                Chưa gọi<t t-if="ncPicked"> <t t-esc="ncPicked.l"/></t> <i class="fa fa-chevron-down"/>
+                <i class="fa fa-hourglass-half"/>Chưa gọi lại<t t-if="ncPicked"> <t t-esc="ncPicked.l"/></t>
+                <span class="o_vd_dfbtn_n"><t t-esc="ncPicked ? filterCount(scope, ncPicked.k) : ncTotal(scope)"/></span>
+                <i class="fa fa-chevron-down"/>
             </button>
             <t t-if="state.ncMenuOpen">
                 <div class="o_vd_dfdrop_mask" t-on-click="() => this.state.ncMenuOpen = false"/>
@@ -2314,7 +2330,7 @@
                     <button t-foreach="ncBucketOptions" t-as="nc" t-key="nc.k"
                             class="o_vd_dfdrop_item" t-att-class="{ o_on: filterVal(scope) === nc.k }"
                             t-on-click="() => this.pickNcFilter(scope, nc.k)">
-                        <span>Chưa gọi <t t-esc="nc.l"/></span>
+                        <span>Chưa gọi lại <t t-esc="nc.l"/></span>
                         <span class="o_vd_dfbtn_n"><t t-esc="filterCount(scope, nc.k) or 0"/></span>
                     </button>
                 </div>

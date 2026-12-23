@@ -6486,6 +6486,7 @@ class CrmLead(models.Model):
         # 'CHƯA GỌI ĐƯỢC' ∩ bucket mới = unreachable trên lead call_count >= 3.
         unreach_cand = all_new.filtered(lambda l: (l.call_count or 0) >= 3)
         unreachable_ids = set(self._dashboard_unreachable_ids(unreach_cand, limit=100000))
+        avatars = listing._vd_avatar_tokens()   # ảnh đại diện ở cột "Nhóm kinh doanh"
         result = []
         for u in listing:
             leads = new_by_user.get(u.id, [])
@@ -6500,6 +6501,7 @@ class CrmLead(models.Model):
                 # Cờ THẬT bật/tắt nhận số (dùng lọc "chia cho phòng" — đáng tin hơn
                 # báo cáo Pancake hôm nay vốn bỏ sót NV tắt mà hôm nay không có số).
                 'can_receive': bool(u.vd_can_receive_pancake),
+                'avatar': avatars[u.id],
             })
         return result
 
@@ -7805,6 +7807,8 @@ class CrmLead(models.Model):
             # báo cáo chia số (user 2026-10-12).
             'is_loc_so': bool(getattr(self.env.user, 'vd_team', False) == 'Lọc số'),
             'current_user_id': self.env.user.id,
+            # ⚙️ Cài đặt cá nhân của người đang đăng nhập: màu chủ đạo + ảnh đại diện.
+            'my_prefs': self.env['res.users'].vd_my_prefs(),
             # Form rút gọn cho popup xem nhanh — xem crm_lead_view_form_vd_popup.
             'preview_view_id': (
                 lambda v: v.id if v else 0)(self.env.ref(

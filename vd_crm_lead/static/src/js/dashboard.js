@@ -133,6 +133,20 @@ const VD_DASH_NV_KEY = "vd_dash_selected_nv";
 // Nhớ tab Chia số qua F5; mở lại (F5 / bấm tab) LUÔN ở trang báo cáo, không giữ ⚙️/Chi phí
 // — user 2026-12-23: "muốn nó quay về trang báo cáo chứ k phải trang đang xem".
 const VD_DASH_SUB_KEY = "vd_dash_subview";
+// Màu chủ đạo NV tự chọn ở ⚙️ (user 2026-12-23). c = màu chính, s = nền nhạt cùng tông.
+// Server chỉ lưu mã k (res.users.vd_ui_color); mã lạ → màu đầu.
+const VD_ACCENTS = [
+    { k: "indigo", l: "Chàm", c: "#5b4fe0", s: "#eef0ff" },
+    { k: "blue", l: "Xanh dương", c: "#1c7ed6", s: "#e7f5ff" },
+    { k: "teal", l: "Xanh ngọc", c: "#0c8599", s: "#e3fafc" },
+    { k: "green", l: "Xanh lá", c: "#2f9e44", s: "#ebfbee" },
+    { k: "gold", l: "Vàng", c: "#e67700", s: "#fff9db" },
+    { k: "orange", l: "Cam", c: "#e8590c", s: "#fff4e6" },
+    { k: "red", l: "Đỏ", c: "#e03131", s: "#fff5f5" },
+    { k: "pink", l: "Hồng", c: "#d6336c", s: "#fff0f6" },
+    { k: "grape", l: "Tím", c: "#ae3ec9", s: "#f8f0fc" },
+    { k: "slate", l: "Xám", c: "#495057", s: "#f1f3f5" },
+];
 
 // Phân biệt "F5 / page reload" vs "click menu Dashboard NV trong SPA".
 // Module-scope flag chỉ reset khi bundle JS chạy lại = full page reload (F5).
@@ -216,8 +230,11 @@ export class VdCrmDashboard extends Component {
             selected_user_id: 0,   // 0 = "all"
             viewAsNV: false,       // quản lý bấm "Xem như nhân viên" → ẩn chrome admin, hiện đúng màn hình NV
             reportMenuOpen: false, // dropdown "Báo cáo" (copy gửi Zalo) trên header
-            nvsNavOff: false,      // ☰ ẩn cột trái (khung 3 cột NV)
-            ncMenuOpen: false,     // chip "Chưa gọi ▾" đang xổ
+            ncMenuOpen: false,     // nút "Chưa gọi lại ▾" đang xổ
+            nvsPrefsOpen: false,   // ⚙️ cài đặt cá nhân đang mở
+            // Ảnh đại diện (avatar = mã đổi-ảnh, '' = chưa có) + màu chủ đạo của
+            // người đang đăng nhập — server trả trong dashboard_data.
+            my_prefs: { color: "", avatar: "" },
             users: [],             // [{id, name, login}] — NV để manager chọn
             kpi: {},
             errors: {},
@@ -1460,18 +1477,75 @@ export class VdCrmDashboard extends Component {
     get nvsProfile() {
         const nv = this.currentNvRow;
         const grp = this.selfTeamGroups[0];
-        const self = !this.state.selected_user_id || this.state.selected_user_id === this.state.current_user_id;
+        const uid = this.state.selected_user_id || this.state.current_user_id;
+        const self = uid === this.state.current_user_id;
         let role = "Nhân viên";
         if (self && this.state.is_director) role = "Giám đốc";
         else if (nv && nv.is_team_leader) role = "Trưởng nhóm";
         else if (self && this.state.is_manager) role = "Quản lý";
         return {
+            uid,
             name: (nv && (nv.full_name || nv.name)) || this.state.user.name || "",
             role,
             city: grp ? this.teamFullName(grp.team) : this.state.team_label,
             total: nv ? nv.total_leads || 0 : null,
             self,
+            avatar: self ? this.state.my_prefs.avatar
+                : ((this.state.users || []).find((u) => u.id === uid) || {}).avatar,
         };
+    }
+    avatarUrl(uid, token) { return `/web/image/res.users/${uid}/avatar_256?unique=${token}`; }
+    // ===== ⚙️ CÀI ĐẶT CÁ NHÂN (user 2026-12-23): màu chủ đạo + ảnh đại diện =====
+    get accentOptions() { return VD_ACCENTS; }
+    get nvsAccent() {
+        return VD_ACCENTS.find((a) => a.k === this.state.my_prefs.color) || VD_ACCENTS[0];
+    }
+    get nvsAccentStyle() { return `--vd-acc:${this.nvsAccent.c};--vd-acc-soft:${this.nvsAccent.s}`; }
+    async saveMyPrefs(vals) {
+        try {
+            const p = await this.orm.call("res.users", "vd_set_my_prefs", [], vals);
+            this.state.my_prefs = p;
+            // Cache dashboard theo NV giữ bản cũ → vá luôn để đổi NV không nháy về màu/ảnh cũ.
+            for (const d of Object.values(this._dashCache || {})) d.my_prefs = p;
+            const me = (this.state.users || []).find((u) => u.id === this.state.current_user_id);
+            if (me) me.avatar = p.avatar;
+        } catch (e) {
+            this.notification.add((e.data && e.data.message) || e.message || "Không lưu được cài đặt",
+                                  { type: "danger" });
+        }
+    }
+    async onPickAvatar(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        let b64;
+        try {
+            b64 = await this._avatarJpegB64(file);
+        } catch (_e) {
+            this.notification.add("Không đọc được ảnh này — chọn ảnh JPG hoặc PNG.", { type: "warning" });
+            return;
+        }
+        await this.saveMyPrefs({ avatar: b64 });
+    }
+    // Thu ảnh về ≤512px, JPEG nền trắng → gửi nhẹ (server chỉ nhận JPG/PNG).
+    async _avatarJpegB64(file) {
+        const url = URL.createObjectURL(file);
+        try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.naturalWidth * k));
+            cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+            const ctx = cv.getContext("2d");
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(img, 0, 0, cv.width, cv.height);
+            return cv.toDataURL("image/jpeg", 0.9).split(",")[1];
+        } finally {
+            URL.revokeObjectURL(url);
+        }
     }
     // Quản lý: mọi NV; trưởng nhóm: NV trong nhóm (trừ mình).
     get nvsMembers() {
@@ -1495,6 +1569,10 @@ export class VdCrmDashboard extends Component {
     pickNcFilter(scope, k) {
         this.state.ncMenuOpen = false;
         this.setFilter(scope, k);
+    }
+    // Tổng KH lâu chưa gọi lại (mọi mốc ngày cộng lại — mỗi KH chỉ thuộc 1 mốc).
+    ncTotal(scope) {
+        return this.ncBucketOptions.reduce((n, o) => n + this.filterCount(scope, o.k), 0);
     }
     // Ngày hiện tại (dd/mm/yyyy) hiện trên header báo cáo.
     get todayLabel() {
@@ -2717,15 +2795,17 @@ export class VdCrmDashboard extends Component {
         // CHẶN ÉP-LAYOUT THỪA: đọc offsetTop/scrollHeight = ép browser layout ĐỒNG
         // BỘ. Hàm này chạy trong onPatched = MỖI lần render (bấm kebab, mở KH, poll,
         // chọn KH...) dù danh sách pill KHÔNG đổi → thrash layout, làm mọi thao tác
-        // "đơ". Chỉ đo lại khi số pill / mở-rộng / stage ĐỔI (chỉ đọc children.length
-        // — KHÔNG ép layout).
-        const sig = el.children.length + '|' +
+        // "đơ". Chỉ đo lại khi số pill / mở-rộng / stage ĐỔI (chỉ đếm phần tử — KHÔNG
+        // ép layout).
+        // Đếm dòng qua tiêu đề vùng + từng thẻ (thẻ nằm trong khung màu của vùng).
+        const items = el.querySelectorAll(".o_vd_pill_zone_head, .o_vd_pill_zone_pills > *");
+        const sig = items.length + '|' +
             (this.state.newTableExpanded ? 1 : 0) + '|' +
             (this.state.selectedStageId || 0);
         if (sig === this._measSig) return;
         this._measSig = sig;
         const rowTops = [];
-        for (const p of el.children) {
+        for (const p of items) {
             const t = p.offsetTop;
             if (rowTops.every(x => Math.abs(x - t) > 4)) rowTops.push(t);
         }

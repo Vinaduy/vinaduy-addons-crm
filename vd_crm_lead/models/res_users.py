@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """Extension res.users — track số KH quá hạn + cờ block nhận lead mới."""
+import base64
+import binascii
+import re
 from datetime import date, timedelta
 
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 # Mặc định 3 — có thể đổi qua ir.config_parameter 'vd_crm_lead.overdue_block_threshold'
@@ -53,6 +57,53 @@ class ResUsers(models.Model):
     # tồn tại + vẫn nhận số bình thường — chỉ ẩn khỏi bảng dashboard cho gọn.
     vd_hide_from_dashboard = fields.Boolean(
         string='Ẩn khỏi dashboard', default=False)
+
+    # ===== ⚙️ CÀI ĐẶT CÁ NHÂN trên dashboard NV (user 2026-12-23) =====
+    # NV tự chọn MÀU CHỦ ĐẠO (mã màu trong bảng màu của dashboard, vd 'teal') + ẢNH
+    # ĐẠI DIỆN (image_1920 chuẩn Odoo). Chỉ sửa được của CHÍNH MÌNH (vd_set_my_prefs).
+    vd_ui_color = fields.Char(string='Màu giao diện CRM', copy=False)
+
+    def _vd_avatar_tokens(self):
+        """{user_id: mã đổi-ảnh} — '' nếu NV chưa đặt ảnh THẬT. Odoo tự tạo ảnh SVG
+        chữ cái cho mọi NV mới → chỉ tính ảnh JPG/PNG. Mã = checksum ảnh 128px → đổi
+        ảnh là đổi mã (URL ảnh mới, không dính cache trình duyệt)."""
+        atts = self.env['ir.attachment'].sudo().search_read([
+            ('res_model', '=', 'res.partner'), ('res_field', '=', 'image_128'),
+            ('res_id', 'in', self.partner_id.ids),
+            ('mimetype', 'in', ['image/jpeg', 'image/png', 'image/gif', 'image/webp'])],
+            ['res_id', 'checksum'])
+        by_partner = {a['res_id']: (a['checksum'] or '')[:12] for a in atts}
+        return {u.id: by_partner.get(u.partner_id.id, '') for u in self}
+
+    @api.model
+    def vd_my_prefs(self):
+        u = self.env.user
+        return {'color': u.vd_ui_color or '', 'avatar': u._vd_avatar_tokens()[u.id]}
+
+    @api.model
+    def vd_set_my_prefs(self, color=None, avatar=None):
+        """NV đổi màu chủ đạo / ảnh đại diện CỦA CHÍNH MÌNH. avatar: base64 JPG/PNG,
+        '' = bỏ ảnh. Trả lại cài đặt mới (như vd_my_prefs)."""
+        vals = {}
+        if color is not None:
+            if color and not re.fullmatch(r'[a-z]{2,12}', color):
+                raise UserError('Màu không hợp lệ.')
+            vals['vd_ui_color'] = color or False
+        if avatar is not None:
+            if avatar:
+                try:
+                    raw = base64.b64decode(avatar, validate=True)
+                except (binascii.Error, ValueError):
+                    raise UserError('Ảnh không hợp lệ.')
+                if not raw.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n')):
+                    raise UserError('Chỉ nhận ảnh JPG hoặc PNG.')
+                if len(raw) > 5 * 1024 * 1024:
+                    raise UserError('Ảnh quá lớn (tối đa 5MB).')
+            vals['image_1920'] = avatar or False
+        if vals:
+            self.env.user.sudo().write(vals)
+            self.env.flush_all()   # ảnh 128px (trường tính) ghi xong mới lấy được mã mới
+        return self.vd_my_prefs()
 
     # ===== TEAM/PHÒNG BAN suy từ TÊN (user spec 2026-06-13) =====
     # Hệ thống lấy team theo TIỀN TỐ TÊN ("HCM1 - Tên" → HCM1), KHÔNG dùng
