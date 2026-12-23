@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Cột trái popup KH (ảnh mẫu user 2026-12-23): thẻ KHÁCH HÀNG + tóm tắt thông tin
+         tư vấn + Công năng + thẻ Ngân sách. Xem vd_lead_summary.js. -->
+    <t t-name="vd_crm_lead.VdLeadSummary">
+        <div class="o_vd_lsum" t-ref="root">
+            <div class="o_vd_lsum_cust">
+                <div class="o_vd_lsum_kicker">Khách hàng</div>
+                <div class="o_vd_lsum_name" t-esc="d.name"/>
+                <div t-if="d.phone" class="o_vd_lsum_line"><i class="fa fa-phone"/><t t-esc="d.phone"/></div>
+                <div t-if="location" class="o_vd_lsum_line"><i class="fa fa-map-marker"/><t t-esc="location"/></div>
+            </div>
+            <t t-if="complete">
+                <div class="o_vd_lsum_card">
+                    <div class="o_vd_lsum_head">
+                        <span class="o_vd_lsum_title" t-esc="state.editing ? 'Đang sửa thông tin tư vấn' : 'Thông tin tư vấn'"/>
+                        <span t-if="d.vd_intake_locked and !state.editing" class="o_vd_lsum_pill">
+                            <i class="fa fa-lock"/>Đã chốt
+                        </span>
+                        <button class="o_vd_lsum_edit" t-att-class="{ o_on: state.editing }"
+                                t-on-click="() => this.toggleEdit()">
+                            <i t-att-class="'fa ' + (state.editing ? 'fa-check' : 'fa-pencil')"/>
+                            <t t-esc="state.editing ? 'Xong' : 'Sửa'"/>
+                        </button>
+                    </div>
+                    <t t-if="!state.editing">
+                        <div class="o_vd_lsum_rows">
+                            <div t-foreach="rows" t-as="r" t-key="r.k" class="o_vd_lsum_row">
+                                <span class="o_vd_lsum_lbl"><i t-att-class="'fa ' + r.icon"/><t t-esc="r.l"/></span>
+                                <span class="o_vd_lsum_val" t-esc="r.v or '—'"/>
+                            </div>
+                        </div>
+                        <t t-if="floors.length">
+                            <div class="o_vd_lsum_sub">Công năng</div>
+                            <div t-foreach="floors" t-as="f" t-key="f.k" class="o_vd_lsum_floor">
+                                <div class="o_vd_lsum_floor_h">
+                                    <b t-esc="f.l"/>
+                                    <span t-if="f.m2"><t t-esc="num(f.m2)"/> m<sup>2</sup></span>
+                                </div>
+                                <div t-if="f.funcs" class="o_vd_lsum_floor_f" t-esc="f.funcs"/>
+                            </div>
+                        </t>
+                    </t>
+                </div>
+                <div t-if="!state.editing" class="o_vd_lsum_card o_vd_lsum_budget">
+                    <div class="o_vd_lsum_row">
+                        <span class="o_vd_lsum_lbl"><i class="fa fa-credit-card"/>Ngân sách khách</span>
+                        <span class="o_vd_lsum_val">
+                            <t t-if="budget.amount"><t t-esc="money(budget.amount)"/> <u>đ</u></t>
+                            <t t-else="" t-esc="budget.label or 'Chưa rõ'"/>
+                        </span>
+                    </div>
+                    <div t-if="budget.amount and budget.gap &gt; 0" class="o_vd_lsum_gap o_over">
+                        <i class="fa fa-info-circle"/>Vượt ngân sách <t t-esc="money(budget.gap)"/> <u>đ</u>
+                    </div>
+                    <div t-elif="budget.amount" class="o_vd_lsum_gap o_ok">
+                        <i class="fa fa-check-circle"/>Trong ngân sách · còn dư <t t-esc="money(-budget.gap)"/> <u>đ</u>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

@@ -1,102 +1,197 @@
 /** @odoo-module **/
 /**
- * vd_quote_table — BẢNG BÁO GIÁ GỐC (xanh) nhưng SỬA TRỰC TIẾP trong ô.
+ * vd_quote_table — BẢNG BÁO GIÁ CHI TIẾT (thiết kế mới 2026-12-23 theo ảnh mẫu user).
  *
- * User spec 2026-09-25: giữ NGUYÊN giao diện bảng báo giá cũ (header xanh
- * #5c8fb8, viền xanh #93c5fd, ô "Tổng Tiền" gộp bên phải) — KHÔNG dùng list thô
- * của Odoo. Chỉ cho SỬA trực tiếp Nội dung / Diện tích / Đơn giá; Thành tiền tự
- * tính = Số lượng × Đơn giá (Số lượng ẩn, giữ theo thông tin). KHÔNG thêm/xoá/kéo
- * dòng. Bấm "Lưu" (nút dưới bảng / nút Lưu của form) là ghi lại.
+ * 2 nhóm dòng:
+ *  - "Theo công thức": dòng có line_key (Móng / Tầng / Mái tự sinh từ thông tin tư
+ *    vấn). Vẫn sửa tại chỗ được Hạng mục / Khối lượng (chữ) / Đơn giá — ô trông như
+ *    chữ thường, bấm vào mới hiện khung.
+ *  - "Phát sinh & chi phí khác": dòng NV tự thêm (không line_key, is_auto=False →
+ *    đổi thông tin không bị xoá). Sửa đủ Hạng mục / ĐVT / Khối lượng / Đơn giá, xoá
+ *    được; "+ Thêm dòng" hoặc Enter để thêm.
+ * Thành tiền = Khối lượng (qty) × Đơn giá, nhảy ngay khi đang gõ. Lưu ngầm qua
+ * window.__vdScheduleIntakeSave; nút Lưu / Tải PDF bấm hộ nút form tương ứng.
  *
  * Gắn: <field name="vd_quote_line_ids" widget="vd_quote_table" nolabel="1">
  *          <list create="0" delete="0"> ...fields... </list>
  *      </field>
  */
-import { Component, useState } from "@odoo/owl";
+import { Component, onPatched, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { pick } from "@web/core/utils/objects";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
-function fmtVnd(x) {
-    const n = Math.round(Number(x) || 0);
-    try {
-        return n.toLocaleString("vi-VN");
-    } catch (_) {
-        return String(n);
-    }
-}
+const fmtVnd = (x) => Math.round(Number(x) || 0).toLocaleString("vi-VN");
+const fmtQty = (x) => (Number(x) || 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const digitsOf = (s) => parseInt(String(s || "").replace(/[^0-9]/g, ""), 10) || 0;
+// "1,5" / "1.5" → 1.5 (ô Khối lượng dòng phát sinh)
+const numOf = (s) => {
+    const n = parseFloat(String(s || "").replace(/\s/g, "").replace(",", "."));
+    return isNaN(n) ? 0 : n;
+};
 
 export class VdQuoteTable extends Component {
     static template = "vd_crm_lead.VdQuoteTable";
     static props = { ...standardFieldProps };
 
     setup() {
-        // live[line.id] = đơn giá ĐANG GÕ (chưa commit) → Thành tiền + Tổng nhảy
-        // NGAY khi gõ, không phải chờ rời ô (user 2026-09-26 "sửa đơn giá k nhân").
+        // live[line.id] = { qty, unit_price } ĐANG GÕ (chưa chốt) → Thành tiền + Tổng
+        // nhảy ngay, không re-render ô đang gõ (con trỏ không nhảy).
         this.state = useState({ live: {} });
+        this.rootRef = useRef("root");
+        // Vừa thêm dòng → đặt con trỏ vào ô Hạng mục của dòng đó, bôi đen để gõ đè.
+        onPatched(() => {
+            if (!this._focusNew || !this.rootRef.el) {
+                return;
+            }
+            this._focusNew = false;
+            const inputs = this.rootRef.el.querySelectorAll(".o_vd_qt_x .o_vd_qt_nm");
+            const el = inputs[inputs.length - 1];
+            if (el) {
+                el.focus();
+                el.select();
+            }
+        });
     }
 
     get list() {
         return this.props.record.data[this.props.name];
     }
-
     get lines() {
-        // Model _order = 'sequence, id' → list.records giữ đúng thứ tự.
         return (this.list && this.list.records) || [];
     }
-
+    get formulaLines() {
+        return this.lines.filter((l) => l.data.line_key);
+    }
+    get extraLines() {
+        return this.lines.filter((l) => !l.data.line_key);
+    }
+    get readonly() {
+        return this.props.readonly;
+    }
+    _val(line, f) {
+        const lv = this.state.live[line.id];
+        return lv && f in lv ? lv[f] : Number(line.data[f]) || 0;
+    }
     lineAmount(line) {
-        const up = (line.id in this.state.live)
-            ? this.state.live[line.id]
-            : (Number(line.data.unit_price) || 0);
-        return (Number(line.data.qty) || 0) * up;
+        return this._val(line, "qty") * this._val(line, "unit_price");
     }
-
+    sumOf(lines) {
+        return lines.reduce((s, l) => s + this.lineAmount(l), 0);
+    }
     get total() {
-        return this.lines.reduce((s, l) => s + this.lineAmount(l), 0);
+        return this.sumOf(this.lines);
     }
-
     fmt(x) {
         return fmtVnd(x);
     }
+    fmtQty(x) {
+        return fmtQty(x);
+    }
+    // Khối lượng dòng công thức = chữ diện tích: "65 M2 x 35%" → "65 × 35%".
+    qtyLabel(line) {
+        const s = String(line.data.area_label || "")
+            .replace(/\s*M2\b/gi, "")
+            .replace(/\s*x\s*/gi, " × ")
+            .trim();
+        return s || fmtQty(line.data.qty);
+    }
+    // Chữ diện tích của dòng phát sinh (in ra PDF): "20 m²", "1 Gói".
+    _extraLabel(qty, uom) {
+        return `${fmtQty(qty)}${uom ? " " + uom : ""}`;
+    }
 
-    // Sửa Nội dung / Diện tích (char) — commit vào dòng khi rời ô (change).
-    async onEditText(line, field, ev) {
-        const val = ev.target.value;
-        if (val === (line.data[field] || "")) {
-            return;
-        }
-        await line.update({ [field]: val });
+    onLive(line, f, ev) {
+        const v = f === "qty" ? numOf(ev.target.value) : digitsOf(ev.target.value);
+        this.state.live[line.id] = { ...(this.state.live[line.id] || {}), [f]: v };
+    }
+    async _commit(line, vals) {
+        delete this.state.live[line.id];
+        await line.update(vals);
         this._save();
     }
-
-    // Đang GÕ đơn giá → cập nhật Thành tiền + Tổng NGAY (live), KHÔNG đụng record
-    // (không re-render lại ô input → con trỏ không nhảy, chữ đang gõ không bị mất).
-    onInputPrice(line, ev) {
-        const digits = (ev.target.value || "").replace(/[^0-9]/g, "");
-        this.state.live[line.id] = parseInt(digits, 10) || 0;
-    }
-
-    // Rời ô (change) → CHỐT đơn giá vào dòng + lưu. Bỏ mọi ký tự không phải số
-    // (kể cả dấu chấm ngăn nghìn kiểu vi-VN "6.500.000").
-    async onEditPrice(line, ev) {
-        const digits = (ev.target.value || "").replace(/[^0-9]/g, "");
-        const val = parseInt(digits, 10) || 0;
-        delete this.state.live[line.id];   // hết gõ → dùng lại giá trị đã chốt
-        if (val !== (Number(line.data.unit_price) || 0)) {
-            await line.update({ unit_price: val });
-            this._save();
+    async onEditName(line, ev) {
+        const val = ev.target.value.trim();
+        if (!val) {
+            ev.target.value = line.data.name || "";   // Hạng mục bắt buộc có tên
+            return;
         }
-        ev.target.value = this.fmt(val);
+        if (val !== line.data.name) {
+            await this._commit(line, { name: val });
+        }
     }
-
+    async onEditLabel(line, ev) {
+        const val = ev.target.value.trim();
+        if (val !== this.qtyLabel(line)) {
+            await this._commit(line, { area_label: val });
+        }
+    }
+    async onEditUom(line, ev) {
+        const u = ev.target.value.trim();
+        if (u !== (line.data.uom || "")) {
+            await this._commit(line, { uom: u, area_label: this._extraLabel(line.data.qty, u) });
+        }
+    }
+    async onEditQty(line, ev) {
+        const q = numOf(ev.target.value);
+        if (q !== (Number(line.data.qty) || 0)) {
+            await this._commit(line, { qty: q, area_label: this._extraLabel(q, line.data.uom) });
+        } else {
+            delete this.state.live[line.id];
+        }
+        ev.target.value = fmtQty(q);
+    }
+    // Bỏ mọi ký tự không phải số (kể cả dấu chấm ngăn nghìn "6.500.000").
+    async onEditPrice(line, ev) {
+        const val = digitsOf(ev.target.value);
+        if (val !== (Number(line.data.unit_price) || 0)) {
+            await this._commit(line, { unit_price: val });
+        } else {
+            delete this.state.live[line.id];
+        }
+        ev.target.value = fmtVnd(val);
+    }
+    // Enter: dòng công thức = chốt ô; dòng phát sinh = chốt ô + thêm dòng mới.
+    onKeydown(ev, addRow) {
+        if (ev.key !== "Enter") {
+            return;
+        }
+        ev.preventDefault();
+        ev.target.blur();
+        if (addRow) {
+            this.addLine();
+        }
+    }
+    async addLine() {
+        const seq = this.lines.reduce((m, l) => Math.max(m, l.data.sequence || 0), 0) + 10;
+        const rec = await this.list.addNewRecord({ position: "bottom" });
+        this._focusNew = true;
+        await rec.update({
+            name: "Hạng mục mới", uom: "m²", qty: 1, unit_price: 0, sequence: seq,
+            area_label: "1 m²", is_auto: false, line_key: false,
+        });
+        this._save();
+    }
+    async removeLine(line) {
+        delete this.state.live[line.id];
+        await this.list.delete(line);
+        this._save();
+    }
+    // Bấm hộ nút form (Lưu / Tải PDF) — form tự lưu trước khi chạy như nút thường.
+    runButton(name) {
+        this.env.onClickViewButton({
+            clickParams: { name, type: "object" },
+            getResParams: () =>
+                pick(this.props.record, "context", "evalContext", "resModel", "resId", "resIds"),
+        });
+    }
     // Lưu ngầm KHÔNG reload (đường lưu chung của form — xem vd_num_input.js).
-    // Nút "Lưu" dưới bảng (action_save_quote_edit) cũng lưu form như thường.
     _save() {
         try {
             if (window.__vdScheduleIntakeSave) {
                 window.__vdScheduleIntakeSave(this.props.record, "quote-table");
             }
-        } catch (_) {
+        } catch {
             /* im lặng — nút Lưu vẫn hoạt động */
         }
     }
@@ -104,10 +199,11 @@ export class VdQuoteTable extends Component {
 
 export const vdQuoteTable = {
     component: VdQuoteTable,
-    displayName: "Bảng báo giá (sửa trực tiếp, giao diện gốc)",
+    displayName: "Bảng báo giá chi tiết (công thức + phát sinh)",
     supportedTypes: ["one2many"],
     relatedFields: () => [
         { name: "name", type: "char" },
+        { name: "uom", type: "char" },
         { name: "area_label", type: "char" },
         { name: "qty", type: "float" },
         { name: "unit_price", type: "float" },

@@ -1,0 +1,478 @@
+/* =============================================================================
+   POPUP KHÁCH HÀNG theo ảnh mẫu user (2026-12-23)
+   - Bảng báo giá chi tiết (widget vd_quote_table): nhóm "Theo công thức" + nhóm
+     "Phát sinh & chi phí khác", chân = Tổng báo giá + Lưu + Tải PDF.
+   - Cột trái (widget vd_lead_summary): thẻ KHÁCH HÀNG + tóm tắt thông tin tư vấn +
+     Công năng + thẻ Ngân sách.
+   Tông: trắng, viền mảnh, xanh ngọc #2f7d6b.
+   ============================================================================= */
+$vdc-teal: #2f7d6b;
+$vdc-teal-d: #23614f;
+$vdc-teal-s: #e7f3ef;
+$vdc-ink: #1d2939;
+$vdc-muted: #667085;
+$vdc-line: #e7ebf0;
+$vdc-radius: 18px;
+$vdc-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+// Hình nhà nét mảnh (góc phải thẻ KHÁCH HÀNG)
+$vdc-house: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 170' fill='none' stroke='%2386aaa2' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M6 162H254'/%3E%3Cpath d='M40 162V70H150V162'/%3E%3Cpath d='M30 64H160V70H30Z'/%3E%3Cpath d='M150 162V96H214V162'/%3E%3Cpath d='M142 91H222V96H142Z'/%3E%3Cpath d='M40 118H150'/%3E%3Crect x='56' y='82' width='34' height='28'/%3E%3Cpath d='M73 82V110M56 96H90'/%3E%3Crect x='104' y='82' width='32' height='28'/%3E%3Cpath d='M120 82V110'/%3E%3Crect x='56' y='128' width='34' height='24'/%3E%3Cpath d='M73 128V152'/%3E%3Cpath d='M104 162V128H128V162'/%3E%3Crect x='164' y='108' width='38' height='22'/%3E%3Cpath d='M183 108V130'/%3E%3Ccircle cx='236' cy='126' r='14'/%3E%3Cpath d='M236 140V162'/%3E%3C/svg%3E";
+
+/* ---------------------------------------------------------------------------
+   1. BẢNG BÁO GIÁ (widget vd_quote_table — mọi nơi dùng)
+   --------------------------------------------------------------------------- */
+.o_vd_qt {
+    color: $vdc-ink;
+    font-variant-numeric: tabular-nums;
+    .o_c { text-align: center; }
+    .o_r { text-align: right; }
+}
+table.o_vd_qt_tbl {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 1.02rem;
+    th {
+        padding: 0.8rem 0.6rem;
+        background: #f8fafc;
+        border-bottom: 1px solid $vdc-line;
+        color: $vdc-muted;
+        font-weight: 600;
+        white-space: nowrap;
+        &:first-child { padding-left: 1.4rem; width: 34%; }
+        &:nth-child(2) { width: 11%; }
+        &:nth-child(3), &:nth-child(4) { width: 17%; }
+        &:nth-child(5) { width: 18%; }
+    }
+    th.o_vd_qt_del { width: 3rem; }
+    td {
+        padding: 0.55rem 0.6rem;
+        border-bottom: 1px solid #eef1f4;
+        vertical-align: middle;
+        &:first-child { padding-left: 1.4rem; }
+    }
+    .o_vd_qt_sec td {
+        padding-top: 0.7rem;
+        padding-bottom: 0.7rem;
+        font-weight: 700;
+        font-size: 1.05rem;
+        i { margin: 0 0.5rem 0 0; }
+        .fa-lock { margin: 0 0 0 0.4rem; font-size: 0.85em; opacity: 0.75; }
+    }
+    .o_vd_qt_sec_f td { background: #edf3fb; color: #2c5c8f; }
+    .o_vd_qt_sec_x td { background: #e6f4ee; color: #23795a; }
+    .o_vd_qt_fx {
+        margin-right: 0.55rem;
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-weight: 700;
+    }
+    .o_vd_qt_uom { color: #475467; }
+    .o_vd_qt_amt { font-weight: 800; color: $vdc-ink; white-space: nowrap; }
+    .o_vd_qt_empty td { padding: 1rem 1.4rem; color: $vdc-muted; font-style: italic; }
+    .o_vd_qt_del { width: 3rem; text-align: center; }
+}
+/* Ô nhập: dòng công thức trông như chữ thường (bấm vào mới hiện khung); dòng phát
+   sinh có khung như ảnh mẫu. */
+.o_vd_qt .o_vd_qt_in {
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+    transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+    &:hover:not(:disabled) { border-color: #dfe5ec; }
+    &:focus { border-color: $vdc-teal; background: #fff; box-shadow: 0 0 0 3px rgba(47, 125, 107, 0.14); }
+    &:disabled { cursor: default; }
+}
+.o_vd_qt .o_vd_qt_flat { margin-left: -0.55rem; }
+.o_vd_qt td.o_r .o_vd_qt_flat { margin-left: 0; margin-right: -0.55rem; }
+.o_vd_qt .o_vd_qt_nm { font-weight: 700; }
+.o_vd_qt .o_vd_qt_box {
+    border-color: #d8dee6;
+    background: #fff;
+    padding: 0.55rem 0.75rem;
+}
+.o_vd_qt .o_vd_qt_x .o_vd_qt_nm { font-weight: 600; }
+.o_vd_qt .o_vd_qt_trash {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #98a2b3;
+    font-size: 1.15rem;
+    cursor: pointer;
+    &:hover { background: #fff1f0; color: #d92d20; }
+}
+.o_vd_qt .o_vd_qt_addrow td { border-bottom: 0; padding-top: 0.85rem; padding-bottom: 0.85rem; }
+.o_vd_qt .o_vd_qt_add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.2rem;
+    border: 0;
+    background: transparent;
+    color: $vdc-teal;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover { color: $vdc-teal-d; text-decoration: underline; }
+}
+.o_vd_qt .o_vd_qt_hint {
+    margin-left: 0.6rem;
+    color: $vdc-muted;
+    font-size: 0.95rem;
+    kbd {
+        margin-left: 0.25rem;
+        padding: 0.12rem 0.5rem;
+        border: 1px solid #d0d5dd;
+        border-radius: 6px;
+        background: #f9fafb;
+        color: #475467;
+        font: inherit;
+        font-size: 0.88rem;
+        box-shadow: none;
+    }
+}
+.o_vd_qt_foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem 1.25rem;
+    border-top: 1px solid $vdc-line;
+    background: linear-gradient(180deg, #f9fbfa 0%, #f3f8f6 100%);
+}
+.o_vd_qt_total {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    span { color: #475467; font-size: 1rem; font-weight: 600; }
+    b { color: #1f5e50; font-size: 2.2rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; }
+    u { text-underline-offset: 3px; }
+}
+.o_vd_qt_btns { display: flex; gap: 0.7rem; }
+.o_vd_qt_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #cfd6de;
+    border-radius: 12px;
+    background: #fff;
+    color: $vdc-ink;
+    font-size: 1.08rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    &:hover { background: #f5f7f9; border-color: #b8c1cc; }
+}
+.o_vd_qt_btn_pdf {
+    border-color: $vdc-teal;
+    background: $vdc-teal;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(47, 125, 107, 0.28);
+    &:hover { background: $vdc-teal-d; border-color: $vdc-teal-d; }
+}
+
+/* Nhãn mới trên đầu panel báo giá (mọi nơi): "Bản nháp" + "Đơn vị tiền tệ VNĐ" */
+.o_vd_quote_panel .o_vd_quote_head > span.o_vd_draft_badge {
+    padding: 0.2rem 0.75rem;
+    border-radius: 999px;
+    background: #fdf2d3;
+    color: #8a6100 !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+.o_vd_quote_panel .o_vd_quote_head > span.o_vd_quote_cur {
+    margin-left: auto;
+    font-size: 0.9rem !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    opacity: 0.85;
+    b { margin-left: 0.35rem; font-weight: 800; }
+}
+.o_vd_quote_panel .o_vd_quote_head > span.o_vd_lock_badge + span.o_vd_quote_cur { margin-left: 1rem; }
+
+/* ---------------------------------------------------------------------------
+   2. CỘT TRÁI: thẻ KHÁCH HÀNG + tóm tắt (widget vd_lead_summary)
+   --------------------------------------------------------------------------- */
+.o_vd_lsum {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-bottom: 0.9rem;
+    color: $vdc-ink;
+}
+.o_vd_lsum_cust {
+    position: relative;
+    min-height: 150px;
+    padding: 1.3rem 1.5rem 1.2rem;
+    border: 1px solid $vdc-line;
+    border-radius: $vdc-radius;
+    background:
+        url($vdc-house) right 0.6rem bottom 0.2rem / auto 88% no-repeat,
+        linear-gradient(115deg, #ffffff 0%, #f4f9f7 55%, #e6f1ed 100%);
+    box-shadow: $vdc-shadow;
+    overflow: hidden;
+}
+.o_vd_lsum_cust:has(+ .o_vd_lsum_card) {
+    border-bottom: 0;
+    border-radius: $vdc-radius $vdc-radius 0 0;
+    box-shadow: none;
+}
+.o_vd_lsum_cust + .o_vd_lsum_card {
+    margin-top: -0.9rem;
+    border-top: 1px solid $vdc-line;
+    border-radius: 0 0 $vdc-radius $vdc-radius;
+}
+.o_vd_lsum_kicker {
+    color: $vdc-teal;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.o_vd_lsum_name {
+    position: relative;
+    max-width: 72%;
+    margin: 0.35rem 0 0.6rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: break-word;
+}
+.o_vd_lsum_line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.35rem;
+    color: #344054;
+    font-size: 1.1rem;
+    i { width: 1.1rem; color: #5f8f84; text-align: center; }
+}
+.o_vd_lsum_card {
+    padding: 1.2rem 1.5rem 1.3rem;
+    border: 1px solid $vdc-line;
+    border-radius: $vdc-radius;
+    background: #fff;
+    box-shadow: $vdc-shadow;
+}
+.o_vd_lsum_head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+}
+.o_vd_lsum_title { font-size: 1.3rem; font-weight: 800; }
+.o_vd_lsum_pill {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: #f2f4f7;
+    color: #475467;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+.o_vd_lsum_edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    background: #fff;
+    color: #344054;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover { border-color: $vdc-teal; color: $vdc-teal; }
+    &.o_on { background: $vdc-teal; border-color: $vdc-teal; color: #fff; }
+}
+.o_vd_lsum_title + .o_vd_lsum_edit { margin-left: auto; }
+.o_vd_lsum_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    font-size: 1.08rem;
+}
+.o_vd_lsum_lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: $vdc-muted;
+    white-space: nowrap;
+    i { width: 1.2rem; color: #8a96a8; font-size: 1.05em; text-align: center; }
+}
+.o_vd_lsum_val { font-weight: 700; text-align: right; }
+.o_vd_lsum_sub {
+    margin-top: 0.8rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eef1f4;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+.o_vd_lsum_floor { padding: 0.55rem 0 0.2rem; }
+.o_vd_lsum_floor_h {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.08rem;
+    span { color: #344054; font-weight: 600; }
+}
+.o_vd_lsum_floor_f { margin-top: 0.2rem; color: $vdc-muted; font-size: 1rem; }
+.o_vd_lsum_budget { padding-top: 0.9rem; padding-bottom: 1rem; }
+.o_vd_lsum_gap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+    font-size: 1.02rem;
+    font-weight: 600;
+    &.o_over { color: #c2410c; }
+    &.o_ok { color: #23795a; }
+}
+
+/* Đang tóm tắt → ẨN bảng nhập 11 bước + tiêu đề cũ; vẫn giữ nút Copy / Cúp máy và
+   cụm thống kê cuộc gọi + nút hành động (Hủy, Chốt báo giá, Hẹn gọi lại…). */
+.o_vd_summary_card.o_vd_lsum_on .o_vd_steps_panel > div.o_vd_step,
+.o_vd_summary_card.o_vd_lsum_on .o_vd_steps_panel > .o_vd_hero_head > .o_vd_hero_icon,
+.o_vd_summary_card.o_vd_lsum_on .o_vd_steps_panel > .o_vd_hero_head > .o_vd_hero_title {
+    display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   3. BỐ CỤC POPUP XEM NHANH (chỉ trong popup dashboard)
+   --------------------------------------------------------------------------- */
+.o_vd_preview_body_form {
+    background: #f5f7fa;
+}
+.o_vd_preview_body_form .o_vd_layout_grid {
+    /* Tóm tắt → cột trái hẹp (~38%), báo giá rộng như ảnh mẫu. Đang nhập/sửa → 50/50. */
+    .o_vd_main_panel:has(.o_vd_lsum_on) {
+        grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) !important;
+    }
+    /* Cột trái thành nền trong suốt — các thẻ tự đứng riêng như ảnh mẫu. */
+    .o_vd_main_panel .o_vd_summary_card {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    .o_vd_main_panel .o_vd_summary_card .o_vd_intake_inline .o_vd_steps_panel {
+        background: #fff !important;
+        border: 1px solid $vdc-line !important;
+        border-radius: $vdc-radius !important;
+        box-shadow: $vdc-shadow !important;
+    }
+    .o_vd_main_panel .o_vd_quote_panel {
+        background: #fff !important;
+        border: 1px solid $vdc-line !important;
+        border-radius: $vdc-radius !important;
+        box-shadow: $vdc-shadow !important;
+    }
+    .o_vd_main_panel .o_vd_quote_panel > .o_vd_quote_head {
+        height: auto !important;
+        padding: 1.15rem 1.4rem !important;
+        background: #fff !important;
+        border-bottom: 1px solid $vdc-line !important;
+        border-radius: $vdc-radius $vdc-radius 0 0 !important;
+        color: $vdc-ink !important;
+        gap: 0.85rem !important;
+        > i {
+            width: 48px;
+            height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: $vdc-teal-s;
+            color: $vdc-teal !important;
+            font-size: 1.35rem !important;
+        }
+        > span:not(.o_vd_draft_badge):not(.o_vd_lock_badge):not(.o_vd_quote_cur) {
+            color: $vdc-ink !important;
+            font-size: 1.5rem !important;
+            font-weight: 800 !important;
+            text-transform: none !important;
+            letter-spacing: -0.01em !important;
+        }
+        > span.o_vd_quote_cur { color: $vdc-muted !important; opacity: 1; }
+        > span.o_vd_quote_cur b { color: $vdc-ink; }
+        > span.o_vd_lock_badge {
+            margin-left: 0 !important;
+            padding: 0.2rem 0.75rem;
+            border-radius: 999px;
+            background: #e6f4ee;
+            color: #23795a !important;
+            font-weight: 700 !important;
+        }
+    }
+    .o_vd_main_panel .o_vd_quote_panel .o_vd_quote_body { padding: 0 !important; }
+    .o_vd_main_panel .o_vd_quote_panel .o_vd_quote_actions {
+        margin: 0 !important;
+        padding: 0.75rem 1.4rem 1rem;
+        border-top: 1px solid #eef1f4;
+        .btn {
+            padding: 0.4rem 0.9rem;
+            border: 1px solid #e4e7ec;
+            border-radius: 9px;
+            background: #fff;
+            color: #475467;
+            font-size: 0.95rem;
+            font-weight: 600;
+            &:hover { border-color: $vdc-teal; color: $vdc-teal; }
+        }
+    }
+}
+
+/* Tiêu đề "Thông tin tư vấn" (bảng nhập) + "Lưu ý / Ghi chú" trong popup → kiểu trắng
+   như ảnh mẫu (thay thanh tím). Đang tóm tắt: thanh này chỉ còn nút Copy / Cúp máy. */
+.o_vd_preview_body_form .o_vd_layout_grid .o_vd_intake_inline .o_vd_steps_panel > .o_vd_hero_head,
+.o_vd_preview_body_form .o_vd_layout_grid .o_vd_negotiate_panel .o_vd_nego_head {
+    height: auto !important;
+    min-height: 3.2rem !important;
+    max-height: none !important;
+    padding: 0.75rem 1.4rem !important;
+    background: #fff !important;
+    color: $vdc-ink !important;
+    border: 0 !important;
+    border-bottom: 1px solid $vdc-line !important;
+    border-radius: $vdc-radius $vdc-radius 0 0 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    .o_vd_hero_title,
+    > span {
+        color: $vdc-ink !important;
+        font-size: 1.3rem !important;
+        font-weight: 800 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+    }
+    .o_vd_hero_icon,
+    > i { color: $vdc-teal !important; }
+}
+.o_vd_preview_body_form .o_vd_layout_grid .o_vd_summary_card.o_vd_lsum_on .o_vd_intake_inline .o_vd_steps_panel > .o_vd_hero_head {
+    min-height: 0 !important;
+    justify-content: flex-end !important;
+    padding: 0.6rem 1rem !important;
+}
+.o_vd_preview_body_form .o_vd_layout_grid .o_vd_main_panel .o_vd_negotiate_panel {
+    background: #fff !important;
+    border: 1px solid $vdc-line !important;
+    border-radius: $vdc-radius !important;
+    box-shadow: $vdc-shadow !important;
+}
+

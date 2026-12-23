@@ -1,57 +1,120 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- BẢNG BÁO GIÁ GỐC (xanh) — sửa trực tiếp trong ô. Cột "Tổng Tiền" gộp
-         (rowspan) bên phải đúng như bảng cũ. -->
+    <!-- BẢNG BÁO GIÁ CHI TIẾT (ảnh mẫu user 2026-12-23): Hạng mục · ĐVT · Khối lượng ·
+         Đơn giá · Thành tiền; nhóm "Theo công thức" + nhóm "Phát sinh & chi phí khác";
+         chân bảng = Tổng báo giá + Lưu + Tải PDF. -->
     <t t-name="vd_crm_lead.VdQuoteTable">
-        <table class="o_vd_qtbl">
-            <thead>
-                <tr>
-                    <th class="o_vd_qtbl_h o_vd_qtbl_l">Nội dung</th>
-                    <th class="o_vd_qtbl_h o_vd_qtbl_c">Diện tích</th>
-                    <th class="o_vd_qtbl_h o_vd_qtbl_r">Đơn giá (VNĐ)</th>
-                    <th class="o_vd_qtbl_h o_vd_qtbl_r">Thành Tiền (VNĐ)</th>
-                    <th class="o_vd_qtbl_h o_vd_qtbl_c o_vd_qtbl_toth">Tổng Tiền</th>
-                </tr>
-            </thead>
-            <tbody>
-                <t t-foreach="lines" t-as="line" t-key="line.id">
+        <div class="o_vd_qt" t-ref="root">
+            <table class="o_vd_qt_tbl">
+                <thead>
                     <tr>
-                        <td class="o_vd_qtbl_td o_vd_qtbl_name">
-                            <input type="text" class="o_vd_qtbl_in"
-                                   t-att-value="line.data.name || ''"
-                                   t-on-change="(ev) => this.onEditText(line, 'name', ev)"/>
-                        </td>
-                        <td class="o_vd_qtbl_td o_vd_qtbl_c">
-                            <input type="text" class="o_vd_qtbl_in o_vd_qtbl_in_c"
-                                   t-att-value="line.data.area_label || ''"
-                                   t-on-change="(ev) => this.onEditText(line, 'area_label', ev)"/>
-                        </td>
-                        <td class="o_vd_qtbl_td o_vd_qtbl_r">
-                            <input type="text" inputmode="numeric"
-                                   class="o_vd_qtbl_in o_vd_qtbl_in_r"
-                                   t-att-value="fmt(line.data.unit_price)"
-                                   t-on-input="(ev) => this.onInputPrice(line, ev)"
-                                   t-on-change="(ev) => this.onEditPrice(line, ev)"/>
-                        </td>
-                        <td class="o_vd_qtbl_td o_vd_qtbl_r o_vd_qtbl_amt">
-                            <t t-esc="fmt(lineAmount(line))"/>
-                        </td>
-                        <t t-if="line_index === 0">
-                            <td class="o_vd_qtbl_td o_vd_qtbl_total"
-                                t-att-rowspan="lines.length">
-                                <t t-esc="fmt(total)"/> VNĐ
-                            </td>
-                        </t>
+                        <th>Hạng mục</th>
+                        <th class="o_c">ĐVT</th>
+                        <th class="o_r">Khối lượng</th>
+                        <th class="o_r">Đơn giá</th>
+                        <th class="o_r">Thành tiền</th>
+                        <th class="o_vd_qt_del"/>
                     </tr>
-                </t>
-                <tr t-if="!lines.length">
-                    <td colspan="5" class="o_vd_qtbl_empty">
-                        Chưa có dòng — bấm <b>🔄 Đặt lại theo thông tin</b> để dựng bảng.
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    <tr class="o_vd_qt_sec o_vd_qt_sec_f">
+                        <td colspan="4"><span class="o_vd_qt_fx">ƒx</span>Theo công thức <i class="fa fa-lock"/></td>
+                        <td class="o_r"><t t-esc="fmt(sumOf(formulaLines))"/></td>
+                        <td/>
+                    </tr>
+                    <tr t-foreach="formulaLines" t-as="line" t-key="line.id" class="o_vd_qt_row">
+                        <td>
+                            <input class="o_vd_qt_in o_vd_qt_flat o_vd_qt_nm" t-att-value="line.data.name"
+                                   t-att-disabled="readonly"
+                                   t-on-change="(ev) => this.onEditName(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, false)"/>
+                        </td>
+                        <td class="o_c o_vd_qt_uom"><t t-esc="line.data.uom || 'm²'"/></td>
+                        <td class="o_r">
+                            <input class="o_vd_qt_in o_vd_qt_flat o_r" t-att-value="qtyLabel(line)"
+                                   t-att-disabled="readonly"
+                                   t-on-change="(ev) => this.onEditLabel(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, false)"/>
+                        </td>
+                        <td class="o_r">
+                            <input class="o_vd_qt_in o_vd_qt_flat o_r" inputmode="numeric"
+                                   t-att-value="fmt(line.data.unit_price)" t-att-disabled="readonly"
+                                   t-on-input="(ev) => this.onLive(line, 'unit_price', ev)"
+                                   t-on-change="(ev) => this.onEditPrice(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, false)"/>
+                        </td>
+                        <td class="o_r o_vd_qt_amt"><t t-esc="fmt(lineAmount(line))"/></td>
+                        <td/>
+                    </tr>
+                    <tr t-if="!formulaLines.length" class="o_vd_qt_empty">
+                        <td colspan="6">Chưa có dòng — bấm <b>Đặt lại theo thông tin</b> để dựng bảng.</td>
+                    </tr>
+                    <tr class="o_vd_qt_sec o_vd_qt_sec_x">
+                        <td colspan="4"><i class="fa fa-pencil"/>Phát sinh &amp; chi phí khác</td>
+                        <td class="o_r"><t t-esc="fmt(sumOf(extraLines))"/></td>
+                        <td/>
+                    </tr>
+                    <tr t-foreach="extraLines" t-as="line" t-key="line.id" class="o_vd_qt_row o_vd_qt_x">
+                        <td>
+                            <input class="o_vd_qt_in o_vd_qt_box o_vd_qt_nm" t-att-value="line.data.name"
+                                   placeholder="Hạng mục" t-att-disabled="readonly"
+                                   t-on-change="(ev) => this.onEditName(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, true)"/>
+                        </td>
+                        <td class="o_c">
+                            <input class="o_vd_qt_in o_vd_qt_box o_c" t-att-value="line.data.uom || ''"
+                                   placeholder="ĐVT" t-att-disabled="readonly"
+                                   t-on-change="(ev) => this.onEditUom(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, true)"/>
+                        </td>
+                        <td class="o_r">
+                            <input class="o_vd_qt_in o_vd_qt_box o_r" inputmode="decimal"
+                                   t-att-value="fmtQty(line.data.qty)" t-att-disabled="readonly"
+                                   t-on-input="(ev) => this.onLive(line, 'qty', ev)"
+                                   t-on-change="(ev) => this.onEditQty(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, true)"/>
+                        </td>
+                        <td class="o_r">
+                            <input class="o_vd_qt_in o_vd_qt_box o_r" inputmode="numeric"
+                                   t-att-value="fmt(line.data.unit_price)" t-att-disabled="readonly"
+                                   t-on-input="(ev) => this.onLive(line, 'unit_price', ev)"
+                                   t-on-change="(ev) => this.onEditPrice(line, ev)"
+                                   t-on-keydown="(ev) => this.onKeydown(ev, true)"/>
+                        </td>
+                        <td class="o_r o_vd_qt_amt"><t t-esc="fmt(lineAmount(line))"/></td>
+                        <td class="o_vd_qt_del">
+                            <button t-if="!readonly" class="o_vd_qt_trash" title="Xoá dòng"
+                                    t-on-click="() => this.removeLine(line)">
+                                <i class="fa fa-trash-o"/>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr t-if="!readonly" class="o_vd_qt_addrow">
+                        <td colspan="6">
+                            <button class="o_vd_qt_add" t-on-click="() => this.addLine()">
+                                <i class="fa fa-plus"/>Thêm dòng
+                            </button>
+                            <span class="o_vd_qt_hint">hoặc nhấn <kbd>Enter</kbd></span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="o_vd_qt_foot">
+                <div class="o_vd_qt_total">
+                    <span>Tổng báo giá</span>
+                    <b><t t-esc="fmt(total)"/> <u>đ</u></b>
+                </div>
+                <div class="o_vd_qt_btns">
+                    <button t-if="!readonly" class="o_vd_qt_btn" t-on-click="() => this.runButton('action_save_quote_edit')">
+                        <i class="fa fa-floppy-o"/>Lưu
+                    </button>
+                    <button class="o_vd_qt_btn o_vd_qt_btn_pdf" t-on-click="() => this.runButton('action_download_quote_now')">
+                        <i class="fa fa-download"/>Tải PDF
+                    </button>
+                </div>
+            </div>
+        </div>
     </t>
 
 </templates>

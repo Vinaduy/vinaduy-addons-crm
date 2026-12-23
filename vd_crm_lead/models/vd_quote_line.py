@@ -23,6 +23,9 @@ class VdQuoteLine(models.Model):
     # SỐ LƯỢNG/diện tích quy đổi — cơ sở để TỰ TÍNH Thành tiền (user spec 2026-09-24).
     qty = fields.Float(string='Số lượng', default=1.0, digits=(12, 2))
     unit_price = fields.Float(string='Đơn giá (VNĐ)', digits=(16, 0))
+    # Đơn vị tính (m², Gói, Bộ…) — dòng "Phát sinh & chi phí khác" NV tự gõ; dòng công
+    # thức để trống = m². (bảng báo giá mới 2026-12-23)
+    uom = fields.Char(string='ĐVT')
     # Thành tiền TỰ ĐỘNG = SL × Đơn giá (sửa SL/Đơn giá là tính lại ngay).
     amount = fields.Float(
         string='Thành tiền (VNĐ)', digits=(16, 0),
