@@ -7031,7 +7031,7 @@ class CrmLead(models.Model):
                      src_total['quet'], src_total['facebook'],
                      src_total['tiktok'], src_total['zalo'])]
         # Báo cáo copy gửi Zalo KHÔNG kèm chi phí/data (user 2026-10-12) — chi phí
-        # chỉ xem ở phần "Thử chi phí mẫu" của tab Chia số, không gửi ra ngoài.
+        # chỉ xem ở phần "Chi phí quảng cáo" của tab Chia số, không gửi ra ngoài.
         if nv_rows:
             lines.append('')
             lines.append('Chia cho NV:')
@@ -7115,9 +7115,11 @@ class CrmLead(models.Model):
         }
 
     @api.model
-    def vd_dist_report(self):
-        """Tab CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) — 7 ngày gần nhất.
+    def vd_dist_report(self, period='week', date_from=None, date_to=None):
+        """Tab CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23).
 
+        Kỳ xem: 'week' = 7 ngày gần nhất · 'month' = tháng này (mùng 1 → hôm nay)
+        · 'custom' = [date_from, date_to] (YYYY-MM-DD), tối đa 93 ngày.
         - nvs: số đã chia theo NV × nguồn × ngày. Đếm lead THẬT (active) đã gán
           NV, từ Pancake hoặc Excel, theo ngày tạo (giờ VN). Gồm NV có số trong
           kỳ + NV trong vòng chia đang bật nhận số.
@@ -7130,13 +7132,24 @@ class CrmLead(models.Model):
         from datetime import datetime as _dt, time as _time
         vn = pytz.timezone('Asia/Ho_Chi_Minh')
         today = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
-        days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        if period == 'custom':
+            if not (date_from and date_to):
+                raise UserError(_('Chọn đủ Từ ngày và Đến ngày.'))
+            first, last = sorted([fields.Date.to_date(date_from), fields.Date.to_date(date_to)])
+            if (last - first).days >= 93:
+                raise UserError(_('Chỉ xem tối đa 93 ngày một lần.'))
+        elif period == 'month':
+            first, last = today.replace(day=1), today
+        else:
+            period, first, last = 'week', today - timedelta(days=6), today
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
 
         def _utc(d):
             return vn.localize(_dt.combine(d, _time(0, 0))).astimezone(
                 pytz.utc).replace(tzinfo=None)
 
         srcs = ('zalo', 'tiktok', 'facebook', 'quet')
+        n_days = len(days)
         self.flush_model()
         self.env.cr.execute("""
             SELECT (l.create_date AT TIME ZONE 'UTC'
@@ -7159,12 +7172,12 @@ class CrmLead(models.Model):
                AND (l.vd_pancake_page_id IS NOT NULL OR l.vd_from_excel)
                AND l.create_date >= %s AND l.create_date < %s
              GROUP BY 1, 2, 3
-        """, (_utc(days[0]), _utc(today + timedelta(days=1))))
+        """, (_utc(first), _utc(last + timedelta(days=1))))
         col = {d: i for i, d in enumerate(days)}
-        cube = {}   # cube[uid][kenh] = [n × 7 ngày]
+        cube = {}   # cube[uid][kenh] = [n × số ngày]
         for d, uid, kenh, n in self.env.cr.fetchall():
             if kenh in srcs:
-                cube.setdefault(uid, {k: [0] * 7 for k in srcs})[kenh][col[d]] = n
+                cube.setdefault(uid, {k: [0] * n_days for k in srcs})[kenh][col[d]] = n
 
         Users = self.env['res.users'].sudo()
         internal = [('share', '=', False), ('active', '=', True)]
@@ -7200,7 +7213,7 @@ class CrmLead(models.Model):
 
         rows = []
         for u in Users.browse(list(cube)) | pool.filtered('vd_can_receive_pancake'):
-            cells = cube.get(u.id) or {k: [0] * 7 for k in srcs}
+            cells = cube.get(u.id) or {k: [0] * n_days for k in srcs}
             total = sum(sum(c) for c in cells.values())
             rows.append(((_team(u), total, _short(u)), {
                 'uid': u.id, 'name': _short(u),
@@ -7208,8 +7221,9 @@ class CrmLead(models.Model):
             }))
         rows.sort(key=lambda r: r[0])
         return {
+            'period': period, 'date_from': first.isoformat(), 'date_to': last.isoformat(),
             'dates': [{'iso': d.isoformat(), 'day': '%d/%d' % (d.day, d.month),
-                       'is_today': d == today} for d in days],
+                       'is_today': d == today, 'is_weekend': d.weekday() >= 5} for d in days],
             'nvs': [r for _k, r in rows],
             'toggles': toggles,
             'alert': self._vd_pancake_sync_alert(),

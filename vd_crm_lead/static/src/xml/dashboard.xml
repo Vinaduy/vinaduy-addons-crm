@@ -2454,32 +2454,20 @@
     </t>
 
     <!-- ============================================================
-         TAB CHIA SỐ — "Quảng cáo & chia số" (user 2026-12-23, theo ảnh mẫu).
-         Data: state.distRep (vd_dist_report, 7 ngày) → distView().
-         ⚙️ = bật/tắt nhận số từng NV · 📋 = báo cáo data ngày gửi Zalo ·
-         "Thử chi phí mẫu" = nhập tiền nạp QC FB + phân bổ theo kỳ ·
-         băng đỏ CHỈ hiện khi có sự cố.
+         TAB CHIA SỐ — "Quảng cáo & chia số" (user 2026-12-23, theo ảnh mẫu, nền trắng).
+         Data: state.distRep (vd_dist_report: Tuần | Tháng | lọc từ–đến) → distView().
+         ⚙️ / 📋 / Chi phí quảng cáo mở RIÊNG nội dung của nút (ẩn báo cáo bên dưới).
+         Màu ô theo ngày (bảng FB): 0 đỏ đậm · 1–2 đỏ nhạt · 3–4 xanh nhạt · ≥5 xanh
+         đậm; bảng theo nguồn chỉ kẻ ô; NV tắt = mờ xám. Băng đỏ CHỈ khi có sự cố.
          ============================================================ -->
     <t t-name="vd_crm_lead.DistPage">
         <t t-set="rep" t-value="state.distRep"/>
         <t t-set="dv" t-value="distView()"/>
         <div class="o_vd_ds">
-            <t t-if="rep">
-                <div t-if="rep.alert.stopped" class="o_vd_ds_alert">
-                    <b>⛔ Dừng chia số Pancake</b> — đã <b t-esc="rep.alert.hours"/> giờ không bắt được số nào dù vẫn có
-                    <b t-esc="rep.alert.convs_24h"/> hội thoại về trong 24h. Lần cuối có số: <b t-esc="rep.alert.last_phone or '—'"/>.
-                    Kiểm tra Pancake (tự lấy SĐT / webhook).
-                </div>
-                <div t-foreach="rep.alert.silent" t-as="s" t-key="s.platform" class="o_vd_ds_alert">
-                    <b>⚠️ Nguồn <t t-esc="s.label"/> thiếu số</b> — <t t-esc="s.n"/> ngày không có số
-                    (<t t-esc="s.empty_days.join(', ')"/>), lần cuối có số <b t-esc="s.last_date"/>. Chủ nhật không tính.
-                </div>
-            </t>
-
             <div class="o_vd_ds_head">
                 <div>
                     <h2 class="o_vd_ds_title">Quảng cáo &amp; chia số</h2>
-                    <div t-if="dv" class="o_vd_ds_sub"><t t-esc="dv.days"/> ngày · <t t-esc="dv.range"/></div>
+                    <div t-if="dv and !state.distPanel" class="o_vd_ds_sub"><t t-esc="dv.days"/> ngày · <t t-esc="dv.range"/></div>
                 </div>
                 <div class="o_vd_ds_actions">
                     <button type="button" t-att-class="'o_vd_ds_btn o_vd_ds_btn_icon' + (state.distPanel === 'toggles' ? ' o_on' : '')"
@@ -2489,7 +2477,7 @@
                             title="Báo cáo data ngày gửi Zalo"
                             t-on-click="() => this.toggleDistPanel('report')"><i class="fa fa-clipboard"/></button>
                     <button type="button" t-att-class="'o_vd_ds_btn' + (state.distPanel === 'cost' ? ' o_on' : '')"
-                            t-on-click="() => this.toggleDistPanel('cost')"><i class="fa fa-calculator"/> Thử chi phí mẫu</button>
+                            t-on-click="() => this.toggleDistPanel('cost')"><i class="fa fa-bullhorn"/> Chi phí quảng cáo</button>
                 </div>
             </div>
 
@@ -2497,86 +2485,152 @@
             <t t-if="state.distPanel === 'report'" t-call="vd_crm_lead.DistCopy"/>
             <t t-if="state.distPanel === 'cost'" t-call="vd_crm_lead.DistCost"/>
 
-            <div t-if="!dv" class="o_vd_ds_card o_vd_ds_loading">Đang tải…</div>
-            <t t-else="">
-                <section class="o_vd_ds_card o_vd_ds_overview">
-                    <div class="o_vd_ds_hero">
-                        <div class="o_vd_ds_hero_lbl"><i class="fa fa-calendar"/> <t t-esc="dv.hero.label"/></div>
-                        <div class="o_vd_ds_hero_num"><b t-esc="dv.hero.total"/><span>số đã chia</span></div>
-                        <div class="o_vd_ds_hero_nv"><t t-esc="dv.hero.nv"/> nhân viên nhận số</div>
-                        <svg class="o_vd_ds_hero_art" viewBox="0 0 230 300" aria-hidden="true">
-                            <g fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.4)" stroke-width="1.2" stroke-linejoin="round">
-                                <path d="M30 64 L92 86 V300 H30 Z"/>
-                                <path d="M92 86 L120 74 V300 H92 Z" fill="rgba(255,255,255,.12)"/>
-                                <path d="M30 64 L58 52 L120 74 L92 86 Z" fill="rgba(255,255,255,.16)"/>
-                                <path d="M136 120 L214 96 V300 H136 Z"/>
-                                <path d="M118 112 L136 120 V300 H118 Z" fill="rgba(255,255,255,.12)"/>
-                                <path d="M118 112 L196 88 L214 96 L136 120 Z" fill="rgba(255,255,255,.16)"/>
-                            </g>
-                            <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1">
-                                <path d="M30 88 L92 110 M30 112 L92 134 M30 136 L92 158 M30 160 L92 182 M30 184 L92 206 M30 208 L92 230 M30 232 L92 254 M30 256 L92 278 M51 71 V300 M71 79 V300"/>
-                                <path d="M92 110 L120 98 M92 134 L120 122 M92 158 L120 146 M92 182 L120 170 M92 206 L120 194 M92 230 L120 218 M92 254 L120 242 M92 278 L120 266"/>
-                                <path d="M136 144 L214 120 M136 168 L214 144 M136 192 L214 168 M136 216 L214 192 M136 240 L214 216 M136 264 L214 240 M136 288 L214 264 M162 112 V300 M188 104 V300"/>
-                                <path d="M118 136 L136 144 M118 160 L136 168 M118 184 L136 192 M118 208 L136 216 M118 232 L136 240 M118 256 L136 264 M118 280 L136 288"/>
-                            </g>
-                        </svg>
+            <t t-if="!state.distPanel">
+                <t t-if="rep">
+                    <div t-if="rep.alert.stopped" class="o_vd_ds_alert">
+                        <b>⛔ Dừng chia số Pancake</b> — đã <b t-esc="rep.alert.hours"/> giờ không bắt được số nào dù vẫn có
+                        <b t-esc="rep.alert.convs_24h"/> hội thoại về trong 24h. Lần cuối có số: <b t-esc="rep.alert.last_phone or '—'"/>.
+                        Kiểm tra Pancake (tự lấy SĐT / webhook).
                     </div>
-                    <div class="o_vd_ds_chart">
-                        <div class="o_vd_ds_chart_head">
-                            <h3 class="o_vd_ds_h3">Số đã chia mỗi ngày</h3>
-                            <button type="button" t-att-class="'o_vd_ds_pill' + (dv.hero.week ? ' o_on' : '')"
-                                    t-on-click="() => this.setDistDay(null)">Cả tuần</button>
-                        </div>
-                        <div class="o_vd_ds_bars">
-                            <button type="button" t-foreach="dv.bars" t-as="b" t-key="b.iso"
-                                    t-att-class="'o_vd_ds_bar' + (b.today ? ' o_today' : '') + (b.sel ? ' o_sel' : '') + (!dv.hero.week and !b.sel ? ' o_dim' : '')"
-                                    t-att-title="'Xem riêng ngày ' + b.day"
-                                    t-on-click="() => this.setDistDay(b_index)">
-                                <span class="o_vd_ds_bar_val" t-esc="b.total"/>
-                                <span class="o_vd_ds_bar_col"><span class="o_vd_ds_bar_fill" t-att-style="'height:' + b.pct + '%'"/></span>
-                                <span class="o_vd_ds_bar_day" t-esc="b.day"/>
-                            </button>
-                        </div>
+                    <div t-foreach="rep.alert.silent" t-as="s" t-key="s.platform" class="o_vd_ds_alert">
+                        <b>⚠️ Nguồn <t t-esc="s.label"/> thiếu số</b> — <t t-esc="s.n"/> ngày không có số
+                        (<t t-esc="s.empty_days.join(', ')"/>), lần cuối có số <b t-esc="s.last_date"/>. Chủ nhật không tính.
                     </div>
-                </section>
+                </t>
 
-                <section class="o_vd_ds_card">
-                    <div class="o_vd_ds_card_head">
-                        <span class="o_vd_ds_ico">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#fff"/><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-2.9 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.4 0-1.9.9-1.9 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>
-                        </span>
-                        <div>
-                            <h3 class="o_vd_ds_h3">Số Facebook tự động đẩy về</h3>
-                            <div class="o_vd_ds_card_sub">Đối chiếu với báo cáo quảng cáo Facebook</div>
-                        </div>
+                <div class="o_vd_ds_filter">
+                    <div class="o_vd_ds_seg">
+                        <button type="button" t-att-class="'o_vd_ds_seg_btn' + (state.distPeriod === 'week' ? ' o_on' : '')"
+                                t-on-click="() => this.loadDistReport('week')">Tuần</button>
+                        <button type="button" t-att-class="'o_vd_ds_seg_btn' + (state.distPeriod === 'month' ? ' o_on' : '')"
+                                t-on-click="() => this.loadDistReport('month')">Tháng</button>
                     </div>
-                    <t t-set="tbl" t-value="dv.fb"/>
-                    <t t-call="vd_crm_lead.DistTable"/>
-                </section>
+                    <div t-att-class="'o_vd_ds_range' + (state.distPeriod === 'custom' ? ' o_on' : '')">
+                        <i class="fa fa-calendar"/>
+                        <input type="date" class="o_vd_ds_input" t-att-value="state.distFrom"
+                               t-on-change="(ev) => this.state.distFrom = ev.target.value"/>
+                        <span>→</span>
+                        <input type="date" class="o_vd_ds_input" t-att-value="state.distTo"
+                               t-on-change="(ev) => this.state.distTo = ev.target.value"/>
+                        <button type="button" class="o_vd_ds_btn o_vd_ds_btn_primary" t-on-click="() => this.applyDistRange()">Lọc</button>
+                    </div>
+                </div>
 
-                <section class="o_vd_ds_card">
-                    <div class="o_vd_ds_card_head">
-                        <span class="o_vd_ds_ico o_vd_ds_ico_box">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                        </span>
-                        <div>
-                            <h3 class="o_vd_ds_h3">Số đã chia theo nguồn</h3>
-                            <div class="o_vd_ds_card_sub">Tổng đã bao gồm các số Facebook ở bảng trên</div>
+                <div t-if="!dv" class="o_vd_ds_card o_vd_ds_loading">Đang tải…</div>
+                <t t-else="">
+                    <section class="o_vd_ds_card o_vd_ds_overview">
+                        <div class="o_vd_ds_hero">
+                            <div class="o_vd_ds_hero_lbl"><i class="fa fa-calendar"/> <t t-esc="dv.hero.label"/></div>
+                            <div class="o_vd_ds_hero_num"><b t-esc="dv.hero.total"/><span>số đã chia</span></div>
+                            <div class="o_vd_ds_hero_nv"><t t-esc="dv.hero.nv"/> nhân viên nhận số</div>
+                            <svg class="o_vd_ds_hero_art" viewBox="0 0 230 300" aria-hidden="true">
+                                <g fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.4)" stroke-width="1.2" stroke-linejoin="round">
+                                    <path d="M30 64 L92 86 V300 H30 Z"/>
+                                    <path d="M92 86 L120 74 V300 H92 Z" fill="rgba(255,255,255,.12)"/>
+                                    <path d="M30 64 L58 52 L120 74 L92 86 Z" fill="rgba(255,255,255,.16)"/>
+                                    <path d="M136 120 L214 96 V300 H136 Z"/>
+                                    <path d="M118 112 L136 120 V300 H118 Z" fill="rgba(255,255,255,.12)"/>
+                                    <path d="M118 112 L196 88 L214 96 L136 120 Z" fill="rgba(255,255,255,.16)"/>
+                                </g>
+                                <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1">
+                                    <path d="M30 88 L92 110 M30 112 L92 134 M30 136 L92 158 M30 160 L92 182 M30 184 L92 206 M30 208 L92 230 M30 232 L92 254 M30 256 L92 278 M51 71 V300 M71 79 V300"/>
+                                    <path d="M92 110 L120 98 M92 134 L120 122 M92 158 L120 146 M92 182 L120 170 M92 206 L120 194 M92 230 L120 218 M92 254 L120 242 M92 278 L120 266"/>
+                                    <path d="M136 144 L214 120 M136 168 L214 144 M136 192 L214 168 M136 216 L214 192 M136 240 L214 216 M136 264 L214 240 M136 288 L214 264 M162 112 V300 M188 104 V300"/>
+                                    <path d="M118 136 L136 144 M118 160 L136 168 M118 184 L136 192 M118 208 L136 216 M118 232 L136 240 M118 256 L136 264 M118 280 L136 288"/>
+                                </g>
+                            </svg>
                         </div>
-                    </div>
-                    <div class="o_vd_ds_chips">
-                        <button type="button" t-foreach="dv.chips" t-as="c" t-key="c.key"
-                                t-att-class="'o_vd_ds_chip' + (c.on ? ' o_on' : '')"
-                                t-on-click="() => this.setDistSrc(c.key)"><t t-esc="c.label"/><b t-esc="c.total"/></button>
-                    </div>
-                    <t t-set="tbl" t-value="dv.src"/>
-                    <t t-call="vd_crm_lead.DistTable"/>
-                </section>
+                        <div class="o_vd_ds_chart">
+                            <div class="o_vd_ds_chart_head">
+                                <h3 class="o_vd_ds_h3">Số đã chia mỗi ngày</h3>
+                                <button type="button" t-att-class="'o_vd_ds_pill' + (dv.hero.whole ? ' o_on' : '')"
+                                        t-on-click="() => this.setDistDay(null)" t-esc="dv.wholeLabel"/>
+                            </div>
+                            <div t-att-class="'o_vd_ds_bars' + dv.density">
+                                <button type="button" t-foreach="dv.bars" t-as="b" t-key="b.iso"
+                                        t-att-class="'o_vd_ds_bar' + (b.today ? ' o_today' : '') + (b.sel ? ' o_sel' : '') + (!dv.hero.whole and !b.sel ? ' o_dim' : '')"
+                                        t-att-title="b.day + ': ' + b.total + ' số'"
+                                        t-on-click="() => this.setDistDay(b_index)">
+                                    <span t-if="dv.showVal" class="o_vd_ds_bar_val" t-esc="b.total"/>
+                                    <span class="o_vd_ds_bar_col"><span class="o_vd_ds_bar_fill" t-att-style="'height:' + b.pct + '%'"/></span>
+                                    <span class="o_vd_ds_bar_day" t-esc="b.label"/>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="o_vd_ds_pie">
+                            <h3 class="o_vd_ds_h3">Tỷ lệ theo nguồn</h3>
+                            <div class="o_vd_ds_pie_body">
+                                <svg class="o_vd_ds_donut" viewBox="0 0 120 120" aria-hidden="true">
+                                    <circle class="o_vd_ds_donut_bg" cx="60" cy="60" r="46"/>
+                                    <circle t-foreach="dv.donut.segs" t-as="g" t-key="g.key" class="o_vd_ds_donut_seg"
+                                            cx="60" cy="60" r="46" t-att-stroke="g.color"
+                                            t-att-stroke-dasharray="g.dash" t-att-stroke-dashoffset="g.offset"/>
+                                    <text class="o_vd_ds_donut_num" x="60" y="62" t-esc="dv.hero.total"/>
+                                    <text class="o_vd_ds_donut_lbl" x="60" y="78">số</text>
+                                </svg>
+                                <ul class="o_vd_ds_pie_legend">
+                                    <li t-foreach="dv.donut.items" t-as="g" t-key="g.key"
+                                        t-att-class="state.distSrc === g.key ? 'o_on' : ''"
+                                        t-att-title="'Xem bảng theo nguồn ' + g.label"
+                                        t-on-click="() => this.setDistSrc(g.key)">
+                                        <i t-att-style="'background:' + g.color"/>
+                                        <span t-esc="g.label"/>
+                                        <b t-esc="g.n"/>
+                                        <em><t t-esc="g.pct"/>%</em>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="o_vd_ds_card">
+                        <div class="o_vd_ds_card_head">
+                            <span class="o_vd_ds_ico">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-2.9 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.4 0-1.9.9-1.9 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="o_vd_ds_h3">Số Facebook tự động đẩy về</h3>
+                                <div class="o_vd_ds_card_sub">Đối chiếu với báo cáo quảng cáo Facebook</div>
+                            </div>
+                        </div>
+                        <t t-set="tbl" t-value="dv.fb"/>
+                        <t t-set="tone" t-value="true"/>
+                        <t t-call="vd_crm_lead.DistTable"/>
+                        <div class="o_vd_ds_legend">
+                            <span><i class="o_t0"/>0 số</span>
+                            <span><i class="o_t12"/>1–2</span>
+                            <span><i class="o_t34"/>3–4</span>
+                            <span><i class="o_t5"/>≥5</span>
+                            <span class="o_vd_ds_legend_note">· Viền xanh = hôm nay · Dòng mờ = NV đang tắt nhận số</span>
+                        </div>
+                    </section>
+
+                    <section class="o_vd_ds_card">
+                        <div class="o_vd_ds_card_head">
+                            <span class="o_vd_ds_ico o_vd_ds_ico_box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="o_vd_ds_h3">Số đã chia theo nguồn</h3>
+                                <div class="o_vd_ds_card_sub">Tổng đã bao gồm các số Facebook ở bảng trên</div>
+                            </div>
+                        </div>
+                        <div class="o_vd_ds_chips">
+                            <button type="button" t-foreach="dv.chips" t-as="c" t-key="c.key"
+                                    t-att-class="'o_vd_ds_chip' + (c.on ? ' o_on' : '')"
+                                    t-on-click="() => this.setDistSrc(c.key)"><t t-esc="c.label"/><b t-esc="c.total"/></button>
+                        </div>
+                        <t t-set="tbl" t-value="dv.src"/>
+                        <t t-set="tone" t-value="false"/>
+                        <t t-call="vd_crm_lead.DistTable"/>
+                    </section>
+                </t>
             </t>
         </div>
     </t>
 
-    <!-- Bảng NV × 7 ngày + Tổng (dùng chung 2 thẻ). vars: dv, tbl {rows, col, total} -->
+    <!-- Bảng NV × ngày + Tổng (dùng chung 2 thẻ). vars: dv, tbl {rows, col, total},
+         tone (true = tô màu ô theo mức số/ngày). -->
     <t t-name="vd_crm_lead.DistTable">
         <div t-if="!tbl.rows.length" class="o_vd_ds_empty">Chưa có số nào trong <t t-esc="dv.days"/> ngày.</div>
         <div t-else="" class="o_vd_ds_tblwrap">
@@ -2584,7 +2638,8 @@
                 <thead>
                     <tr>
                         <th class="o_vd_ds_nv">Nhân viên</th>
-                        <th t-foreach="dv.bars" t-as="b" t-key="b.iso" t-att-class="b.sel ? 'o_sel' : ''" t-esc="b.day"/>
+                        <th t-foreach="dv.bars" t-as="b" t-key="b.iso" t-esc="b.day"
+                            t-att-class="(b.today ? 'o_today' : '') + (b.weekend ? ' o_weekend' : '') + (b.sel ? ' o_sel' : '')"/>
                         <th class="o_vd_ds_sum">Tổng</th>
                     </tr>
                 </thead>
@@ -2592,15 +2647,16 @@
                     <tr t-foreach="tbl.rows" t-as="r" t-key="r.uid" t-att-class="r.off ? 'o_off' : ''"
                         t-att-title="r.off ? 'Đang tắt nhận số' : ''">
                         <td class="o_vd_ds_nv" t-esc="r.name"/>
-                        <td t-foreach="r.cells" t-as="n" t-key="n_index"
-                            t-att-class="(n ? '' : 'o_zero') + (n_index === dv.sel ? ' o_sel' : '')" t-esc="n"/>
+                        <td t-foreach="r.cells" t-as="n" t-key="n_index" t-esc="n"
+                            t-att-class="(tone ? distTone(n) : (n ? '' : 'o_zero')) + (dv.bars[n_index].today ? ' o_today' : '')"/>
                         <td class="o_vd_ds_sum" t-esc="r.total"/>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr>
                         <td class="o_vd_ds_nv">Tổng cộng</td>
-                        <td t-foreach="tbl.col" t-as="n" t-key="n_index" t-att-class="n_index === dv.sel ? 'o_sel' : ''" t-esc="n"/>
+                        <td t-foreach="tbl.col" t-as="n" t-key="n_index" t-esc="n"
+                            t-att-class="(tone ? distTone(n) : '') + (dv.bars[n_index].today ? ' o_today' : '')"/>
                         <td class="o_vd_ds_sum" t-esc="tbl.total"/>
                     </tr>
                 </tfoot>
@@ -2608,15 +2664,24 @@
         </div>
     </t>
 
+    <!-- Đầu thẻ của nội dung riêng (⚙️ / 📋 / Chi phí): tiêu đề + nút quay lại báo cáo. -->
+    <t t-name="vd_crm_lead.DistPanelHead">
+        <div class="o_vd_ds_card_head">
+            <div class="o_vd_ds_grow">
+                <h3 class="o_vd_ds_h3" t-esc="panelTitle"/>
+                <div t-if="panelSub" class="o_vd_ds_card_sub" t-esc="panelSub"/>
+            </div>
+            <button type="button" class="o_vd_ds_btn" t-on-click="() => this.toggleDistPanel(null)">
+                <i class="fa fa-arrow-left"/> Báo cáo</button>
+        </div>
+    </t>
+
     <!-- ⚙️ Bật/tắt nhận số từng NV: từng nguồn hoặc tắt hẳn (cột "Nhận số"). -->
     <t t-name="vd_crm_lead.DistToggles">
-        <section class="o_vd_ds_card o_vd_ds_panel">
-            <div class="o_vd_ds_card_head">
-                <div>
-                    <h3 class="o_vd_ds_h3">Bật/tắt nhận số</h3>
-                    <div class="o_vd_ds_card_sub">Tắt riêng từng nguồn, hoặc tắt hẳn ở cột "Nhận số". NV đang tắt không được chia số tự động.</div>
-                </div>
-            </div>
+        <section class="o_vd_ds_card">
+            <t t-set="panelTitle" t-value="'Bật/tắt nhận số'"/>
+            <t t-set="panelSub" t-value="'Tắt riêng từng nguồn, hoặc tắt hẳn ở cột &quot;Nhận số&quot;. NV đang tắt không được chia số tự động.'"/>
+            <t t-call="vd_crm_lead.DistPanelHead"/>
             <div t-if="!rep" class="o_vd_ds_loading">Đang tải…</div>
             <div t-elif="!rep.toggles.length" class="o_vd_ds_empty">Chưa có nhân viên nào trong vòng chia số.</div>
             <div t-else="" class="o_vd_ds_tblwrap">
@@ -2643,7 +2708,7 @@
                                             t-on-click="() => this.toggleDistFlag(r.uid, f.key)"/>
                                 </td>
                                 <td>
-                                    <button type="button" t-att-class="'o_vd_ds_sw o_vd_ds_sw_main' + (r.can_receive ? ' o_on' : '')"
+                                    <button type="button" t-att-class="'o_vd_ds_sw' + (r.can_receive ? ' o_on' : '')"
                                             t-att-title="r.can_receive ? 'Đang nhận số — bấm để TẮT hẳn' : 'Đang tắt — bấm để BẬT nhận số'"
                                             t-on-click="() => this.toggleDistFlag(r.uid, 'can_receive')"/>
                                 </td>
@@ -2657,9 +2722,11 @@
 
     <!-- 📋 Báo cáo data ngày (văn bản copy gửi Zalo). -->
     <t t-name="vd_crm_lead.DistCopy">
-        <section class="o_vd_ds_card o_vd_ds_panel">
-            <div class="o_vd_ds_card_head">
-                <h3 class="o_vd_ds_h3 o_vd_ds_grow">Báo cáo data ngày gửi Zalo</h3>
+        <section class="o_vd_ds_card">
+            <t t-set="panelTitle" t-value="'Báo cáo data ngày gửi Zalo'"/>
+            <t t-set="panelSub" t-value="false"/>
+            <t t-call="vd_crm_lead.DistPanelHead"/>
+            <div class="o_vd_ds_copybar">
                 <input type="date" class="o_vd_ds_input" t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
                 <button type="button" class="o_vd_ds_btn o_vd_ds_btn_primary" t-att-disabled="!state.adspend"
                         t-on-click="() => this.copyAdspend()"><i class="fa fa-copy"/> Copy</button>
@@ -2669,13 +2736,15 @@
         </section>
     </t>
 
-    <!-- "Thử chi phí mẫu": nhập tiền nạp QC FB thật + phân bổ chi phí theo kỳ nạp. -->
+    <!-- Chi phí quảng cáo: nhập tiền nạp QC FB thật + phân bổ chi phí theo kỳ nạp. -->
     <t t-name="vd_crm_lead.DistCost">
-        <section class="o_vd_ds_card o_vd_ds_panel">
+        <section class="o_vd_ds_card">
+            <t t-set="panelTitle" t-value="'Chi phí quảng cáo Facebook'"/>
+            <t t-set="panelSub" t-value="'Nhập tiền nạp QC theo ngày — hệ thống tự chia ra chi phí cho mỗi data Facebook.'"/>
+            <t t-call="vd_crm_lead.DistPanelHead"/>
             <div t-if="!state.adspend" class="o_vd_ds_loading">Đang tải…</div>
             <div t-else="" class="o_vd_ds_cost">
                 <div class="o_vd_ds_cost_form">
-                    <h3 class="o_vd_ds_h3">Nhập chi phí QC Facebook</h3>
                     <label>Ngày nạp</label>
                     <input type="date" class="o_vd_ds_input" t-att-value="state.adspendDate" t-on-change="onAdspendDate"/>
                     <label>Số tiền nạp (VNĐ)</label>
@@ -2688,7 +2757,7 @@
                     </div>
                 </div>
                 <div class="o_vd_ds_cost_alloc">
-                    <h3 class="o_vd_ds_h3">Phân bổ theo kỳ nạp</h3>
+                    <h4 class="o_vd_ds_h4">Phân bổ theo kỳ nạp</h4>
                     <div t-if="state.periodsLoading and !state.periods" class="o_vd_ds_loading">Đang tính…</div>
                     <t t-elif="state.periods and state.periods.periods.length">
                         <t t-set="pp" t-value="state.periods.periods"/>

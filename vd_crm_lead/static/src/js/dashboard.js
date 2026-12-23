@@ -267,8 +267,11 @@ export class VdCrmDashboard extends Component {
             allTeamLoading: false,
             dashSubView: "nv",      // 'nv' (bảng NV) | 'dist' (chia số)
             // ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) =====
-            distRep: null,          // vd_dist_report: {dates, nvs, toggles, alert}
-            distDay: null,          // index ngày xem riêng trên biểu đồ (null = cả tuần)
+            distRep: null,          // vd_dist_report: {period, date_from, date_to, dates, nvs, toggles, alert}
+            distPeriod: "week",     // kỳ xem: 'week' | 'month' | 'custom'
+            distFrom: "",           // ô lọc từ ngày (YYYY-MM-DD)
+            distTo: "",             // ô lọc đến ngày
+            distDay: null,          // index ngày xem riêng trên biểu đồ (null = cả kỳ)
             distSrc: "all",         // chip nguồn của bảng "theo nguồn"
             distPanel: null,        // panel đang mở: 'toggles' | 'report' | 'cost' | null
             adspend: null,          // vd_adspend_daily: {summary_text, topup_today, cost_per_fb...}
@@ -705,27 +708,55 @@ export class VdCrmDashboard extends Component {
     }
 
     // ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) =====
-    // Nạp khi MỞ tab (chỉ quản lý thấy tab); vào lại trong 60s thì dùng số đang có.
-    async loadDistReport() {
-        const now = Date.now();
-        if (this._distRepAt && now - this._distRepAt < 60000) return;
-        this._distRepAt = now;
+    // Kỳ xem: 'week' (7 ngày) | 'month' (tháng này) | 'custom' (lọc từ–đến). Nạp khi
+    // mở tab / đổi kỳ; vào lại tab trong 60s với cùng kỳ thì dùng số đang có.
+    async loadDistReport(period = this.state.distPeriod) {
+        const args = period === "custom" ? [period, this.state.distFrom, this.state.distTo] : [period];
+        const key = args.join("|");
+        if (this._distRepKey === key && Date.now() - this._distRepAt < 60000) return;
+        this._distRepKey = key;
+        this._distRepAt = Date.now();
+        const req = (this._distReq = (this._distReq || 0) + 1);
         try {
-            this.state.distRep = await this.orm.call("crm.lead", "vd_dist_report", []);
-            this.state.distDay = null;
+            const rep = await this.orm.call("crm.lead", "vd_dist_report", args);
+            if (req !== this._distReq) return;   // đã bấm kỳ khác trong lúc chờ
+            Object.assign(this.state, {
+                distRep: rep, distPeriod: rep.period, distFrom: rep.date_from,
+                distTo: rep.date_to, distDay: null,
+            });
         } catch (e) {
-            this._distRepAt = 0;
-            this.notification.add(e.message || "Lỗi tải báo cáo chia số", { type: "danger" });
+            this._distRepKey = null;
+            this.notification.add((e.data && e.data.message) || e.message || "Lỗi tải báo cáo chia số",
+                                  { type: "danger" });
         }
     }
 
-    // View model: ô tổng (cả tuần | 1 ngày đang chọn), 7 cột/ngày, bảng FB tự
-    // đẩy, bảng theo nguồn (chip). Tên NV đã bỏ tiền tố phòng ban từ server.
+    applyDistRange() {
+        const { distFrom: f, distTo: t } = this.state;
+        if (!f || !t) {
+            this.notification.add("Chọn đủ Từ ngày và Đến ngày.", { type: "warning" });
+            return;
+        }
+        if (Math.abs(Date.parse(t) - Date.parse(f)) / 86400000 >= 93) {
+            this.notification.add("Chỉ xem tối đa 93 ngày một lần.", { type: "warning" });
+            return;
+        }
+        this.loadDistReport("custom");
+    }
+
+    // View model: ô tổng + tròn tỷ lệ nguồn (cả kỳ | 1 ngày đang chọn), cột/ngày,
+    // bảng FB tự đẩy, bảng theo nguồn (chip). Tên NV đã bỏ tiền tố phòng ban.
     distView() {
         const rep = this.state.distRep;
         if (!rep) return null;
+        const n = rep.dates.length;
         const sum = (a) => a.reduce((x, y) => x + y, 0);
-        const srcs = ["zalo", "tiktok", "facebook", "quet"];
+        const SRC = [
+            { key: "zalo", label: "Zalo", color: "#0ea5e9" },
+            { key: "tiktok", label: "TikTok", color: "#e64980" },
+            { key: "facebook", label: "Facebook", color: "#3b5bdb" },
+            { key: "quet", label: "Quét", color: "#2f9e44" },
+        ];
         const table = (pick) => {
             const rows = rep.nvs.map((nv) => {
                 const cells = pick(nv);
@@ -734,35 +765,62 @@ export class VdCrmDashboard extends Component {
             const col = rep.dates.map((_, i) => sum(rows.map((r) => r.cells[i])));
             return { rows, col, total: sum(col) };
         };
-        const all = table((nv) => rep.dates.map((_, i) => sum(srcs.map((k) => nv.cells[k][i]))));
+        const all = table((nv) => rep.dates.map((_, i) => sum(SRC.map((s) => nv.cells[s.key][i]))));
         const sel = this.state.distDay;
-        const week = sel === null;
+        const whole = sel === null;
         const max = Math.max(1, ...all.col);
+        const step = n <= 16 ? 1 : Math.ceil(n / 12);
         const bars = rep.dates.map((d, i) => ({
-            iso: d.iso, day: d.day, total: all.col[i], today: d.is_today, sel: i === sel,
-            pct: Math.round((all.col[i] * 100) / max),
+            iso: d.iso, day: d.day, total: all.col[i], today: d.is_today, weekend: d.is_weekend,
+            sel: i === sel, pct: Math.round((all.col[i] * 100) / max),
+            label: step === 1 ? d.day : (i % step === 0 || d.is_today ? d.day.split("/")[0] : ""),
         }));
+        // Tròn tỷ lệ theo nguồn — cùng phạm vi với ô tổng (cả kỳ hoặc ngày đang chọn).
+        const srcN = (key) => sum(rep.nvs.map((nv) => (whole ? sum(nv.cells[key]) : nv.cells[key][sel])));
+        const items = SRC.map((s) => ({ ...s, n: srcN(s.key) }));
+        const heroTotal = sum(items.map((s) => s.n));
+        const C = 2 * Math.PI * 46;
+        let acc = 0;
+        const segs = [];
+        for (const s of items) {
+            s.pct = heroTotal ? Math.round((s.n * 100) / heroTotal) : 0;
+            if (!s.n) continue;
+            const len = (s.n / heroTotal) * C;
+            segs.push({ key: s.key, color: s.color, dash: `${len} ${C}`, offset: -acc });
+            acc += len;
+        }
         const src = this.state.distSrc;
-        const chips = [["all", "Tất cả"], ["zalo", "Zalo"], ["tiktok", "TikTok"], ["facebook", "Facebook"], ["quet", "Quét"]]
-            .map(([key, label]) => ({
-                key, label, on: key === src,
-                total: key === "all" ? all.total : sum(rep.nvs.map((nv) => sum(nv.cells[key]))),
-            }));
+        const chips = [{ key: "all", label: "Tất cả" }, ...SRC].map((c) => ({
+            key: c.key, label: c.label, on: c.key === src,
+            total: c.key === "all" ? all.total : sum(rep.nvs.map((nv) => sum(nv.cells[c.key]))),
+        }));
         const [fy, fm, fd] = rep.dates[0].iso.split("-");
-        const [ly, lm, ld] = rep.dates[rep.dates.length - 1].iso.split("-");
+        const [ly, lm, ld] = rep.dates[n - 1].iso.split("-");
         const range = fy !== ly ? `${fd}/${fm}/${fy} – ${ld}/${lm}/${ly}`
             : fm !== lm ? `${fd}/${fm} – ${ld}/${lm}/${ly}` : `${fd} – ${ld}/${lm}/${ly}`;
+        const wholeLabel = { week: "Cả tuần", month: "Cả tháng" }[rep.period] || "Cả kỳ lọc";
         return {
-            days: rep.dates.length, range, bars, chips, sel,
+            days: n, range, bars, chips, wholeLabel,
+            density: n <= 10 ? "" : n <= 31 ? " o_dense" : " o_xdense",
+            showVal: n <= 16,
             hero: {
-                week,
-                label: week ? "Cả tuần" : (bars[sel].today ? "Hôm nay " : "Ngày ") + bars[sel].day,
-                total: week ? all.total : all.col[sel],
-                nv: all.rows.filter((r) => (week ? r.total : r.cells[sel]) > 0).length,
+                whole,
+                label: whole ? wholeLabel : (bars[sel].today ? "Hôm nay " : "Ngày ") + bars[sel].day,
+                total: heroTotal,
+                nv: all.rows.filter((r) => (whole ? r.total : r.cells[sel]) > 0).length,
             },
+            donut: { items, segs },
             fb: table((nv) => nv.cells.facebook),
             src: src === "all" ? all : table((nv) => nv.cells[src]),
         };
+    }
+
+    // Màu ô theo MỨC số trong ngày (quy định cũ, user 2026-10-01): 0 đỏ đậm ·
+    // 1–2 đỏ nhạt · 3–4 xanh nhạt · ≥5 xanh đậm. Chỉ áp cho bảng FB theo ngày.
+    distTone(n) {
+        if (!n) return "o_t0";
+        if (n <= 2) return "o_t12";
+        return n <= 4 ? "o_t34" : "o_t5";
     }
 
     setDistDay(i) {
@@ -773,7 +831,8 @@ export class VdCrmDashboard extends Component {
         this.state.distSrc = key;
     }
 
-    // ⚙️ công tắc | 📋 báo cáo gửi Zalo | "Thử chi phí mẫu": mở 1, bấm lại để đóng.
+    // ⚙️ công tắc | 📋 báo cáo gửi Zalo | Chi phí quảng cáo: mở RIÊNG 1 nội dung
+    // (ẩn báo cáo); bấm lại nút đó hoặc "← Báo cáo" để quay về.
     toggleDistPanel(which) {
         this.state.distPanel = this.state.distPanel === which ? null : which;
         if (!this.state.distPanel || which === "toggles") return;
@@ -814,11 +873,12 @@ export class VdCrmDashboard extends Component {
             set(await this.orm.call("res.users", method, [uid]));
         } catch (e) {
             set(old);
-            this.notification.add(e.message || "Không đổi được trạng thái nhận số", { type: "danger" });
+            this.notification.add((e.data && e.data.message) || e.message || "Không đổi được trạng thái nhận số",
+                                  { type: "danger" });
         }
     }
 
-    // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (📋 gửi Zalo / "Thử chi phí mẫu") =====
+    // ===== BÁO CÁO DATA NGÀY + TIỀN QC FB (📋 gửi Zalo / "Chi phí quảng cáo") =====
     async loadAdspend(dateIso) {
         try {
             const r = await this.orm.call("crm.lead", "vd_adspend_daily", [dateIso || null]);
