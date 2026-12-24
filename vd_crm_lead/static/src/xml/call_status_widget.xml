@@ -30,93 +30,14 @@
             <div t-elif="statusType === 'no_phone'" class="o_vd_call_caption o_vd_caption_no_phone">
                 Thiếu SĐT
             </div>
-            <!-- TƯ VẤN QUA ZALO — ngay DƯỚI nút gọi (user spec 2026-06-07).
-                 Hover hiện bảng xác nhận "KH này tư vấn qua Zalo để lấy thông tin". -->
-            <div t-if="hasPhone and hasRealCall" class="o_vd_zalo_box">
-                <button type="button" class="o_vd_call_btn o_vd_zalo_fab"
-                        t-att-class="{ o_vd_zalo_fab_active: zaloProgress > 0 and zaloProgress &lt; 3,
-                                       o_vd_zalo_fab_done: zaloProgress === 3 }"
-                        t-on-click="() => this.openCustomerZalo()"
-                        title="BẤM: mở Zalo của khách · Đưa chuột vào: xác nhận chăm Zalo + copy lời chào.">
+            <!-- ZALO: bấm = mở Zalo khách + copy lời chào + đánh dấu ĐÃ KẾT BẠN (user 24/12/2026). -->
+            <div t-if="hasPhone and hasRealCall" class="o_vd_zalo_box" t-att-class="{ o_done: zaloFriended }">
+                <button type="button" class="o_vd_call_btn o_vd_zalo_fab" t-on-click="() => this.openCustomerZalo()"
+                        t-att-title="zaloFriended ? 'Đã kết bạn Zalo — bấm để mở Zalo khách' : 'Bấm: mở Zalo khách + copy lời chào, đánh dấu ĐÃ KẾT BẠN'">
                     <img src="/vd_crm_lead/static/src/img/zalo.webp" class="o_vd_zalo_fab_icon" alt="Zalo"/>
+                    <i t-if="zaloFriended" class="fa fa-check o_vd_zalo_tick"/>
                 </button>
-                <!-- Bảng hover — quy trình chăm Zalo 3 NGÀY (progressive) -->
-                <div class="o_vd_zalo_panel">
-                    <div class="o_vd_zalo_panel_head"
-                         t-att-class="{ o_vd_zalo_head_active: zaloProgress > 0 and zaloProgress &lt; 3 }">
-                        <img src="/vd_crm_lead/static/src/img/zalo.webp" class="o_vd_zalo_panel_logo" alt="Zalo"/>
-                        <span class="o_vd_zalo_panel_title">
-                            <t t-if="zaloProgress === 0"><t t-esc="zaloPanel.title"/></t>
-                            <t t-elif="zaloProgress &lt; 3">ĐANG TƯ VẤN QUA ZALO ĐỂ LẤY THÔNG TIN</t>
-                            <t t-else="">ĐÃ TƯ VẤN ĐỦ QUA ZALO</t>
-                        </span>
-                    </div>
-                    <div class="o_vd_zalo_panel_body">
-                        <div class="o_vd_zalo_panel_warn">📵 Gọi không nghe máy! Chăm khách qua Zalo 3 ngày:</div>
-                        <!-- Lời chào mẫu + nút COPY (user spec 2026-06-10) -->
-                        <div class="o_vd_zalo_greeting">
-                            <div class="o_vd_zalo_greeting_lbl">📋 Lời chào mẫu — Copy rồi dán vào Zalo:</div>
-                            <div class="o_vd_zalo_greeting_txt"><t t-esc="zaloGreeting"/></div>
-                            <button type="button" class="o_vd_zalo_copy_btn"
-                                    t-on-click="() => this.copyZaloGreeting()">
-                                <i class="fa fa-copy me-1"/> Copy lời chào
-                            </button>
-                        </div>
-                        <div class="o_vd_zalo_steps">
-                            <!-- NGÀY 1 — phần mềm tự hiểu là ngày 1, chỉ cần 1 button -->
-                            <!-- ĐÃ bấm xác nhận → badge XANH LÁ "ĐÃ NHẮN ZALO" -->
-                            <div t-if="zaloDays.d1" class="o_vd_zalo_done_green">
-                                <i class="fa fa-check-circle me-1"/> ĐÃ NHẮN ZALO
-                            </div>
-                            <!-- ĐỦ HẠN MỨC hôm nay → badge VÀNG ghi rõ lý do (không cho nhắn thêm) -->
-                            <div t-elif="props.record.data.vd_zalo_msg_cap_reached" class="o_vd_zalo_cap_yellow">
-                                <div class="o_vd_zalo_cap_main"><i class="fa fa-exclamation-triangle me-1"/> ĐÃ NHẮN ĐỦ HẠN MỨC ZALO HÔM NAY</div>
-                                <div class="o_vd_zalo_cap_sub">Nhắn thêm người lạ dễ bị Zalo KHÓA tài khoản — mai nhắn tiếp khách này nhé.</div>
-                            </div>
-                            <!-- CHƯA bấm → nút XANH DƯƠNG "NHẮN ZALO" (bấm xác nhận sau khi nhắn) -->
-                            <button t-else="" type="button" class="o_vd_zbig_btn"
-                                    t-on-click="() => this.confirmZaloDay(1)">
-                                <span class="o_vd_zbig_main">NHẮN ZALO</span>
-                                <span class="o_vd_zbig_sub">Bấm xác nhận sau khi đã nhắn (kết bạn khi khách trả lời)</span>
-                            </button>
-                            <!-- Không tìm thấy Zalo (user spec 2026-06-10) -->
-                            <div t-if="props.record.data.vd_zalo_not_found" class="o_vd_zstep_done_line o_vd_znotfound_done">
-                                <i class="fa fa-ban"/> Đã đánh dấu: KHÔNG TÌM THẤY Zalo
-                            </div>
-                            <button t-elif="!zaloDays.d1" type="button" class="o_vd_znotfound_btn"
-                                    t-on-click="() => this.confirmZaloNotFound()">
-                                🚫 Không tìm thấy Zalo của khách
-                            </button>
-                            <!-- Chờ sang ngày mai mới hiện NGÀY 2 -->
-                            <div t-if="zaloDays.d1 and !zaloDays.d2avail" class="o_vd_zstep_wait">
-                                ⏳ Quay lại <b>NGÀY MAI</b> để gọi điện + nhắn Zalo.
-                            </div>
-                            <!-- NGÀY 2 — chỉ hiện khi đã SANG NGÀY mới sau Ngày 1 -->
-                            <t t-if="zaloDays.d2avail">
-                                <div t-if="zaloDays.d2" class="o_vd_zstep_done_line"><i class="fa fa-check"/> Đã GỌI + NHẮN Zalo (ngày 2)</div>
-                                <button t-else="" type="button" class="o_vd_zbig_btn"
-                                        t-on-click="() => this.confirmZaloDay(2)">
-                                    <span class="o_vd_zbig_main">✓ XÁC NHẬN GỌI + NHẮN ZALO</span>
-                                    <span class="o_vd_zbig_sub">Chăm khách ngày 2</span>
-                                </button>
-                            </t>
-                            <!-- Chờ sang ngày mai mới hiện NGÀY 3 -->
-                            <div t-if="zaloDays.d2 and !zaloDays.d3avail" class="o_vd_zstep_wait">
-                                ⏳ Quay lại <b>NGÀY MAI</b> để gọi điện + nhắn Zalo.
-                            </div>
-                            <!-- NGÀY 3 — chỉ hiện khi đã SANG NGÀY mới sau Ngày 2 -->
-                            <t t-if="zaloDays.d3avail">
-                                <div t-if="zaloDays.d3" class="o_vd_zstep_done_line"><i class="fa fa-check"/> Đã GỌI + NHẮN Zalo (ngày 3)</div>
-                                <button t-else="" type="button" class="o_vd_zbig_btn"
-                                        t-on-click="() => this.confirmZaloDay(3)">
-                                    <span class="o_vd_zbig_main">✓ XÁC NHẬN GỌI + NHẮN ZALO</span>
-                                    <span class="o_vd_zbig_sub">Chăm khách ngày 3</span>
-                                </button>
-                            </t>
-                        </div>
-                        <div class="o_vd_zalo_panel_note">⏳ Mỗi bước xác nhận vào 1 NGÀY KHÁC NHAU · hạn 7 ngày.</div>
-                    </div>
-                </div>
+                <span class="o_vd_zalo_lbl" t-esc="zaloFriended ? 'Đã kết bạn Zalo' : 'Kết bạn Zalo'"/>
             </div>
         </div>
     </t>

@@ -1708,15 +1708,8 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                          đóng khung — LUÔN hiện khi panel VẤN ĐỀ hiện ===== -->
                     <div class="o_vd_pq_call_report o_vd_pq_toolbar">
                         <field name="vd_post_quote_call_report" widget="html" nolabel="1" readonly="1"/>
-                        <!-- Lịch sử cuộc gọi + Lịch sử Zalo đã CHUYỂN xuống FAB (dưới nút Zalo).
-                             Giữ field declaration ẩn ở đây cho widget đọc trạng thái. -->
+                        <!-- widget gọi đọc: đã kết bạn Zalo chưa -->
                         <field name="vd_zalo_day1_date" invisible="1"/>
-                        <field name="vd_zalo_day2_date" invisible="1"/>
-                        <field name="vd_zalo_day3_date" invisible="1"/>
-                        <field name="vd_zalo_not_found" invisible="1"/>
-                        <field name="vd_zalo_msg_cap_reached" invisible="1"/>
-                        <field name="vd_zalo_day2_available" invisible="1"/>
-                        <field name="vd_zalo_day3_available" invisible="1"/>
                     </div>
 
                     <!-- ===== ACTION TOOLBOX (chỉ còn "Mở khóa" — ẩn khi không có nút) ===== -->
@@ -2142,16 +2135,8 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                           invisible="stage_is_lost or vd_contract_signed or not vd_quoted_lost_manual">
                         <i class="fa fa-user-times"/>Đã báo mất tích
                     </span>
-                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
-                            invisible="vd_intake_locked or vd_intake_complete or vd_no_quote_state == 'pending'"
-                            title="KH chưa đủ điều kiện báo giá → THAM KHẢO + đặt ngày gọi lại">
-                        <i class="fa fa-pause-circle"/><span>Khách tham khảo</span>
-                    </button>
-                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue o_on"
-                            invisible="vd_no_quote_state != 'pending'"
-                            title="Đang THAM KHẢO — bấm để cập nhật lý do / ngày gọi lại">
-                        <i class="fa fa-pause-circle"/><span>Đang tham khảo</span>
-                    </button>
+                    <widget name="vd_no_quote_pick"
+                            invisible="vd_no_quote_state != 'pending' and (vd_intake_locked or vd_intake_complete)"/>
                     <widget name="vd_cancel_pick" invisible="stage_is_lost"/>
                     <button name="action_show_cancel_history" type="object" class="o_vd_qact o_vd_qact_red"
                             invisible="not stage_is_lost" title="Xem lịch sử huỷ — ai huỷ, khi nào, lý do">

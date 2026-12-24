@@ -450,6 +450,10 @@ $vdc-pc: "body.o_vd_preview_active .o_vd_preview_body_form .o_vd_pc";
     b { font-weight: 800 !important; }
     &.o_ok { background: #e3f4ec; color: #1d7a52; }
     &.o_no { background: #fdeceb; color: #b4372c; }
+    &.o_rate { background: #eef2f7; color: #475569; }
+    &.o_rate.o_hi b { color: #1d7a52; }
+    &.o_rate.o_mid b { color: #b7791f; }
+    &.o_rate.o_lo b { color: #b4372c; }
 }
 /* Địa chỉ: 2 ô chọn rõ ràng (Tỉnh / TP → Phường / Xã), có mũi tên ▾ */
 #{$vdc-pc} .o_vd_pc_loc {
@@ -869,13 +873,9 @@ $vdc-pc: "body.o_vd_preview_active .o_vd_preview_body_form .o_vd_pc";
     i { font-size: 19px !important; }
 }
 #{$vdc-pf} .o_vd_pv_call .o_vd_call_caption { padding: 2px 9px; font-size: 12px !important; }
-#{$vdc-pf} .o_vd_pv_call .o_vd_zalo_panel {
-    top: auto;
-    bottom: calc(100% + 12px);
-    right: auto;
-    left: 0;
-    &::before { display: none; }
-}
+#{$vdc-pf} .o_vd_pv_call .o_vd_zalo_box { gap: 8px; }
+#{$vdc-pf} .o_vd_pv_call .o_vd_zalo_lbl { display: inline; color: #64748b; }
+#{$vdc-pf} .o_vd_pv_call .o_vd_zalo_box.o_done .o_vd_zalo_lbl { color: #2f9e44; font-weight: 700 !important; }
 #{$vdc-pf} .o_vd_pv_call .o_vd_callhist_panel { right: auto !important; left: 0 !important; }
 #{$vdc-pf} .o_vd_pv_call .o_vd_callhist_trigger {
     height: 34px;
@@ -889,7 +889,7 @@ $vdc-pc: "body.o_vd_preview_active .o_vd_preview_body_form .o_vd_pc";
 }
 #{$vdc-pf} .o_vd_pv_call > .o_widget_vd_callback_pick { margin-left: auto; }
 
-/* ===== Popover nhỏ: Hẹn gọi lại (lịch) · Hủy (lý do) — widget vd_quick_pop ===== */
+/* ===== Popover nhỏ: Hẹn gọi lại (lịch) · Hủy (lý do) · Khách tham khảo — widget vd_quick_pop ===== */
 .o_vd_qp {
     position: relative;
     display: inline-flex;
@@ -931,6 +931,27 @@ $vdc-pc: "body.o_vd_preview_active .o_vd_preview_body_form .o_vd_pc";
     .o_datetime_picker { --DateTimePicker__Cell-size-md: 32px; }
 }
 .o_vd_qp_cancel { width: 300px; }
+.o_vd_qp_nq { width: max-content; }
+.o_vd_qp_chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.o_vd_qp_chip {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid $vdc-empty-bd;
+    border-radius: 999px;
+    background: #fff;
+    color: $vdc-ink;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover { border-color: #1d6fd8; }
+    &.o_on { border-color: #1d6fd8; background: #eaf2fd; color: #1d6fd8; font-weight: 700 !important; }
+}
+.o_vd_qp_nq .o_vd_qp_foot { gap: 6px; }
+.o_vd_qp_lbl { margin-right: auto; color: $vdc-muted; white-space: nowrap; }
 .o_vd_qp_note {
     display: block;
     width: 100%;
@@ -958,6 +979,7 @@ $vdc-pc: "body.o_vd_preview_active .o_vd_preview_body_form .o_vd_pc";
     background: $vdc-teal;
     color: #fff;
     font-weight: 700 !important;
+    white-space: nowrap;
     cursor: pointer;
     &:hover { background: $vdc-teal-d; }
     &:disabled { opacity: 0.45; cursor: default; }

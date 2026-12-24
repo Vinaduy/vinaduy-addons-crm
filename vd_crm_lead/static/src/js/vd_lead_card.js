@@ -3,15 +3,17 @@
  * Popup KH theo ảnh mẫu user (2026-12-23) — cột trái là các ô field Odoo xếp trong
  * view crm_lead_view_form_vd_popup; file này chỉ có 2 mảnh cần JS:
  *  - vd_lead_head: đầu thẻ KHÁCH HÀNG — tên (sửa tại chỗ, lưu ngầm), SĐT (bấm là copy)
- *    + số lần Nghe máy / Không nghe cùng hàng SĐT.
+ *    + Nghe máy / Không nghe / tỉ lệ nghe trên tổng số cuộc, tự nạp lại khi cuộc gọi xong.
  *  - vd_budget_gap: "Vượt ngân sách … đ" / "Trong ngân sách · còn dư … đ" — so ngân sách
  *    khách với Tổng báo giá (kể cả dòng phát sinh).
  */
-import { Component, useState } from "@odoo/owl";
+import { Component, onWillUnmount, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { vdQuoteTotals } from "./vd_quote_table";
+
+const CALL_END = new Set(["ended", "no_answer", "busy", "declined", "cancelled", "failed"]);
 
 export class VdLeadHead extends Component {
     static template = "vd_crm_lead.VdLeadHead";
@@ -19,6 +21,32 @@ export class VdLeadHead extends Component {
 
     setup() {
         this.notification = useService("notification");
+        this.orm = useService("orm");
+        // Số cuộc đọc lại khi 1 cuộc gọi của KH kết thúc: popup KHÔNG nạp lại record lúc
+        // NV đang nhập dở → chip từng đứng yên tới khi mở lại (user 24/12/2026).
+        this.live = useState({});
+        const bus = useService("bus_service");
+        const onCall = (p) => {
+            if (p && p.lead_id === this.props.record.resId && CALL_END.has(p.state)) {
+                this.refreshCalls();
+            }
+        };
+        bus.subscribe("vd_stringee_call_state", onCall);
+        onWillUnmount(() => bus.unsubscribe("vd_stringee_call_state", onCall));
+    }
+    get calls() {
+        const [ok, no] = this.live[this.props.record.resId]
+            || [this.d.vd_call_answered_count || 0, this.d.vd_call_not_answered_count || 0];
+        const total = ok + no;
+        return { ok, no, total, pct: total ? Math.round((ok * 100) / total) : 0 };
+    }
+    async refreshCalls() {
+        const id = this.props.record.resId;
+        const [r] = await this.orm.read(
+            "crm.lead", [id], ["vd_call_answered_count", "vd_call_not_answered_count"]);
+        if (r) {
+            this.live[id] = [r.vd_call_answered_count, r.vd_call_not_answered_count];
+        }
     }
     get d() {
         return this.props.record.data;

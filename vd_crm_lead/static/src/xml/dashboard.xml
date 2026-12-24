@@ -2009,9 +2009,10 @@
                          · ← → · NV phụ trách · ✕ (tên / SĐT KH nằm trong thẻ KHÁCH HÀNG của form). -->
                     <div class="o_vd_preview_topbar">
                         <div class="o_vd_pv_brand">
-                            <img src="/vd_crm_lead/static/src/img/vd_pv_mark.png" alt=""/>
-                            <b>VINADUY</b>
-                            <span>Báo giá xây dựng</span>
+                            <span class="o_vd_pv_logo">
+                                <img src="/vd_crm_lead/static/src/img/vinaduy_logo_header.png" alt="VINADUY"/>
+                            </span>
+                            <span class="o_vd_pv_sub">Báo giá xây dựng</span>
                         </div>
                         <!-- CHUYỂN KH cho NV khác — chỉ admin/người chia số/trưởng nhóm -->
                         <button t-if="vmCanReassign" class="o_vd_preview_reassign"

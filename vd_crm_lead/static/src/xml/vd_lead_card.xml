@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- Đầu thẻ KHÁCH HÀNG (popup KH): tên sửa tại chỗ; SĐT bấm là copy + số lần
-         nghe máy / không nghe cùng hàng. -->
+    <!-- Đầu thẻ KHÁCH HÀNG (popup KH): tên sửa tại chỗ; SĐT bấm là copy + nghe máy /
+         không nghe / tỉ lệ nghe trên tổng số cuộc cùng hàng. -->
     <t t-name="vd_crm_lead.VdLeadHead">
         <div class="o_vd_pc_head_w">
             <div class="o_vd_pc_kicker">Khách hàng</div>
@@ -14,11 +14,17 @@
                         title="Bấm để copy số điện thoại" t-on-click="copyPhone">
                     <i class="o_vd_ic o_vd_ic_phone"/><span t-esc="phoneFmt"/>
                 </button>
+                <t t-set="c" t-value="calls"/>
                 <span class="o_vd_pc_call o_ok" title="Số cuộc khách nghe máy">
-                    <i class="o_vd_ic o_vd_ic_okc"/>Nghe máy <b t-esc="d.vd_call_answered_count or 0"/>
+                    <i class="o_vd_ic o_vd_ic_okc"/>Nghe máy <b t-esc="c.ok"/>
                 </span>
                 <span class="o_vd_pc_call o_no" title="Số cuộc khách không nghe">
-                    <i class="o_vd_ic o_vd_ic_noc"/>Không nghe <b t-esc="d.vd_call_not_answered_count or 0"/>
+                    <i class="o_vd_ic o_vd_ic_noc"/>Không nghe <b t-esc="c.no"/>
+                </span>
+                <span t-if="c.total" class="o_vd_pc_call o_rate"
+                      t-att-class="c.pct &gt;= 50 ? 'o_hi' : (c.pct ? 'o_mid' : 'o_lo')"
+                      t-att-title="'Tỉ lệ nghe máy: ' + c.ok + ' / ' + c.total + ' cuộc đã gọi'">
+                    Tỉ lệ <b t-esc="c.pct + '%'"/><span t-esc="'· ' + c.total + ' cuộc'"/>
                 </span>
             </div>
         </div>

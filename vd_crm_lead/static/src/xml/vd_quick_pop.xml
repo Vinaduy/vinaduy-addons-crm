@@ -29,9 +29,32 @@
                 <i class="fa fa-ban"/><span>Hủy</span>
             </button>
             <div t-if="state.open" class="o_vd_qp_pop o_vd_qp_cancel">
-                <textarea t-ref="note" class="o_vd_qp_note" rows="3" placeholder="Lý do hủy…" t-model="state.note"/>
+                <textarea t-ref="focus" class="o_vd_qp_note" rows="3" placeholder="Lý do hủy…" t-model="state.note"/>
                 <div class="o_vd_qp_foot">
                     <button class="o_vd_qp_ok o_vd_qp_ok_red" t-att-disabled="!state.note.trim()" t-on-click="confirm">Gửi hủy</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Khách tham khảo = lý do + ghi chú + gọi lại sau → Gửi (thay wizard to). -->
+    <t t-name="vd_crm_lead.VdNoQuotePick">
+        <div class="o_vd_qp" t-ref="root">
+            <button class="o_vd_qact o_vd_qact_blue" t-att-class="{ o_on: state.open or pending }" t-on-click="toggle"
+                    t-att-title="pending ? 'Đang THAM KHẢO — bấm để cập nhật lý do / ngày gọi lại' : 'KH chưa đủ điều kiện báo giá → THAM KHẢO + hẹn gọi lại'">
+                <i class="fa fa-pause-circle"/><span t-esc="pending ? 'Đang tham khảo' : 'Khách tham khảo'"/>
+            </button>
+            <div t-if="state.open" class="o_vd_qp_pop o_vd_qp_nq">
+                <div class="o_vd_qp_chips">
+                    <button t-foreach="reasons" t-as="r" t-key="r[0]" class="o_vd_qp_chip"
+                            t-att-class="{ o_on: state.cat === r[0] }" t-on-click="() => state.cat = r[0]" t-esc="r[1]"/>
+                </div>
+                <textarea t-ref="focus" class="o_vd_qp_note" rows="3" placeholder="Khách đang vướng gì…" t-model="state.note"/>
+                <div class="o_vd_qp_foot">
+                    <span class="o_vd_qp_lbl">Gọi lại sau</span>
+                    <button t-foreach="afters" t-as="a" t-key="a[0]" class="o_vd_qp_chip"
+                            t-att-class="{ o_on: state.days === a[0] }" t-on-click="() => state.days = a[0]" t-esc="a[1]"/>
+                    <button class="o_vd_qp_ok" t-att-disabled="!state.note.trim()" t-on-click="confirm">Gửi</button>
                 </div>
             </div>
         </div>

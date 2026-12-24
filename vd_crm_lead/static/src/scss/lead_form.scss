@@ -366,64 +366,6 @@
             &:hover { background: linear-gradient(135deg, #5d3d54, #714B67); color: #fff; }
         }
     }
-    /* ===== Panel KIỂM SOÁT CHĂM SÓC ZALO (Phase 1) ===== */
-    .o_vd_zalo_panel {
-        margin: 0.6rem 1rem 0;
-        border: 1px solid #d0bfff;
-        border-radius: 10px;
-        overflow: hidden;
-        background: #fbfaff;
-    }
-    .o_vd_zalo_head {
-        padding: 6px 12px;
-        background: linear-gradient(135deg, #7048e8, #9775fa);
-        color: #fff;
-        font-weight: 800;
-        font-size: 0.85rem;
-    }
-    .o_vd_zalo_link_row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 8px 12px;
-        .o_field_widget { flex: 1; min-width: 0; }
-    }
-    .o_vd_zalo_open_btn { white-space: nowrap; font-weight: 700; }
-    /* Cài đặt ban đầu — gom nhỏ 1 hàng (không phải trọng tâm) */
-    .o_vd_zalo_setup {
-        display: flex; align-items: center; flex-wrap: wrap;
-        gap: 0.3rem; padding: 0 12px 8px;
-    }
-    .o_vd_zalo_setup_lbl { font-size: 0.72rem; color: #868e96; margin-right: 0.2rem; }
-    .o_vd_zalo_mini {
-        border: 1px solid transparent; border-radius: 999px;
-        padding: 2px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
-    }
-    .o_vd_zalo_mini_done { background: #ebfbee; border-color: #b2f2bb; color: #2b8a3e; }
-    .o_vd_zalo_mini_todo { background: #f1f3f5; border-color: #dee2e6; color: #868e96;
-                           &:hover { background: #e9ecef; } }
-    /* CHĂM SÓC các ngày tiếp theo — TRỌNG TÂM kiểm soát */
-    .o_vd_zalo_care {
-        margin: 0 12px 12px; padding: 10px; border-radius: 8px;
-        border: 1px solid #e9ecef; background: #fff;
-        display: flex; flex-direction: column; gap: 0.4rem;
-    }
-    .o_vd_zalo_care_status {
-        font-weight: 800; font-size: 0.95rem; padding: 6px 10px;
-        border-radius: 8px; border: 1.5px solid; text-align: center;
-        display: flex; align-items: center; justify-content: center; gap: 0.3rem;
-    }
-    .o_vd_care_ok  { background: #ebfbee; border-color: #8ce99a; color: #2b8a3e; }
-    .o_vd_care_bad { background: #fff5f5; border-color: #ffa8a8; color: #c92a2a; }
-    .o_vd_zalo_care_meta {
-        font-size: 0.78rem; color: #495057;
-        display: flex; align-items: center; justify-content: center; gap: 0.3rem; flex-wrap: wrap;
-    }
-    .o_vd_zalo_care_btn { font-weight: 800; align-self: stretch; }
-    .o_vd_zalo_care_status .o_field_widget,
-    .o_vd_zalo_care_meta .o_field_widget {
-        display: inline-flex; font-weight: inherit; color: inherit;
-    }
     /* ===== Panel LÀM HỢP ĐỒNG - HẸN GẶP ===== */
     .o_vd_contract_make_body {
         padding: 0.9rem 1rem 1rem;
@@ -5420,7 +5362,7 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     &:disabled { cursor: not-allowed; opacity: 0.85; }
 }
 
-/* TƯ VẤN QUA ZALO — box + bảng hover xác nhận (user spec 2026-06-07) */
+/* ZALO — bấm: mở Zalo khách + copy lời chào + đánh dấu ĐÃ KẾT BẠN (user 24/12/2026) */
 .o_vd_zalo_box {
     position: relative;
     display: inline-flex;
@@ -5428,179 +5370,27 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     align-items: center;
     gap: 0.3rem;
 }
-.o_vd_zalo_panel {
+.o_vd_zalo_fab .o_vd_zalo_tick {
     position: absolute;
-    right: calc(100% + 16px);     /* hiện sang TRÁI nút Zalo (FAB sát mép phải) */
-    bottom: 0;
-    width: 430px;
-    background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.42);
-    overflow: hidden;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateX(12px);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
-    z-index: 1100;
-    text-align: left;
-    /* cầu nối trong suốt lấp khoảng hở button↔panel để hover không rớt */
-    &::after {
-        content: "";
-        position: absolute;
-        left: 100%;
-        top: 0;
-        width: 20px;
-        height: 100%;
-    }
-    /* mũi nhọn trỏ sang nút Zalo */
-    &::before {
-        content: "";
-        position: absolute;
-        right: -8px;
-        bottom: 26px;
-        width: 18px;
-        height: 18px;
-        background: #fff;
-        transform: rotate(45deg);
-        box-shadow: 4px -4px 8px -4px rgba(0, 0, 0, 0.18);
-    }
-}
-.o_vd_zalo_box:hover .o_vd_zalo_panel {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(0);
-}
-.o_vd_zalo_panel_head {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: linear-gradient(135deg, #0068ff 0%, #0050c8 100%);
-    color: #fff;
-    padding: 0.65rem 0.85rem;
-    .o_vd_zalo_panel_logo {
-        width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-    }
-    .o_vd_zalo_panel_title { font-weight: 800; font-size: 0.92rem; letter-spacing: 0.1px; white-space: nowrap; }
-}
-.o_vd_zalo_panel_body { padding: 0.9rem 1rem; }
-.o_vd_zalo_panel_warn {
-    color: #e03131;
-    font-weight: 800;
-    font-size: 1rem;
-    margin-bottom: 0.35rem;
-}
-.o_vd_zalo_panel_hint {
-    color: #444;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    margin-bottom: 0.85rem;
-}
-.o_vd_zalo_panel_btn {
-    width: 100%;
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #0068ff 0%, #0050c8 100%);
-    color: #fff;
-    font-weight: 800;
-    font-size: 0.95rem;
-    padding: 0.7rem;
-    cursor: pointer;
-    box-shadow: 0 5px 14px -4px rgba(0, 104, 255, 0.55);
-    transition: filter 0.15s ease, transform 0.12s ease;
-    &:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    &:active { transform: translateY(0); }
-    &.o_vd_zalo_panel_btn_done {
-        background: linear-gradient(135deg, #2b8a3e 0%, #237032 100%);
-        box-shadow: 0 5px 14px -4px rgba(43, 138, 62, 0.5);
-    }
-}
-
-/* Quy trình chăm Zalo 3 NGÀY trong bảng hover (user spec 2026-06-07) */
-.o_vd_zalo_head_active { background: linear-gradient(135deg, #f59f00 0%, #e8590c 100%) !important; }
-.o_vd_zalo_panel_note { font-size: 0.8rem; color: #868e96; margin-top: 0.6rem; }
-.o_vd_zalo_steps { display: flex; flex-direction: column; gap: 0.5rem; }
-.o_vd_zstep {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.6rem;
-    border-radius: 9px;
-    background: #f1f3f5;
-    border: 1px solid #e9ecef;
-    .o_vd_zstep_lbl { flex: 1; font-size: 0.86rem; color: #333; b { color: #0068ff; } }
-    .o_vd_zstep_btn {
-        flex-shrink: 0;
-        border: none;
-        border-radius: 7px;
-        background: linear-gradient(135deg, #0068ff 0%, #0050c8 100%);
-        color: #fff;
-        font-weight: 800;
-        font-size: 0.82rem;
-        padding: 0.4rem 0.8rem;
-        cursor: pointer;
-        &:hover { filter: brightness(1.08); }
-    }
-    .o_vd_zstep_ok { flex-shrink: 0; color: #2b8a3e; font-weight: 800; font-size: 0.84rem; i { margin-right: 2px; } }
-    &.o_vd_zstep_done { background: #ebfbee; border-color: #b2f2bb; .o_vd_zstep_lbl b { color: #2b8a3e; } }
-}
-.o_vd_zstep_wait {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #e8590c;
-    background: #fff4e6;
-    border: 1px dashed #ffc078;
-    border-radius: 8px;
-    padding: 0.45rem 0.6rem;
-}
-/* Button XÁC NHẬN gọn 2 dòng + dòng "đã xong" (user spec 2026-06-07) */
-.o_vd_zbig_btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #0068ff 0%, #0050c8 100%);
-    color: #fff;
-    padding: 0.6rem;
-    cursor: pointer;
-    box-shadow: 0 5px 14px -4px rgba(0, 104, 255, 0.55);
-    transition: filter 0.15s ease, transform 0.12s ease;
-    .o_vd_zbig_main { font-weight: 900; font-size: 0.98rem; letter-spacing: 0.2px; }
-    .o_vd_zbig_sub { font-weight: 600; font-size: 0.8rem; opacity: 0.92; margin-top: 1px; }
-    &:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    &:active { transform: translateY(0); }
-}
-/* 2 trạng thái nút Zalo Ngày 1 (user spec 2026-06-10):
-   - CHƯA bấm: "NHẮN ZALO" nền xanh dương (o_vd_zbig_btn mặc định).
-   - ĐÃ bấm:   "ĐÃ NHẮN ZALO" badge nền XANH LÁ. */
-.o_vd_zalo_done_green {
+    right: -2px;
+    bottom: -2px;
+    width: 18px;
+    height: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
-    padding: 0.6rem;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #2f9e44 0%, #2b8a3e 100%);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #2f9e44;
     color: #fff;
-    font-weight: 900;
-    font-size: 0.98rem;
-    letter-spacing: 0.2px;
-    box-shadow: 0 4px 12px -4px rgba(47, 158, 68, 0.5);
-    i.fa { color: #fff; }
+    font-size: 9px !important;
+    z-index: 1;
 }
-/* Đụng hạn mức nhắn Zalo/ngày → badge VÀNG ghi rõ lý do (user spec 2026-06-10) */
-.o_vd_zalo_cap_yellow {
-    width: 100%;
-    padding: 0.6rem 0.7rem;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ffe08a 0%, #ffd43b 100%);
-    border: 1.5px solid #f59f00;
-    color: #663c00;
-    text-align: center;
-    .o_vd_zalo_cap_main { font-weight: 900; font-size: 0.92rem; }
-    .o_vd_zalo_cap_sub { font-weight: 600; font-size: 0.78rem; margin-top: 2px; line-height: 1.3; }
+.o_vd_zalo_lbl { display: none; }
+/* đã kết bạn → thôi nhịp/radar, chỉ còn dấu tick */
+.o_vd_zalo_box.o_done .o_vd_zalo_fab {
+    animation: none;
+    &::before, &::after { display: none; }
 }
 /* Nút "Sao chép NV xuống dòng dưới" trong wizard Thêm KH (user spec 2026-06-10) */
 .o_vd_copydown_btn {
@@ -5636,59 +5426,6 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     font-weight: 800;
     background: linear-gradient(135deg, #51cf66 0%, #2b8a3e 100%);
     box-shadow: 0 2px 5px -1px rgba(43, 138, 62, 0.45);
-}
-/* Nút "Không tìm thấy Zalo" (user spec 2026-06-10) — xám, phụ, dưới nút nhắn */
-.o_vd_znotfound_btn {
-    width: 100%;
-    margin-top: 0.4rem;
-    padding: 0.45rem;
-    border: 1px solid #adb5bd;
-    border-radius: 9px;
-    background: #f1f3f5;
-    color: #495057;
-    font-weight: 700;
-    font-size: 0.84rem;
-    cursor: pointer;
-    &:hover { background: #e9ecef; }
-}
-.o_vd_znotfound_done {
-    color: #868e96 !important;
-    i.fa { color: #868e96; }
-}
-/* Lời chào mẫu Zalo + nút copy (user spec 2026-06-10) */
-.o_vd_zalo_greeting {
-    margin: 6px 0;
-    padding: 7px 9px;
-    background: #eef6ff;
-    border: 1px solid #b8daff;
-    border-radius: 9px;
-}
-.o_vd_zalo_greeting_lbl { font-size: 0.74rem; font-weight: 700; color: #1864ab; margin-bottom: 3px; }
-.o_vd_zalo_greeting_txt { font-size: 0.8rem; color: #334155; line-height: 1.35; font-style: italic; }
-.o_vd_zalo_copy_btn {
-    margin-top: 6px;
-    padding: 5px 12px;
-    border: none;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #0068ff, #0050c8);
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.82rem;
-    cursor: pointer;
-    &:hover { filter: brightness(1.08); }
-}
-.o_vd_zstep_done_line {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: #ebfbee;
-    border: 1px solid #b2f2bb;
-    border-radius: 9px;
-    padding: 0.45rem 0.6rem;
-    color: #2b8a3e;
-    font-weight: 800;
-    font-size: 0.86rem;
-    i { color: #2b8a3e; }
 }
 
 /* BẢNG HƯỚNG DẪN khách mới (vị trí bảng báo giá) — user spec 2026-06-07 */
@@ -5800,11 +5537,6 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
         width: 84%; height: 84%; object-fit: contain;  /* nhỏ lại cho bằng logo điện thoại */
         display: block;
         filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
-    }
-    &.o_vd_zalo_fab_active, &.o_vd_zalo_fab_done {
-        background: transparent !important;
-        box-shadow: none !important;
-        animation: vd-breathe 2.6s ease-in-out infinite;
     }
 }
 /* hiệu ứng TO-NHỎ (user spec 2026-06-07) — dùng cho nút gọi + Zalo */

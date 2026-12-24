@@ -13,6 +13,8 @@ Probability formula (overrides standard):
 import logging
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -545,37 +547,21 @@ class CrmLead(models.Model):
         ('unreachable', 'Thuê bao'),
     ], string='Đánh giá KH tiềm năng', compute='_compute_call_stats', store=False)
 
-    @api.depends('call_ids', 'call_ids.state', 'call_ids.duration',
-                 'call_ids.recording_url', 'call_ids.recording_attachment_id',
-                 'call_ids.answer_time', 'call_count')
+    @api.depends('call_ids', 'call_ids.state', 'call_ids.vd_answered',
+                 'call_ids.recording_url', 'call_ids.recording_attachment_id')
     def _compute_call_stats(self):
-        """Đánh giá 'nghe máy / không nghe' theo tín hiệu KH THỰC SỰ bắt máy:
-        1. state == 'answered'                     → chắc chắn nghe
-        2. answer_time có giá trị                  → Stringee ghi nhận pickup
-                                                     (đã tự CLEAR nếu answerDuration=0)
-        3. recording_url / recording_attachment_id → có file ghi âm
-                                                     (Stringee chỉ record sau khi
-                                                      KH bắt máy, file = bằng chứng)
-        → chỉ cần 1 trong 3 đúng = COUNT NGHE MÁY.
-
-        ⚠️ KHÔNG dùng `duration > 0`: field này = answerDuration NẾU có nói
-        chuyện, NHƯNG khi KH KHÔNG bắt máy thì = thời gian ĐỔ CHUÔNG (ring). Cuộc
-        declined/busy/no_answer vẫn có duration>0 (đổ chuông rồi tắt) → nếu tính
-        là "nghe máy" thì SAI (bug user báo 2026-09-24: cuộc không nghe máy vẫn
-        vào "có nghe máy"). Tín hiệu đúng là answer_time / ghi âm / state.
-
-        State 'busy' / 'failed' / 'no_answer' / 'declined' / 'cancelled' không
-        có 1 trong 3 trên = KHÔNG NGHE.
-        """
+        """Nghe máy / không nghe theo CÙNG tín hiệu với báo cáo NV (_vd_call_report):
+        stringee.call.vd_answered (answer_time HOẶC sự kiện 'answered' của Stringee),
+        thêm state 'answered' / có file ghi âm. KHÔNG dùng `duration > 0` — khách không
+        bắt máy thì duration = thời gian ĐỔ CHUÔNG (bug 2026-09-24).
+        busy / failed không tín hiệu trên = thuê bao; còn lại = không nghe."""
         for rec in self:
             answered = 0
             not_answered = 0
             unreachable = 0
             for c in rec.call_ids:
-                has_recording = bool(c.recording_url or c.recording_attachment_id)
-                has_answer_time = bool(c.answer_time)
-                is_answered_state = c.state == 'answered'
-                if is_answered_state or has_answer_time or has_recording:
+                if (c.vd_answered or c.state == 'answered'
+                        or c.recording_url or c.recording_attachment_id):
                     answered += 1
                 elif c.state in ('busy', 'failed'):
                     unreachable += 1
@@ -673,18 +659,6 @@ class CrmLead(models.Model):
     vd_zalo_not_found = fields.Boolean(
         string='Không tìm thấy Zalo', default=False, copy=False,
         help='Khách không có Zalo / không tìm thấy → bỏ khỏi diện ép nhắn Zalo.')
-    # User spec 2026-06-10: NV (chủ KH) đã nhắn ĐỦ hạn mức Zalo hôm nay (mặc định
-    # 15) → nút "NHẮN ZALO" chuyển VÀNG báo "mai nhắn tiếp" thay vì lỗi im lặng.
-    vd_zalo_msg_cap_reached = fields.Boolean(
-        string='Đã đủ hạn mức nhắn Zalo hôm nay',
-        compute='_compute_vd_zalo_msg_cap_reached', store=False)
-
-    def _compute_vd_zalo_msg_cap_reached(self):
-        cap, _w = self._vd_zalo_friend_cap()
-        for rec in self:
-            user = rec.user_id or rec.env.user
-            rec.vd_zalo_msg_cap_reached = bool(
-                user and rec._vd_zalo_friend_today(user) >= cap)
     # Đã phát sinh ≥1 CUỘC GỌI THẬT (đã đổ chuông/nghe máy) — user spec 2026-06-07.
     # Điều kiện hiện nút Zalo + bảng hướng dẫn. Loại cuộc 'failed'/'cancelled'.
     vd_has_real_call = fields.Boolean(
@@ -708,41 +682,13 @@ class CrmLead(models.Model):
                 )
                 for c in rec.call_ids
             )
-    # Quy trình chăm Zalo 3 NGÀY (user spec 2026-06-07) — mỗi bước xác nhận ở 1
-    # NGÀY khác nhau, trong hạn 7 ngày (tạo → chuyển bảng "không gọi được").
+    # Zalo NGÀY 1 = đã kết bạn (bấm nút Zalo); ngày 2/3 là dữ liệu cũ của quy trình 3 ngày.
     vd_zalo_day1_date = fields.Datetime(
         string='Zalo Ngày 1: Kết bạn + chào', copy=False, readonly=True)
     vd_zalo_day2_date = fields.Datetime(
         string='Zalo Ngày 2: Gọi + nhắn', copy=False, readonly=True)
     vd_zalo_day3_date = fields.Datetime(
         string='Zalo Ngày 3: Gọi + nhắn', copy=False, readonly=True)
-    vd_zalo_care_deadline = fields.Datetime(
-        string='Hạn chăm Zalo (7 ngày)', compute='_compute_vd_zalo_care', store=False)
-    # Cờ "đã sang ngày mới để hiện bước kế" (user spec 2026-06-07): Ngày 2 chỉ
-    # hiện khi đã SANG NGÀY sau Ngày 1; Ngày 3 chỉ hiện khi đã sang ngày sau Ngày 2.
-    vd_zalo_day2_available = fields.Boolean(
-        compute='_compute_vd_zalo_care', store=False)
-    vd_zalo_day3_available = fields.Boolean(
-        compute='_compute_vd_zalo_care', store=False)
-
-    _ZALO_DAY_LABELS = {
-        1: 'Nhắn tin Zalo chào khách (kết bạn khi khách trả lời)',
-        2: 'Gọi điện và nhắn tin qua Zalo',
-        3: 'Gọi điện và nhắn tin qua Zalo',
-    }
-
-    @api.depends('vd_zalo_day1_date', 'vd_zalo_day2_date', 'vd_zalo_day3_date',
-                 'create_date')
-    def _compute_vd_zalo_care(self):
-        for rec in self:
-            deadline = (rec.create_date + timedelta(days=7)) if rec.create_date else False
-            rec.vd_zalo_care_deadline = deadline
-            # Cờ hiện bước kế: đã xác nhận bước trước VÀ hôm nay đã SANG NGÀY KHÁC.
-            today = fields.Date.context_today(rec)
-            d1 = fields.Datetime.context_timestamp(rec, rec.vd_zalo_day1_date).date() if rec.vd_zalo_day1_date else None
-            d2 = fields.Datetime.context_timestamp(rec, rec.vd_zalo_day2_date).date() if rec.vd_zalo_day2_date else None
-            rec.vd_zalo_day2_available = bool(rec.vd_zalo_day2_date) or bool(d1 and today > d1)
-            rec.vd_zalo_day3_available = bool(rec.vd_zalo_day3_date) or bool(d2 and today > d2)
     vd_zalo_care_overdue = fields.Boolean(
         string='Zalo: quá hạn chăm sóc', compute='_compute_zalo_care_overdue',
     )
@@ -767,53 +713,6 @@ class CrmLead(models.Model):
                 overdue = days >= threshold
             rec.vd_zalo_care_overdue_days = days
             rec.vd_zalo_care_overdue = overdue
-
-    def action_vd_zalo_confirm_day(self, day):
-        """Xác nhận 1 bước chăm Zalo (user spec 2026-06-07).
-        - NGÀY 1: Kết bạn + gửi tin chào.  NGÀY 2/3: Gọi + nhắn qua Zalo.
-        - NGÀY N chỉ xác nhận được khi NGÀY N-1 đã xác nhận VÀ vào NGÀY KHÁC.
-        - NGÀY 1 set vd_zalo_consulted_date → miễn khoá "chưa gọi" khi có báo giá."""
-        self.ensure_one()
-        from odoo.exceptions import UserError
-        day = int(day)
-        field_by_day = {1: 'vd_zalo_day1_date', 2: 'vd_zalo_day2_date', 3: 'vd_zalo_day3_date'}
-        if day not in field_by_day:
-            return False
-        fname = field_by_day[day]
-        if self[fname]:
-            return True  # đã xác nhận rồi
-        if day > 1 and not self[field_by_day[day - 1]]:
-            raise UserError(_('Phải xác nhận NGÀY %d trước.') % (day - 1))
-        if day > 1:
-            prev_d = fields.Datetime.context_timestamp(self, self[field_by_day[day - 1]]).date()
-            today = fields.Date.context_today(self)
-            if today <= prev_d:
-                raise UserError(_(
-                    'NGÀY %d phải xác nhận vào NGÀY KHÁC (sau NGÀY %d) — mỗi ngày '
-                    'chỉ xác nhận 1 bước.') % (day, day - 1))
-        # HẠN MỨC KẾT BẠN ZALO/NGÀY (user spec 2026-06-09): NGÀY 1 = kết bạn mới.
-        # Chặn khi NV đã đạt hạn mức để Zalo KHÔNG khoá tài khoản cá nhân của NV.
-        if day == 1:
-            self._vd_check_zalo_friend_daily_cap()
-        now = fields.Datetime.now()
-        self[fname] = now
-        if not self.vd_zalo_consulted_date:
-            self.vd_zalo_consulted_date = now
-        self.message_post(
-            subtype_xmlid='mail.mt_note',
-            body=_('💬 Zalo NGÀY %d: %s') % (day, self._ZALO_DAY_LABELS[day]))
-        return True
-
-    def action_vd_zalo_not_found(self):
-        """User spec 2026-06-10: SĐT khách KHÔNG có Zalo / không tìm thấy → đánh
-        dấu vd_zalo_not_found (bỏ khỏi diện ép nhắn Zalo, thẻ hiện icon Zalo xám)."""
-        self.ensure_one()
-        if not self.vd_zalo_not_found:
-            self.vd_zalo_not_found = True
-            self.message_post(
-                subtype_xmlid='mail.mt_note',
-                body=_('🚫 Đã đánh dấu <b>KHÔNG TÌM THẤY ZALO</b> của khách này.'))
-        return True
 
     def _vd_zalo_friend_today(self, user=None):
         """Số KH mà NV (user) đã KẾT BẠN Zalo (vd_zalo_day1_date) trong HÔM NAY."""
@@ -852,13 +751,17 @@ class CrmLead(models.Model):
             ) % (done, cap))
 
     def vd_dashboard_zalo_friend(self):
-        """Dashboard: kết bạn Zalo (NGÀY 1) + trả tiến độ hạn mức để toast cảnh
-        báo. action_vd_zalo_confirm_day đã tự kiểm tra/chặn hạn mức."""
+        """Đánh dấu ĐÃ KẾT BẠN Zalo (bấm nút Zalo ở form KH / dashboard) + trả tiến độ
+        hạn mức/ngày để toast cảnh báo. Đủ hạn mức → UserError (chặn Zalo khoá tài khoản)."""
         self.ensure_one()
-        self.action_vd_zalo_confirm_day(1)
+        if not self.vd_zalo_day1_date:
+            self._vd_check_zalo_friend_daily_cap()
+            now = fields.Datetime.now()
+            self.write({'vd_zalo_day1_date': now,
+                        'vd_zalo_consulted_date': self.vd_zalo_consulted_date or now})
+            self.message_post(subtype_xmlid='mail.mt_note', body=_('💬 Đã kết bạn Zalo với khách.'))
         cap, warn = self._vd_zalo_friend_cap()
-        done = self._vd_zalo_friend_today()
-        return {'done': done, 'cap': cap, 'warn': warn}
+        return {'done': self._vd_zalo_friend_today(), 'cap': cap, 'warn': warn}
 
     # Panel "Làm hợp đồng - Hẹn gặp" chỉ bung khi NV bấm nút (không tự hiện).
     vd_contract_open = fields.Boolean(string='Mở panel làm hợp đồng', default=False, copy=False)
@@ -4826,6 +4729,23 @@ class CrmLead(models.Model):
         self.env['vd.lead.lost.wizard'].with_context(default_lead_id=self.id).create({
             'cancel_note': self.env.context.get('vd_note'),
         }).action_confirm_lost()
+        return True
+
+    def vd_quick_no_quote(self):
+        """Khách tham khảo từ popover nhỏ trong popup KH (context vd_cat / vd_note /
+        vd_days) — chạy đúng wizard THAM KHẢO; gọi lại tối đa 1 tháng như wizard."""
+        self.ensure_one()
+        ctx = self.env.context
+        notes = {'financial': 'fi_note', 'land': 'la_note', 'legal': 'le_note', 'timing': 'ti_note'}
+        cat = ctx.get('vd_cat') if ctx.get('vd_cat') in notes else 'financial'
+        today = fields.Date.today()
+        self.env['vd.lead.no_quote.wizard'].create({
+            'lead_id': self.id,
+            'category': cat,
+            notes[cat]: ctx.get('vd_note'),
+            'callback_date': min(today + timedelta(days=int(ctx.get('vd_days') or 14)),
+                                 today + relativedelta(months=1)),
+        }).action_confirm_no_quote()
         return True
 
     def _vd_lock_missing(self):

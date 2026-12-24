@@ -6968,15 +6968,23 @@
     display: flex;
     align-items: center;
     margin-right: auto;
-    img { width: 32px; height: 28px; margin-right: 10px; }
-    b { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
-    span {
-        margin-left: 18px;
-        padding-left: 20px;
-        border-left: 1px solid rgba(255, 255, 255, 0.22);
-        font-size: 15px;
-        font-weight: 600;
-    }
+}
+/* logo cam–xanh nằm trên nền trắng: nền navy làm chữ DUY xanh bị chìm */
+.o_vd_pv_logo {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: #fff;
+    img { display: block; width: auto; height: 26px; }
+}
+.o_vd_pv_sub {
+    margin-left: 18px;
+    padding-left: 20px;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 15px;
+    font-weight: 600;
 }
 .o_vd_pv_user {
     display: flex;

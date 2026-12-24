@@ -37,7 +37,8 @@ export class VdCallStatusWidget extends Component {
         // / record reload / popup open. Đây chính là single source of truth
         // ở phía client. Server state vẫn dùng làm fallback cho timer.
         this.callClientState = useState(this.stringee.state);
-        this.state = useState({ elapsed: 0, busy: false });
+        // zaloMarked = resId vừa đánh dấu kết bạn (record có thể chưa nạp lại).
+        this.state = useState({ elapsed: 0, busy: false, zaloMarked: 0 });
         this._lastSeenState = null;
         this._ringStartedAt = null;
 
@@ -100,8 +101,6 @@ export class VdCallStatusWidget extends Component {
         }
     }
 
-    // TƯ VẤN QUA ZALO (nút dưới nút gọi): mở Zalo KH + ghi nhận đã chuyển kênh.
-    // KH có báo giá chi tiết + đã tư vấn Zalo → backend miễn khoá "chưa gọi".
     _tick() {
         // Timer chỉ chạy khi đang in-call. Ưu tiên client `answerStartedAt`
         // (instant, từ Stringee SDK code 3 ANSWERED), fallback server
@@ -214,59 +213,11 @@ export class VdCallStatusWidget extends Component {
         return !!this.props.record.data.vd_has_real_call;
     }
 
-    // Quy trình chăm Zalo 3 NGÀY (đọc từ field ĐÃ LƯU → giữ sau reload).
-    get zaloDays() {
+    // Đã kết bạn Zalo (NGÀY 1) — giữ sau reload nhờ field đã lưu.
+    get zaloFriended() {
         const d = this.props.record.data;
-        return {
-            d1: !!d.vd_zalo_day1_date,
-            d2: !!d.vd_zalo_day2_date,
-            d3: !!d.vd_zalo_day3_date,
-            // Ngày 2/3 chỉ "có sẵn" khi đã SANG NGÀY mới (backend tính theo lịch).
-            d2avail: !!d.vd_zalo_day2_available,
-            d3avail: !!d.vd_zalo_day3_available,
-        };
-    }
-    get zaloProgress() {
-        const z = this.zaloDays;
-        return (z.d1 ? 1 : 0) + (z.d2 ? 1 : 0) + (z.d3 ? 1 : 0);
-    }
-
-    async confirmZaloDay(day) {
-        try {
-            await this.orm.call(
-                "crm.lead", "action_vd_zalo_confirm_day",
-                [[this.props.record.resId], day],
-            );
-            try { await this.props.record.load(); } catch (_e) {}
-            this.notification.add("Đã xác nhận Zalo NGÀY " + day, { type: "success" });
-        } catch (e) {
-            this.notification.add(
-                e?.data?.message || e?.message || "Không xác nhận được",
-                { type: "danger" },
-            );
-        }
-    }
-
-    // User spec 2026-06-10: khách KHÔNG có Zalo / không tìm thấy → đánh dấu để bỏ
-    // ép nhắn Zalo + thẻ hiện icon Zalo xám.
-    async confirmZaloNotFound() {
-        try {
-            await this.orm.call(
-                "crm.lead", "action_vd_zalo_not_found",
-                [[this.props.record.resId]],
-            );
-            try { await this.props.record.load(); } catch (_e) {}
-            this.notification.add("Đã đánh dấu KHÔNG TÌM THẤY Zalo", { type: "success" });
-        } catch (e) {
-            this.notification.add(
-                e?.data?.message || e?.message || "Lỗi", { type: "danger" });
-        }
-    }
-
-    // SĐT khách dạng digit (cho link zalo.me) — bỏ ký tự lạ.
-    get _custPhoneDigits() {
-        const d = this.props.record.data;
-        return String(d.phone || d.mobile || "").replace(/[^0-9]/g, "");
+        return this.state.zaloMarked === this.props.record.resId
+            || !!(d.vd_zalo_day1_date || d.vd_zalo_consulted_date);
     }
     // Lời chào mẫu — chèn TÊN NHÂN VIÊN (strip prefix team "HCM1 - ...").
     get zaloGreeting() {
@@ -276,64 +227,36 @@ export class VdCallStatusWidget extends Component {
             + "cho anh để hỗ trợ mình tư vấn mẫu nhà và hỗ trợ mình trong kế hoạch "
             + "xây nhà ạ";
     }
-    // Bấm logo Zalo → mở thẳng Zalo của khách (zalo.me/<SĐT>).
-    openCustomerZalo() {
-        const phone = this._custPhoneDigits;
+    // Bấm Zalo → copy lời chào + mở Zalo khách (zalo.me/<SĐT>) + đánh dấu ĐÃ KẾT BẠN
+    // ngay (user 24/12/2026). Hạn mức kết bạn/ngày vẫn chặn ở server.
+    async openCustomerZalo() {
+        const d = this.props.record.data;
+        const phone = String(d.phone || d.mobile || "").replace(/[^0-9]/g, "");
         if (!phone) {
             this.notification.add("Khách chưa có SĐT để mở Zalo.", { type: "warning" });
             return;
         }
+        // copy TRƯỚC khi mở tab mới (mở tab là trang mất focus → clipboard bị chặn)
+        const copying = (navigator.clipboard?.writeText(this.zaloGreeting) || Promise.reject())
+            .then(() => true, () => false);
         window.open("https://zalo.me/" + phone, "_blank", "noopener");
-    }
-    async copyZaloGreeting() {
-        const txt = this.zaloGreeting;
-        try {
-            await navigator.clipboard.writeText(txt);
-            this.notification.add("Đã copy lời chào — dán vào Zalo gửi khách.", { type: "success" });
-        } catch (_e) {
-            // Fallback cho trình duyệt chặn clipboard API.
-            try {
-                const ta = document.createElement("textarea");
-                ta.value = txt; document.body.appendChild(ta); ta.select();
-                document.execCommand("copy"); document.body.removeChild(ta);
-                this.notification.add("Đã copy lời chào.", { type: "success" });
-            } catch (_e2) {
-                this.notification.add("Không copy được — hãy copy thủ công.", { type: "warning" });
-            }
+        const tail = (await copying) ? " · đã copy lời chào, dán vào Zalo." : ".";
+        if (this.zaloFriended) {
+            this.notification.add("Đã mở Zalo khách" + tail, { type: "info" });
+            return;
         }
-    }
-
-    // Trạng thái KH → quyết định nội dung bảng hover Zalo (user spec 2026-06-07):
-    //  - consult: chưa CHỐT báo giá        → tư vấn / kết bạn
-    //  - problem: đã CHỐT + còn vấn đề mở   → khai thác vấn đề
-    //  - meeting: đã CHỐT + hết vấn đề      → chốt lịch gặp
-    get zaloMode() {
-        const d = this.props.record.data;
-        if (!d.vd_intake_locked) return "consult";
-        if ((d.vd_lead_problem_open_count || 0) > 0) return "problem";
-        return "meeting";
-    }
-
-    get zaloPanel() {
-        switch (this.zaloMode) {
-            case "problem":
-                return {
-                    title: "KHAI THÁC VẤN ĐỀ QUA ZALO",
-                    hint: "Nhắn Zalo để khai thác & xử lý vấn đề của khách.",
-                    btn: "XÁC NHẬN TÌM VẤN ĐỀ QUA ZALO",
-                };
-            case "meeting":
-                return {
-                    title: "CHỐT LỊCH GẶP QUA ZALO",
-                    hint: "Nhắn Zalo để chốt lịch gặp / ký hợp đồng với khách.",
-                    btn: "XÁC NHẬN CHỐT LỊCH GẶP QUA ZALO",
-                };
-            default:
-                return {
-                    title: "TƯ VẤN KHÁCH QUA ZALO",
-                    hint: "Nhắn tin Zalo để tư vấn (kết bạn khi khách trả lời).",
-                    btn: "XÁC NHẬN ĐÃ NHẮN ZALO",
-                };
+        try {
+            const r = await this.orm.call(
+                "crm.lead", "vd_dashboard_zalo_friend", [[this.props.record.resId]],
+            );
+            this.state.zaloMarked = this.props.record.resId;
+            this.notification.add(
+                "Đã đánh dấu KẾT BẠN ZALO (" + r.done + "/" + r.cap + " hôm nay)" + tail,
+                { type: "success" },
+            );
+        } catch (e) {
+            this.notification.add(
+                e?.data?.message || e?.message || "Không đánh dấu được", { type: "warning" });
         }
     }
 
