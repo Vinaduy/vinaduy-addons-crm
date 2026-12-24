@@ -552,8 +552,7 @@ class CrmLead(models.Model):
     def _compute_call_stats(self):
         """Nghe máy = KH thực sự bắt máy: state 'answered' / answer_time / có file ghi âm.
         KHÔNG dùng `duration > 0` (khách không bắt máy thì duration = thời gian ĐỔ CHUÔNG,
-        bug 2026-09-24) và KHÔNG dùng stringee.call.vd_answered (dính sự kiện 'answered'
-        giả của chân máy NV: ~13% cuộc 0 giây, đo 24/12/2026).
+        bug 2026-09-24). Cùng tín hiệu với stringee.call.vd_answered (báo cáo NV).
         busy / failed không tín hiệu trên = thuê bao; còn lại = không nghe."""
         for rec in self:
             answered = 0
@@ -7261,10 +7260,9 @@ class CrmLead(models.Model):
         (nv_unified_flat) → số liệu 2 nơi LUÔN khớp.
 
         Đếm theo SỐ CUỘC GỌI thực tế (user spec 2026-06-08), KHÔNG phải số KH.
-        'Nghe máy' (success) = answer_time IS NOT NULL HOẶC raw_events ILIKE
-        '%answered%' — KHÔNG dùng state/duration (state không bao giờ lưu
-        'answered', duration hay = 0; cùng tín hiệu với _vd_number_health/reached
-        trong vd_stringee). Toàn bộ bằng search_count cho nhẹ (không load raw_events).
+        'Nghe máy' (success) = stringee.call.vd_answered (cột có index): đang nghe /
+        answer_time / có ghi âm — cùng tín hiệu với _compute_call_stats. KHÔNG dùng
+        duration (khách không bắt máy thì duration = thời gian đổ chuông).
 
         Trả: {uid: {calls_today_total, calls_today_success,
                     calls_month_total, calls_month_success}}.
@@ -7275,10 +7273,6 @@ class CrmLead(models.Model):
         today_end = today_start + timedelta(days=1)
         month_start = fields.Datetime.to_datetime(today.replace(day=1)) - timedelta(hours=7)
         Call = self.env['stringee.call'].sudo()
-        # PERF 2026-08-14: trước là ['|', answer_time != False, raw_events ilike
-        # 'answered'] → ILIKE leading-wildcard = SEQ-SCAN cả bảng, 2 lần mỗi lượt
-        # mở dashboard. Nay lọc bằng cột stringee.call.vd_answered (stored +
-        # index) vật hoá đúng biểu thức đó — xem vd_stringee/models/stringee_call.py.
         ANSWERED = [('vd_answered', '=', True)]
         uids = list(user_ids)
         out = {uid: {'calls_today_total': 0, 'calls_today_success': 0,

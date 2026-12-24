@@ -163,25 +163,21 @@ class StringeeCall(models.Model):
 
     raw_events = fields.Text(string='Raw event log', help='JSON list of all webhook payloads received.')
 
-    # PERF 2026-08-14: báo cáo "cuộc gọi NGHE MÁY" trước đây lọc bằng
-    # `raw_events ILIKE '%answered%'`. Leading-wildcard ILIKE vô hiệu mọi index
-    # => SEQ-SCAN cả bảng stringee_call mỗi lần, và _vd_call_report gọi nó 2
-    # lần/lượt (hôm nay + tháng này) trên MỖI lần mở dashboard.
-    # Không bỏ ILIKE đi được: đo trên production 29.842 cuộc thì answer_time chỉ
-    # có ở 132 cuộc, còn 4.953 cuộc CHỈ nhận ra được qua raw_events. Nên vật
-    # hoá kết quả vào 1 cột boolean có index và lọc bằng cột đó.
+    # Cột có index cho báo cáo tỉ lệ nghe máy (_vd_call_report). Cùng tín hiệu với
+    # crm.lead._compute_call_stats: state 'answered' / answer_time / có ghi âm.
+    # KHÔNG dò chữ 'answered' trong raw_events: chân máy NV cũng bắn 'answered'
+    # → ~13% cuộc 0 giây bị tính nghe máy (đo prod 24/12/2026).
     vd_answered = fields.Boolean(
         string='Có nghe máy', compute='_compute_vd_answered',
         store=True, index=True, default=False,
-        help='Cuộc gọi thực sự được nhấc máy — vật hoá từ answer_time/raw_events '
-             'để báo cáo không phải quét ILIKE toàn bảng.',
+        help='KH thực sự bắt máy: đang nghe / có answer_time / có file ghi âm.',
     )
 
-    @api.depends('answer_time', 'raw_events')
+    @api.depends('state', 'answer_time', 'recording_url', 'recording_attachment_id')
     def _compute_vd_answered(self):
         for rec in self:
-            rec.vd_answered = bool(rec.answer_time) or (
-                'answered' in (rec.raw_events or '').lower())
+            rec.vd_answered = bool(rec.state == 'answered' or rec.answer_time
+                                   or rec.recording_url or rec.recording_attachment_id)
 
     # ---------- Computed ----------
 
@@ -778,6 +774,27 @@ class StringeeCall(models.Model):
                 return cand
         return Users
 
+    @api.model
+    def _vd_payload_user(self, payload):
+        """NV bấm gọi theo payload webhook: request_from_user_id hoặc
+        clientCustomData.odoo_user_id (đều là Stringee user id).
+        Trả res.users (rỗng nếu không khớp đúng 1 NV)."""
+        Users = self.env['res.users'].sudo().with_context(active_test=False)
+        sui = str(payload.get('request_from_user_id') or '').strip()
+        custom = payload.get('clientCustomData')
+        if not sui and custom:
+            if isinstance(custom, str):
+                try:
+                    custom = json.loads(custom)
+                except ValueError:
+                    custom = None
+            if isinstance(custom, dict):
+                sui = str(custom.get('odoo_user_id') or '').strip()
+        if not sui:
+            return Users.browse()
+        found = Users.search([('stringee_user_id', '=', sui), ('share', '=', False)], limit=2)
+        return found if len(found) == 1 else Users.browse()
+
     def action_transfer(self, target_user_id):
         """CHUYỂN MÁY SỐNG sang NV khác (user spec 2026-06-20).
 
@@ -1002,9 +1019,8 @@ class StringeeCall(models.Model):
                 vals['answer_time'] = datetime.utcfromtimestamp(int(ts_ms) / 1000)
             else:
                 vals['answer_time'] = fields.Datetime.now()
-        if bumped in _TERMINAL_STATES and not rec.end_time:
+        if bumped in _TERMINAL_STATES:
             from datetime import datetime
-            vals['end_time'] = fields.Datetime.now()
             # answerDuration = TALK time (sau khi KH bắt máy); duration = ring+talk.
             # Phân biệt THIẾU field (None) vs = 0: THIẾU → không suy luận gì.
             ans_raw = payload.get('answerDuration')
@@ -1014,36 +1030,46 @@ class StringeeCall(models.Model):
                 ans_dur = int(ans_raw) if ans_raw is not None else None
             except (TypeError, ValueError):
                 ans_dur = None
-            try:
-                total_dur = int(payload.get('duration') or 0)
-            except (TypeError, ValueError):
-                total_dur = 0
-            vals['duration'] = ans_dur if (ans_dur and ans_dur > 0) else total_dur
-            cause = (payload.get('endCallCause') or payload.get('reason')
-                     or payload.get('hangupReason') or payload.get('sipCode'))
-            if cause:
-                vals['hangup_cause'] = str(cause)
-            # answerDuration ở event 'ended' là BẰNG CHỨNG nghe máy (fix 2026-10-16):
-            #  • >0  → KH ĐÃ bắt máy answerDuration giây. 'answered' event hay bị lọc
-            #         false-positive cho REST outbound (leg từ-số ≠ leg KH) nên
-            #         answer_time chưa set → SET LẠI = end − answerDuration (lúc bắt
-            #         đầu nói). Trước đây chỉ dùng để XOÁ, không set → thống kê nghe
-            #         máy ~0 dù cuộc có ghi âm + talk vài phút.
+            first_end = not rec.end_time
+            if first_end:
+                vals['end_time'] = fields.Datetime.now()
+                try:
+                    total_dur = int(payload.get('duration') or 0)
+                except (TypeError, ValueError):
+                    total_dur = 0
+                vals['duration'] = ans_dur if (ans_dur and ans_dur > 0) else total_dur
+                cause = (payload.get('endCallCause') or payload.get('reason')
+                         or payload.get('hangupReason') or payload.get('sipCode'))
+                if cause:
+                    vals['hangup_cause'] = str(cause)
+            # answerDuration là BẰNG CHỨNG nghe máy:
+            #  • >0  → KH ĐÃ bắt máy answerDuration giây. Event 'answered' hay bị lọc
+            #         (chân máy NV ≠ chân KH) nên answer_time có thể chưa có → SET =
+            #         end − answerDuration. Áp dụng CẢ KHI JS đã finalize cuộc
+            #         (end_time có trước webhook 'ended') — trước đây bỏ qua → sót
+            #         cuộc nghe máy thật (đo prod 24/12/2026).
             #  • =0  → fake 'answered' (KH chưa bắt máy thật) → XOÁ answer_time.
-            #  • thiếu (None) → KHÔNG suy luận, GIỮ nguyên answer_time hiện có (trước
-            #         đây coi thiếu = 0 → xoá nhầm hàng loạt cuộc nghe máy).
-            if ans_dur is not None:
-                if ans_dur > 0 and not rec.answer_time and not vals.get('answer_time'):
+            #  • thiếu (None) → KHÔNG suy luận, GIỮ nguyên answer_time hiện có.
+            if ans_dur and ans_dur > 0:
+                if not rec.answer_time and not vals.get('answer_time'):
                     ts_ms = payload.get('timestamp_ms')
                     end_dt = (datetime.utcfromtimestamp(int(ts_ms) / 1000)
                               if ts_ms else fields.Datetime.now())
                     vals['answer_time'] = end_dt - timedelta(seconds=ans_dur)
-                elif ans_dur <= 0 and rec.answer_time:
-                    vals['answer_time'] = False
-                    _logger.info(
-                        "Clear answer_time on terminal for %s (answerDuration=0 → KH chưa bắt máy thật)",
-                        rec.name,
-                    )
+                if ans_dur > (rec.duration or 0):
+                    vals['duration'] = ans_dur
+            elif ans_dur is not None and first_end and rec.answer_time:
+                vals['answer_time'] = False
+                _logger.info(
+                    "Clear answer_time on terminal for %s (answerDuration=0 → KH chưa bắt máy thật)",
+                    rec.name,
+                )
+        # Cuộc gọi đi không khớp stub → bản ghi do webhook tạo mang user public
+        # (mặc định env.user) hoặc rỗng → lấy NV bấm gọi từ payload.
+        if rec.direction == 'outbound' and (not rec.user_id or rec.user_id.share):
+            caller_user = self._vd_payload_user(payload)
+            if caller_user:
+                vals['user_id'] = caller_user.id
         # Repair from/to if they were stored as dict-strings
         if from_phone and (not rec.caller_number or rec.caller_number.startswith('{')):
             vals['caller_number'] = from_phone
