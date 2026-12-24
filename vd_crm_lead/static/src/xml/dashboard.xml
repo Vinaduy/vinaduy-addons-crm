@@ -1899,13 +1899,16 @@
                         </main>
 
                         <!-- ===== CỘT PHẢI: các ô đếm (hover / bấm mở danh sách KH) ===== -->
-                        <aside class="o_vd_icon_panel">
-                            <!-- 6 ô dưới: hover → popup dùng chung (_tilePopHtml, DOM thuần cấp body). -->
+                        <aside class="o_vd_icon_panel" t-on-mouseenter="() => this.onTilePanelEnter()" t-on-mouseleave="() => this.onTilePanelLeave()">
+                            <!-- 6 ô dưới: hover → popup dùng chung (_tilePopHtml, DOM thuần cấp body); bấm ô → bảng đủ danh sách. -->
                             <!-- ĐÃ HẸN GẶP: NV bấm nút "Đã hẹn gặp" sau báo giá
                                  (vd_has_appointment) — 2026-09-14 -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_appointment o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('appointment')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('appointment', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('appointment')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon"><i class="fa fa-calendar-check-o"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Đã hẹn gặp</div>
@@ -1916,8 +1919,11 @@
                             <!-- BOX: KHÁCH GỬI HỢP ĐỒNG — đã kích hoạt "Làm hợp đồng - Hẹn
                                  gặp" (đặt lịch ký HĐ) chưa ký xong (user spec 2026-06-12). -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_planned_sign o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('planned_sign')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('planned_sign', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('planned_sign')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon"><i class="fa fa-pencil-square-o"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Gửi hợp đồng</div>
@@ -1927,8 +1933,11 @@
 
                             <!-- ĐÃ CHỐT (ký HĐ): vd_contract_signed — user spec 2026-09-19 -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_contract o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('contract')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('contract', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('contract')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon"><i class="fa fa-trophy"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Đã chốt (ký HĐ)</div>
@@ -1938,8 +1947,11 @@
 
                             <!-- COUNTER: KH THAM KHẢO (đã liên lạc, chưa báo giá) -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_reference o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('reference')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('reference', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('reference')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon"><i class="fa fa-eye"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Tham khảo</div>
@@ -1949,8 +1961,11 @@
 
                             <!-- COUNTER: KHÁCH CHƯA GỌI ĐƯỢC -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_notcalled o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('notcalled')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('notcalled', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('notcalled')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon o_vd_ico_off"><i class="fa fa-phone"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Chưa gọi được</div>
@@ -1960,8 +1975,11 @@
 
                             <!-- BÁO GIÁ XONG MẤT TÍCH: đã báo giá nhưng mất liên lạc -->
                             <div class="o_vd_trash_box o_vd_split_trash o_vd_split_quoted_lost o_vd_tile_shared"
+                                 title="Bấm để xem đủ danh sách"
+                                 t-on-click="() => this.openTileModal('quoted_lost')"
                                  t-on-mouseenter="(ev) => this.onTileEnter('quoted_lost', ev)"
-                                 t-on-mouseleave="() => this.onTileLeave('quoted_lost')">
+                                 t-on-mousemove="() => this.onTileMove()"
+                                 t-on-mouseleave="() => this.onTileLeave()">
                                 <div class="o_vd_trash_icon o_vd_ico_off"><i class="fa fa-comment-o"/></div>
                                 <div class="o_vd_trash_meta">
                                     <div class="o_vd_trash_label">Báo giá mất liên lạc</div>

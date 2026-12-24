@@ -131,6 +131,7 @@ export class VdOmiDialog extends Component {
 const VD_DASH_NV_KEY = "vd_dash_selected_nv";
 // Popup ô phải hiện tối đa ngần này KH; nhiều hơn → "Xem thêm" mở bảng giữa màn hình.
 const TILE_POP_MAX = 10;
+const TILE_REST_MS = 180;   // popup đang mở: chuột phải ĐỨNG YÊN trên ô khác chừng này mới đổi
 // Nhớ tab Chia số qua F5; mở lại (F5 / bấm tab) LUÔN ở trang báo cáo, không giữ ⚙️/Chi phí
 // — user 2026-12-23: "muốn nó quay về trang báo cáo chứ k phải trang đang xem".
 const VD_DASH_SUB_KEY = "vd_dash_subview";
@@ -334,11 +335,6 @@ export class VdCrmDashboard extends Component {
             // thể ~200) dựng sẵn 1 tooltip nặng trong DOM → ~5000 node vô hình +
             // hàng nghìn lời gọi getter mỗi lần render = "đơ". Giờ chỉ 1 tooltip.
             hoverPillId: 0,
-            // Chỉ DỰNG bảng trong ô icon phải khi hover đúng ô đó (lazy). Trước đây
-            // 5 ô dựng sẵn cả bảng (CHƯA GỌI 200 dòng, THAM KHẢO 85...) trong DOM →
-            // mỗi lần render đều phải dựng lại hết. '' | 'reference' | 'notcalled' |
-            // 'lost' | 'quoted_lost' | 'planned_sign'.
-            hoverTile: "",
             // Ô mở bằng CLICK-ghim (KH HỦY): bấm mở, bấm lại / bấm ra ngoài đóng.
             pinnedTile: "",
             rowGearOpen: 0,
@@ -569,8 +565,7 @@ export class VdCrmDashboard extends Component {
             if (this._khShowTimer) { clearTimeout(this._khShowTimer); this._khShowTimer = null; }
             if (this._khHideTimer) { clearTimeout(this._khHideTimer); this._khHideTimer = null; }
             if (this._khInfoEl) { try { this._khInfoEl.remove(); } catch (_e) {} this._khInfoEl = null; }
-            if (this._tileShowTimer) { clearTimeout(this._tileShowTimer); this._tileShowTimer = null; }
-            if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
+            this._clearTileTimers();
             if (this._tilePopEl) { try { this._tilePopEl.remove(); } catch (_e) {} this._tilePopEl = null; }
             this._closeTileModal();
             if (this._tileModalEl) { try { this._tileModalEl.remove(); } catch (_e) {} this._tileModalEl = null; }
@@ -2604,37 +2599,44 @@ export class VdCrmDashboard extends Component {
     _hideKhInfo() {
         if (this._khInfoEl) this._khInfoEl.style.display = "none";
     }
-    // Hover ô icon phải → sau 70ms mới dựng bảng trong ô (lazy). Rời ô → gỡ ngay.
-    // Danh sách ô ĐÃ chuyển sang "ô dùng chung + hover" (không vẽ lại trang). Ô nào
-    // ở đây thì hover dựng popover trực tiếp bằng DOM (nút bên trong vẫn bấm được
-    // qua event-delegation). Ô KHÁC vẫn dùng OWL lazy (state.hoverTile) như cũ.
-    _tileSharedKeys() { return new Set(["notcalled", "reference", "quoted_lost", "planned_sign", "appointment", "contract"]); }
+    // 6 ô icon phải: hover = popup dùng chung (DOM thuần cấp body, nút bấm qua
+    // event-delegation); BẤM ô = bảng đủ danh sách giữa màn hình (openTileModal).
+    // Popup đang mở thì lướt chuột qua ô khác KHÔNG đổi (chỉ đổi khi chuột ĐỨNG YÊN
+    // trên ô đó TILE_REST_MS) và chỉ ẩn khi rời cả cột lẫn popup → kéo chuột dọc cột
+    // xuống nút "Xem thêm" ở đáy popup không bị mất popup (user 24/12/2026).
     onTileEnter(key, ev) {
-        if (this._tileSharedKeys().has(key)) {
-            const el = ev && ev.currentTarget;
-            if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
-            if (this._tileShowTimer) clearTimeout(this._tileShowTimer);
-            this._tileShowTimer = setTimeout(() => { this._tileShowTimer = null; this._showTilePop(key, el); }, 70);
-            return;
-        }
-        if (this._tileHoverTimer) clearTimeout(this._tileHoverTimer);
-        this._tileHoverTimer = setTimeout(() => {
-            this._tileHoverTimer = null;
-            if (this.state.hoverTile !== key) this.state.hoverTile = key;
-        }, 70);
+        this._clearTileTimers();
+        const open = this._tilePopEl && this._tilePopEl.style.display !== "none";
+        if (open && this._tilePopKey === key) return;
+        this._tileNext = [key, ev.currentTarget, open ? TILE_REST_MS : 70];
+        this._armTileShow();
     }
-    onTileLeave(key) {
-        if (this._tileSharedKeys().has(key)) {
-            if (this._tileShowTimer) { clearTimeout(this._tileShowTimer); this._tileShowTimer = null; }
-            this._hideTilePopSoon();
-            return;
-        }
-        if (this._tileHoverTimer) { clearTimeout(this._tileHoverTimer); this._tileHoverTimer = null; }
-        if (this.state.hoverTile === key) this.state.hoverTile = "";
+    onTileMove() {
+        if (this._tileShowTimer && this._tileNext[2] === TILE_REST_MS) this._armTileShow();
+    }
+    _armTileShow() {
+        clearTimeout(this._tileShowTimer);
+        const [key, el, ms] = this._tileNext;
+        this._tileShowTimer = setTimeout(() => this._showTilePop(key, el), ms);
+    }
+    onTileLeave() {
+        if (this._tileShowTimer) { clearTimeout(this._tileShowTimer); this._tileShowTimer = null; }
+    }
+    onTilePanelEnter() {
+        if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
+    }
+    onTilePanelLeave() {
+        this.onTileLeave();
+        this._hideTilePopSoon();
+    }
+    _clearTileTimers() {
+        if (this._tileShowTimer) { clearTimeout(this._tileShowTimer); this._tileShowTimer = null; }
+        if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
     }
     // KH HỦY mở bằng CLICK-ghim: bấm ô mở/đóng; bấm ra ngoài đóng (xử lý ở
     // _onDocClickPin gắn lúc onMounted).
     togglePinTile(key) {
+        this._hideTilePop();
         const open = this.state.pinnedTile !== key;
         this.state.pinnedTile = open ? key : "";
         if (open) {
@@ -2692,7 +2694,7 @@ export class VdCrmDashboard extends Component {
         if (!t) return;
         const act = t.getAttribute("data-act");
         if (act === "close") return this._closeTileModal();
-        if (act === "more") return this._openTileModal(t.getAttribute("data-key"));
+        if (act === "more") return this.openTileModal(t.getAttribute("data-key"));
         const id = parseInt(t.getAttribute("data-id"), 10);
         if (!id) return;
         if (act === "call") { ev.stopPropagation(); this.callLeadDirect(ev, id); }
@@ -2780,7 +2782,7 @@ export class VdCrmDashboard extends Component {
                 : this._tileEmptyHtml())
             + "</div>";
     }
-    _openTileModal(key) {
+    openTileModal(key) {
         this._hideTilePop();
         let m = this._tileModalEl;
         if (!m || !document.body.contains(m)) {
@@ -2811,12 +2813,14 @@ export class VdCrmDashboard extends Component {
         }
     }
     _showTilePop(key, tileEl) {
+        this._tileShowTimer = null;
         if (!tileEl || !document.body.contains(tileEl)) return;
         const html = this._tilePopHtml(key);
         if (!html) return;
         const d = this._ensureTilePop();
         d.className = "o_vd_tilepop o_vd_tilepop_" + key;
         d.innerHTML = html;
+        this._tilePopKey = key;
         d.style.display = "flex";
         // Cho popover cao gần HẾT màn hình → danh sách dài hiện nhiều + body tự
         // cuộn (o_vd_tilepop_body: overflow-y auto). Đè max-height 78vh của CSS.
@@ -2838,7 +2842,8 @@ export class VdCrmDashboard extends Component {
         this._tileHideTimer = setTimeout(() => this._hideTilePop(), 200);
     }
     _hideTilePop() {
-        if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
+        this._clearTileTimers();
+        this._tilePopKey = "";
         if (this._tilePopEl) this._tilePopEl.style.display = "none";
     }
     isLeadSelected(leadId) {
