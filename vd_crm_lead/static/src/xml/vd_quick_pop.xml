@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Hẹn gọi lại = lịch nhỏ chọn ngày giờ (user 24/12/2026: popup cũ to quá). -->
+    <t t-name="vd_crm_lead.VdCallbackPick">
+        <div class="o_vd_qp" t-ref="root">
+            <button class="o_vd_qp_btn" t-att-class="{ o_on: state.open }" t-on-click="toggle"
+                    title="Hẹn ngày giờ gọi lại khách">
+                <i class="o_vd_ic o_vd_ic_cal"/>
+                <t t-if="current">Gọi lại <b t-esc="fmt(current)"/></t>
+                <t t-else="">Hẹn gọi lại</t>
+            </button>
+            <div t-if="state.open" class="o_vd_qp_pop o_vd_qp_cal">
+                <DateTimePicker type="'datetime'" value="state.when" minDate="'today'"
+                                showWeekNumbers="false" onSelect.bind="onSelect"/>
+                <div class="o_vd_qp_foot">
+                    <span class="o_vd_qp_sel" t-esc="fmt(state.when)"/>
+                    <button class="o_vd_qp_ok" t-on-click="confirm">Hẹn</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Hủy = ô lý do nhỏ → Gửi hủy. -->
+    <t t-name="vd_crm_lead.VdCancelPick">
+        <div class="o_vd_qp" t-ref="root">
+            <button class="o_vd_qact o_vd_qact_red" t-att-class="{ o_on: state.open }" t-on-click="toggle"
+                    title="Khách hủy — ghi lý do">
+                <i class="fa fa-ban"/><span>Hủy</span>
+            </button>
+            <div t-if="state.open" class="o_vd_qp_pop o_vd_qp_cancel">
+                <textarea t-ref="note" class="o_vd_qp_note" rows="3" placeholder="Lý do hủy…" t-model="state.note"/>
+                <div class="o_vd_qp_foot">
+                    <button class="o_vd_qp_ok o_vd_qp_ok_red" t-att-disabled="!state.note.trim()" t-on-click="confirm">Gửi hủy</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

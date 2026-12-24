@@ -173,6 +173,30 @@ class CrmLead(models.Model):
         vals = self._vd_scale_vals(self.vd_intake_scale)
         if vals:
             self.update(vals)
+        self._vd_fill_floor_m2()
+
+    def _vd_fill_floor_m2(self, old_area=0.0):
+        """Kích thước Rộng × Dài → điền sẵn m² mọi tầng trong Quy mô (móng tính theo
+        tầng 1) để báo giá ra ngay (user 24/12/2026: "5x10 thì móng 50m², tầng 1
+        50m²"). Chỉ điền ô trống hoặc ô còn đúng số tự điền theo kích thước cũ —
+        số NV đã sửa / cố ý xoá (vd_intake_manual_off) giữ nguyên; cân đối lại ở
+        bảng báo giá."""
+        area = int(round((self.vd_intake_house_width_m or 0) * (self.vd_intake_house_length_m or 0)))
+        if area <= 0:
+            return
+        old_area = int(round(old_area))
+        keys = [str(i) for i in range(1, int(self.vd_intake_floors_select or 1) + 1)]
+        keys += [k for k in ('lung', 'tum') if self[f'vd_intake_has_{k}']]
+        for k in keys:
+            fname = f'vd_intake_floor_{k}_m2'
+            cur = self[fname] or 0
+            if (not cur or (old_area and cur == old_area)) and not self._vd_is_manual_off(fname):
+                self[fname] = area
+
+    @api.onchange('vd_intake_house_width_m', 'vd_intake_house_length_m')
+    def _onchange_house_dims_fill(self):
+        o = self._origin
+        self._vd_fill_floor_m2((o.vd_intake_house_width_m or 0) * (o.vd_intake_house_length_m or 0))
 
     def _inverse_intake_scale(self):
         for rec in self:

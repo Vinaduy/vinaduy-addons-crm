@@ -6718,11 +6718,13 @@
     from { opacity: 0; }
     to   { opacity: 1; }
 }
-/* Khung thiết kế CỐ ĐỊNH rộng 1120px theo ảnh mẫu user (2026-12-24) — JS
-   _fitPreviewToViewport phóng / thu CẢ khung cho vừa khít màn hình. */
+/* Khung thiết kế CỐ ĐỊNH 1120 × 800px (user 24/12/2026: mọi khách, mọi trạng thái
+   CÙNG 1 cỡ) — JS _fitPreviewToViewport phóng / thu CẢ khung cho vừa màn hình;
+   nội dung dài hơn thì thân khung cuộn (thanh cuộn mảnh). */
 .o_vd_preview_modal {
     position: relative;
     width: 1120px;
+    height: 800px;
     margin: auto;
     display: flex;
     flex-direction: column;
@@ -6731,12 +6733,8 @@
     background: #f3f5f9;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
-/* Body KHÔNG cuộn — auto-fit (JS) đã thu nội dung vừa 1 màn hình. User: tuyệt
-   đối không thanh cuộn, hiện hết trong 1 trang. */
 .o_vd_preview_body_form {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
+    flex: 1 0 auto;
     padding-bottom: 0.4rem;
 }
 
@@ -7040,7 +7038,6 @@
     flex-direction: column;
 }
 .o_vd_preview_body_form {
-    flex: 1;
     overflow: visible;
     padding: 0;
     /* KHÔNG dùng zoom + KHÔNG dùng overflow:auto — cả 2 đều phá Popper. */
@@ -7097,18 +7094,6 @@ body.o_vd_preview_active {
     .o_vd_lib_filter {
         display: none !important;
     }
-    /* FAB gọi + Zalo: vừa phải (từ 116px → 92px) + ĐẨY LÊN CAO hơn để thấy TRỌN,
-       không bị cắt ở đáy màn hình (user spec 2026-08-17). */
-    .o_vd_call_btn {
-        width: 92px !important;
-        height: 92px !important;
-        i { font-size: 60px !important; }
-    }
-    .o_vd_call_fab {
-        gap: 0.3rem !important;        /* phone ↔ Zalo sát nhau hơn */
-        bottom: 6rem !important;       /* hạ xuống gần cụm Lịch sử — 3 nút gần nhau */
-    }
-    .o_vd_fab_hist { bottom: 3.2rem !important; }
 }
 
 /* ============================================================
@@ -10355,17 +10340,15 @@ $vd-rose:      #b06a6a;
     background: rgba(91, 143, 184, 0.12);
 }
 
-/* =====================================================================
-   FIX MẤT VIỀN ĐÁY: popup có max-height 98.5vh + overflow hidden, nhưng
-   body KHÔNG cuộn → bảng cao (đủ thông tin + báo giá) bị cắt đáy, mất viền.
-   Cho .o_vd_preview_body CUỘN NỘI BỘ → luôn thấy trọn bảng + viền dưới.
-   Dropdown đóng khi cuộn (JS) nên menu không lệch. (user 2026-09-05)
-   ===================================================================== */
+/* Thân popup CUỘN NỘI BỘ khi nội dung cao hơn khung cố định (thanh cuộn mảnh).
+   Dropdown đóng khi cuộn (JS) nên menu không lệch. */
 .o_vd_preview_modal > .o_vd_preview_body,
 .o_vd_preview_body {
     overflow-y: auto !important;
     overflow-x: hidden !important;
     min-height: 0 !important;
+    scrollbar-width: thin;
+    scrollbar-color: #c3ccd6 transparent;
 }
 
 /* Thanh đầu khung NV: ô chọn NV của quản lý */

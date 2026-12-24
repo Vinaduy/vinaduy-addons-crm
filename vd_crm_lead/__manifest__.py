@@ -1,6 +1,6 @@
 {
     'name': 'VD CRM Lead',
-    'version': '18.0.9.352.0',
+    'version': '18.0.9.353.0',
     'category': 'Sales/CRM',
     'summary': 'Mở rộng Odoo CRM: 7 stages tuỳ chỉnh, dashboard NV, tỉ lệ chốt heuristic, Stringee click-to-call',
     'author': 'VINADUY',
@@ -73,6 +73,7 @@
             'vd_crm_lead/static/src/js/vd_num_input.js',
             'vd_crm_lead/static/src/js/vd_quote_table.js',
             'vd_crm_lead/static/src/js/vd_lead_card.js',
+            'vd_crm_lead/static/src/js/vd_quick_pop.js',
             'vd_crm_lead/static/src/js/vd_m2o_hover_picker.js',
             'vd_crm_lead/static/src/js/vd_m2o_dropdown.js',
             'vd_crm_lead/static/src/js/vd_selection_hover_picker.js',
@@ -112,6 +113,7 @@
             'vd_crm_lead/static/src/xml/vd_num_input.xml',
             'vd_crm_lead/static/src/xml/vd_quote_table.xml',
             'vd_crm_lead/static/src/xml/vd_lead_card.xml',
+            'vd_crm_lead/static/src/xml/vd_quick_pop.xml',
             'vd_crm_lead/static/src/xml/vd_m2o_hover_picker.xml',
             'vd_crm_lead/static/src/xml/vd_m2o_dropdown.xml',
             'vd_crm_lead/static/src/xml/vd_selection_hover_picker.xml',

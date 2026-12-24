@@ -686,8 +686,7 @@
                                     </div>
                                     <!-- Lịch sử cuộc gọi + Lịch sử Zalo đã CHUYỂN xuống FAB (dưới nút Zalo) -->
                                     <field name="stage_is_lost" invisible="1"/>
-                                    <!-- Round 11: thêm CHƯA BÁO GIÁ — visible khi intake CHƯA complete.
-                                         Khi intake complete → CHỐT BÁO GIÁ hiện, CHƯA BÁO GIÁ ẩn. -->
+                                    <!-- CHỐT BÁO GIÁ = nút Lưu ở bảng báo giá (user 24/12/2026). -->
                                     <field name="vd_intake_locked" invisible="1"/>
                                     <field name="vd_intake_complete" invisible="1"/>
                                     <field name="vd_quote_cancelled" invisible="1"/>
@@ -720,22 +719,6 @@
                                                 class="o_vd_act_btn o_vd_act_ref_active"
                                                 invisible="vd_no_quote_state != 'pending'"
                                                 title="KH đang ở trạng thái THAM KHẢO. Click để cập nhật lý do / ngày gọi lại."/>
-                                        <button string="🔒 CHỐT BÁO GIÁ"
-                                                name="action_save_intake_done" type="object"
-                                                class="o_vd_act_btn o_vd_act_lock"
-                                                invisible="vd_intake_locked or not vd_intake_complete or vd_quote_cancelled"
-                                                title="Khoá thông tin tư vấn + chuyển sang BÁO GIÁ. Phải điền đủ 11 trường bắt buộc."/>
-                                        <!-- HUỶ BÁO GIÁ ↔ LÀM BÁO GIÁ: chỉ khi đã có báo giá (chưa CHỐT) -->
-                                        <button string="🗑️ HUỶ BÁO GIÁ"
-                                                name="action_cancel_quote" type="object"
-                                                class="o_vd_act_btn o_vd_act_cancelq"
-                                                invisible="not vd_intake_complete or vd_intake_locked or vd_quote_cancelled"
-                                                title="Tạm huỷ báo giá để sửa lại THÔNG TIN TƯ VẤN. KH coi như chưa làm báo giá; data giữ nguyên."/>
-                                        <button string="📝 LÀM BÁO GIÁ"
-                                                name="action_redo_quote" type="object"
-                                                class="o_vd_act_btn o_vd_act_redo"
-                                                invisible="not vd_quote_cancelled"
-                                                title="Khôi phục / làm lại báo giá sau khi đã sửa thông tin tư vấn."/>
                                         <!-- ===== 3 NÚT SAU BÁO GIÁ (user spec 2026-09-14):
                                              Báo giá xong mất tích / Đã hẹn gặp / Đã chốt (ký HĐ).
                                              User spec 2026-09-17: ĐÃ CHUYỂN 3 nút này XUỐNG dưới
@@ -849,7 +832,6 @@
                     <div class="o_vd_quote_head">
                         <i class="fa fa-file-text-o"/>
                         <span>Báo giá chi tiết</span>
-                        <span class="o_vd_draft_badge" invisible="vd_quote_locked">Bản nháp</span>
                         <span class="o_vd_lock_badge" invisible="not vd_quote_locked">🔒 ĐÃ CHỐT</span>
                         <span class="o_vd_quote_cur">Đơn vị tiền tệ <b>VNĐ</b></span>
                     </div>
@@ -865,34 +847,16 @@
                              hoặc admin duyệt → tự động thành dòng trong báo giá. -->
                         <field name="vd_currency_vnd_id" invisible="1"/>
 
-                        <!-- BẢNG BÁO GIÁ CHI TIẾT (thiết kế mới 2026-12-23 theo ảnh mẫu user):
-                             nhóm "Theo công thức" (dòng tự sinh Móng/Tầng/Mái) + nhóm "Phát sinh
-                             &amp; chi phí khác" (NV thêm/xoá dòng) + Tổng + nút Lưu / Tải PDF — tất
-                             cả trong widget vd_quote_table. Inner <list> chỉ để NẠP field. -->
-                        <field name="vd_quote_edit_open" invisible="1"/>
+                        <!-- BẢNG BÁO GIÁ CHI TIẾT (ảnh mẫu user 2026-12-23): nhóm "Theo công thức"
+                             (dòng tự sinh Móng/Tầng/Mái) + "Phát sinh &amp; chi phí khác" + Tổng +
+                             Xem trước / Lưu / Tải PDF. Widget tự đọc / ghi dòng (vd.quote.line)
+                             qua ORM — không đi qua lệnh x2many của form (lưu không reload). -->
                         <div class="o_vd_quote_edit_box_lines">
-                            <field name="vd_quote_line_ids" widget="vd_quote_table" nolabel="1">
-                                <list create="0" delete="0">
-                                    <field name="sequence"/>
-                                    <field name="name"/>
-                                    <field name="uom"/>
-                                    <field name="area_label"/>
-                                    <field name="qty"/>
-                                    <field name="unit_price"/>
-                                    <field name="amount"/>
-                                    <field name="is_auto" column_invisible="1"/>
-                                    <field name="line_key" column_invisible="1"/>
-                                </list>
-                            </field>
+                            <widget name="vd_quote_table"/>
                         </div>
 
-                        <!-- Nút phụ: Xem file / Đặt lại / Báo giá cũ / Làm lại giá mới -->
+                        <!-- Nút phụ: Đặt lại / Báo giá cũ / Làm lại giá mới -->
                         <div class="o_vd_quote_actions">
-                            <button name="action_preview_quote_now" type="object"
-                                    class="btn btn-light"
-                                    title="Mở PDF trong tab mới (full screen)">
-                                <i class="fa fa-external-link me-1"/>Xem file báo giá
-                            </button>
                             <button name="action_regen_quote_lines" type="object"
                                     class="btn btn-light"
                                     confirm="Đặt lại bảng báo giá theo THÔNG TIN hiện tại? Mọi dòng sửa tay sẽ bị xoá và dựng lại từ đầu."
@@ -1862,7 +1826,7 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                     <field name="vd_in_call" widget="vd_call_status" nolabel="1"/>
                     <field name="vd_zalo_consulted_date" invisible="1"/>
                     <field name="vd_has_real_call" invisible="1"/>
-                    <!-- 2 nút LỊCH SỬ đặt DƯỚI nút Zalo (user spec 2026-06-07) -->
+                    <!-- Nút LỊCH SỬ GỌI đặt DƯỚI nút Zalo (user spec 2026-06-07) -->
                     <div class="o_vd_fab_hist">
                         <div class="o_vd_callhist_wrap">
                             <span class="o_vd_callhist_trigger">
@@ -1870,14 +1834,6 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                             </span>
                             <div class="o_vd_callhist_panel">
                                 <field name="vd_call_history_split" widget="html" nolabel="1" readonly="1"/>
-                            </div>
-                        </div>
-                        <div class="o_vd_callhist_wrap o_vd_zalohist_wrap" invisible="not vd_zalo_consulted_date">
-                            <span class="o_vd_callhist_trigger o_vd_zalohist_trigger">
-                                <img src="/vd_crm_lead/static/src/img/zalo.webp" class="o_vd_zalohist_ico"/>Lịch sử Zalo
-                            </span>
-                            <div class="o_vd_callhist_panel">
-                                <field name="vd_zalo_care_html" widget="html" nolabel="1" readonly="1"/>
                             </div>
                         </div>
                     </div>
@@ -2163,9 +2119,55 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                 </div>
             </xpath>
 
-            <!-- ===== HÀNG NÚT cuối bảng báo giá (chung hàng Lưu / Tải PDF) ===== -->
+            <!-- ===== HÀNG NÚT TRẠNG THÁI dưới Tổng báo giá (user 24/12/2026): đã LƯU (= chốt)
+                 → Đã chốt · Báo giá xong mất tích · Hủy; chưa báo giá → Khách tham khảo · Hủy.
+                 Hủy = ô lý do nhỏ (widget vd_cancel_pick). Làm lại theo giá mới / Mở khoá
+                 (admin) / Copy dồn cuối hàng. ===== -->
             <xpath expr="//div[hasclass('o_vd_quote_edit_box_lines')]" position="after">
                 <div class="o_vd_qacts">
+                    <button name="action_mark_contract_signed" type="object" class="o_vd_qact o_vd_qact_go"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed"
+                            title="Đã ký được hợp đồng với khách → ĐÃ CHỐT">
+                        <i class="fa fa-trophy"/><span>Đã chốt</span>
+                    </button>
+                    <span class="o_vd_qact o_vd_qact_won" invisible="stage_is_lost or not vd_contract_signed">
+                        <i class="fa fa-trophy"/>Đã chốt HĐ
+                    </span>
+                    <button name="action_mark_quoted_lost" type="object" class="o_vd_qact o_vd_qact_warn"
+                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or vd_quoted_lost_manual"
+                            title="KH báo giá xong rồi mất tích → box BÁO GIÁ XONG MẤT TÍCH">
+                        <i class="fa fa-user-times"/><span>Báo giá xong mất tích</span>
+                    </button>
+                    <span class="o_vd_qact o_vd_qact_lost"
+                          invisible="stage_is_lost or vd_contract_signed or not vd_quoted_lost_manual">
+                        <i class="fa fa-user-times"/>Đã báo mất tích
+                    </span>
+                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
+                            invisible="vd_intake_locked or vd_intake_complete or vd_no_quote_state == 'pending'"
+                            title="KH chưa đủ điều kiện báo giá → THAM KHẢO + đặt ngày gọi lại">
+                        <i class="fa fa-pause-circle"/><span>Khách tham khảo</span>
+                    </button>
+                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue o_on"
+                            invisible="vd_no_quote_state != 'pending'"
+                            title="Đang THAM KHẢO — bấm để cập nhật lý do / ngày gọi lại">
+                        <i class="fa fa-pause-circle"/><span>Đang tham khảo</span>
+                    </button>
+                    <widget name="vd_cancel_pick" invisible="stage_is_lost"/>
+                    <button name="action_show_cancel_history" type="object" class="o_vd_qact o_vd_qact_red"
+                            invisible="not stage_is_lost" title="Xem lịch sử huỷ — ai huỷ, khi nào, lý do">
+                        <i class="fa fa-ban"/><span>Đã hủy — xem chi tiết</span>
+                    </button>
+                    <span class="o_vd_qacts_sp"/>
+                    <button name="action_vd_requote_new_price" type="object" class="o_vd_qact o_vd_qact_warn"
+                            invisible="not vd_is_old_price"
+                            title="Cập nhật toàn bộ báo giá sang ĐƠN GIÁ MỚI (kể cả file PDF)">
+                        <i class="fa fa-refresh"/><span>Làm lại theo giá mới</span>
+                    </button>
+                    <button name="action_unlock_intake" type="object" class="o_vd_qact"
+                            invisible="not vd_intake_locked" groups="vd_crm_lead.vd_crm_group_admin"
+                            title="Mở khoá thông tin tư vấn (admin)">
+                        <i class="fa fa-unlock"/><span>Mở khoá</span>
+                    </button>
                     <!-- Copy gửi Zalo: rê chuột xem trước, bấm là copy (JS intake_select_fix). -->
                     <div class="o_vd_copy_zalo_wrap">
                         <button name="action_copy_zalo" type="object" class="o_vd_copy_zalo_btn o_vd_qact"
@@ -2179,82 +2181,22 @@ Em xin gửi anh/chị: hợp đồng mẫu + checklist vật tư + ảnh tiến
                             <field name="vd_zalo_copy_text" readonly="1" nolabel="1" class="o_vd_copy_zalo_text"/>
                         </div>
                     </div>
-                    <button name="action_hangup_active" type="object" class="o_vd_qact o_vd_qact_red"
-                            invisible="not vd_in_call" title="Cúp máy / kết thúc cuộc gọi">
-                        <i class="fa fa-phone"/><span>Cúp máy</span>
-                    </button>
-                    <button name="action_mark_no_demand" type="object" class="o_vd_qact"
-                            invisible="stage_is_lost" title="KH không có nhu cầu — hủy lead">
-                        <i class="fa fa-times-circle"/><span>Hủy</span>
-                    </button>
-                    <button name="action_show_cancel_history" type="object" class="o_vd_qact o_vd_qact_red"
-                            invisible="not stage_is_lost" title="Xem lịch sử huỷ — ai huỷ, khi nào, lý do">
-                        <i class="fa fa-ban"/><span>ĐÃ HUỶ — xem chi tiết</span>
-                    </button>
-                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
-                            invisible="vd_intake_locked or vd_intake_complete or vd_no_quote_state == 'pending'"
-                            title="KH chưa đủ điều kiện báo giá → THAM KHẢO + đặt ngày gọi lại">
-                        <i class="fa fa-pause-circle"/><span>KHÁCH THAM KHẢO</span>
-                    </button>
-                    <button name="action_open_no_quote_wizard" type="object" class="o_vd_qact o_vd_qact_blue o_on"
-                            invisible="vd_no_quote_state != 'pending'"
-                            title="Đang THAM KHẢO — bấm để cập nhật lý do / ngày gọi lại">
-                        <i class="fa fa-pause-circle"/><span>ĐANG THAM KHẢO</span>
-                    </button>
-                    <button name="action_save_intake_done" type="object" class="o_vd_qact o_vd_qact_go"
-                            invisible="vd_intake_locked or not vd_intake_complete or vd_quote_cancelled"
-                            title="Khoá thông tin tư vấn + chốt báo giá">
-                        <i class="fa fa-lock"/><span>CHỐT BÁO GIÁ</span>
-                    </button>
-                    <button name="action_cancel_quote" type="object" class="o_vd_qact o_vd_qact_red"
-                            invisible="not vd_intake_complete or vd_intake_locked or vd_quote_cancelled"
-                            title="Tạm huỷ báo giá để sửa lại thông tin tư vấn (dữ liệu giữ nguyên)">
-                        <i class="fa fa-trash-o"/><span>HUỶ BÁO GIÁ</span>
-                    </button>
-                    <button name="action_redo_quote" type="object" class="o_vd_qact o_vd_qact_go"
-                            invisible="not vd_quote_cancelled" title="Khôi phục / làm lại báo giá">
-                        <i class="fa fa-pencil-square-o"/><span>LÀM BÁO GIÁ</span>
-                    </button>
-                    <button name="action_open_callback_wizard" type="object" class="o_vd_qact o_vd_qact_blue"
-                            invisible="not vd_intake_locked and not vd_callback_badge"
-                            title="Hẹn / dời ngày gọi lại khách (NV được dời tối đa 3 lần)">
-                        <i class="fa fa-calendar"/><span>Hẹn ngày gọi lại</span>
-                    </button>
-                    <button name="action_mark_appointment" type="object" class="o_vd_qact o_vd_qact_blue"
-                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or vd_has_appointment"
-                            title="KH đồng ý báo giá + đã hẹn lịch đi gặp để chốt hợp đồng">
-                        <i class="fa fa-calendar-check-o"/><span>Đã hẹn gặp</span>
-                    </button>
-                    <button name="action_unmark_appointment" type="object" class="o_vd_qact o_vd_qact_blue o_on"
-                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or not vd_has_appointment"
-                            title="Đang ĐÃ HẸN GẶP — bấm để bỏ đánh dấu">
-                        <i class="fa fa-check"/><span>ĐÃ HẸN GẶP</span>
-                    </button>
-                    <button name="action_mark_contract_signed" type="object" class="o_vd_qact o_vd_qact_go"
-                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed"
-                            title="Đã ký được hợp đồng với khách → ĐÃ CHỐT">
-                        <i class="fa fa-trophy"/><span>ĐÃ CHỐT (ký HĐ)</span>
-                    </button>
-                    <span class="o_vd_qact o_vd_qact_won"
-                          invisible="not vd_intake_locked or stage_is_lost or not vd_contract_signed">
-                        <i class="fa fa-trophy"/>ĐÃ CHỐT HĐ
-                    </span>
-                    <button name="action_mark_quoted_lost" type="object" class="o_vd_qact o_vd_qact_red"
-                            invisible="not vd_intake_locked or stage_is_lost or vd_contract_signed or vd_quoted_lost_manual"
-                            title="KH báo giá xong rồi mất tích → box BÁO GIÁ XONG MẤT TÍCH">
-                        <i class="fa fa-user-times"/><span>Báo giá xong mất tích</span>
-                    </button>
-                    <button name="action_unlock_intake" type="object" class="o_vd_qact"
-                            invisible="not vd_intake_locked" groups="vd_crm_lead.vd_crm_group_admin"
-                            title="Mở khoá thông tin tư vấn (admin)">
-                        <i class="fa fa-unlock"/><span>Mở khoá</span>
-                    </button>
-                    <button name="action_vd_requote_new_price" type="object" class="o_vd_qact o_vd_qact_warn"
-                            invisible="not vd_is_old_price"
-                            title="Cập nhật toàn bộ báo giá sang ĐƠN GIÁ MỚI (kể cả file PDF)">
-                        <i class="fa fa-refresh"/><span>Làm lại theo đơn giá mới</span>
-                    </button>
                 </div>
+            </xpath>
+
+            <!-- ===== GHI CHÚ ngay dưới thẻ báo giá, dưới nữa là cụm GỌI (nút gọi · Zalo ·
+                 Lịch sử gọi) + Hẹn gọi lại = lịch nhỏ (user 24/12/2026). ===== -->
+            <xpath expr="//div[hasclass('o_vd_quote_body')]" position="after">
+                <div class="o_vd_pv_note">
+                    <div class="o_vd_pv_note_hd"><i class="o_vd_ic o_vd_ic_pen"/>Ghi chú</div>
+                    <field name="vd_problem_note" nolabel="1" placeholder="Ghi chú về khách hàng / báo giá…"/>
+                </div>
+                <div class="o_vd_pv_call">
+                    <widget name="vd_callback_pick" invisible="not vd_intake_locked and not vd_callback_badge"/>
+                </div>
+            </xpath>
+            <xpath expr="//widget[@name='vd_callback_pick']" position="before">
+                <xpath expr="//div[hasclass('o_vd_call_fab')]" position="move"/>
             </xpath>
         </field>
     </record>

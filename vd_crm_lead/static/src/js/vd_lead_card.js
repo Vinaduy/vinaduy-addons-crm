@@ -7,10 +7,11 @@
  *  - vd_budget_gap: "Vượt ngân sách … đ" / "Trong ngân sách · còn dư … đ" — so ngân sách
  *    khách với Tổng báo giá (kể cả dòng phát sinh).
  */
-import { Component } from "@odoo/owl";
+import { Component, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { vdQuoteTotals } from "./vd_quote_table";
 
 export class VdLeadHead extends Component {
     static template = "vd_crm_lead.VdLeadHead";
@@ -61,13 +62,13 @@ export class VdBudgetGap extends Component {
     static template = "vd_crm_lead.VdBudgetGap";
     static props = { ...standardWidgetProps };
 
-    // Tổng báo giá − ngân sách; null khi thiếu 1 trong 2.
+    setup() {
+        this.totals = useState(vdQuoteTotals);
+    }
+    // Tổng báo giá (bảng báo giá gửi sang, đang gõ cũng nhảy) − ngân sách; null khi thiếu 1 trong 2.
     get gap() {
-        const d = this.props.record.data;
-        const budget = Number(d.vd_intake_budget_amount) || 0;
-        const lines = (d.vd_quote_line_ids && d.vd_quote_line_ids.records) || [];
-        const total = lines.reduce(
-            (s, l) => s + (Number(l.data.qty) || 0) * (Number(l.data.unit_price) || 0), 0);
+        const budget = Number(this.props.record.data.vd_intake_budget_amount) || 0;
+        const total = this.totals[this.props.record.resId] || 0;
         return budget && total ? total - budget : null;
     }
     money(x) {

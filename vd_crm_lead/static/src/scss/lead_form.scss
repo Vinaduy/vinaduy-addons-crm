@@ -5338,7 +5338,6 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
         cursor: pointer;
         white-space: nowrap;
         i { color: #c9a26a; font-size: 0.72rem; }
-        .o_vd_zalohist_ico { width: 12px; height: 12px; }
         &:hover { background: #fff8ee !important; box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.4); }
     }
     /* panel hover bung LÊN TRÊN (vì nút ở đáy màn hình) */
@@ -5390,7 +5389,7 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
         transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 
     i {
-        font-size: 100px !important;  /* user spec 2026-06-07: icon TO hẳn (bù zoom 0.7 form) */
+        font-size: 46px !important;   /* ~40% nút, tỉ lệ y nút quay số Stringee (24/12/2026) */
         line-height: 1;
         position: relative;
         z-index: 1;
@@ -5692,47 +5691,6 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     i { color: #2b8a3e; }
 }
 
-/* Lịch sử chăm Zalo — rows từ vd_zalo_care_html (rendered HTML) */
-.o_vd_zcare_title {
-    font-weight: 900;
-    font-size: 0.98rem;
-    color: #0068ff;
-    padding: 0.35rem 0;
-    margin-bottom: 0.35rem;
-    border-bottom: 2px solid #d0ebff;
-}
-.o_vd_zcare_title2 {
-    color: #e8590c;
-    border-bottom-color: #ffd8a8;
-    margin-top: 0.8rem;
-}
-.o_vd_zcare2 {
-    font-size: 0.9rem;
-    color: #444;
-    background: #fff4e6;
-    border: 1px solid #ffd8a8;
-    border-radius: 8px;
-    padding: 0.55rem 0.65rem;
-    line-height: 1.5;
-    b { color: #e8590c; }
-}
-.o_vd_zcare { display: flex; flex-direction: column; gap: 0.4rem; }
-.o_vd_zcare_row {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.5rem 0.55rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    .o_vd_zcare_ico { flex-shrink: 0; }
-    .o_vd_zcare_lbl { flex: 1; }
-    .o_vd_zcare_meta { margin-left: auto; color: #868e96; font-size: 0.78rem; white-space: nowrap; }
-    &.o_vd_zcare_done { background: #ebfbee; .o_vd_zcare_lbl b { color: #2b8a3e; } }
-    &.o_vd_zcare_todo { background: #f8f9fa; color: #909296; }
-}
-.o_vd_zcare_dl { margin-top: 0.5rem; font-weight: 700; color: #1971c2; font-size: 0.86rem; }
-.o_vd_zcare_dl_over { margin-top: 0.5rem; font-weight: 800; color: #c92a2a; font-size: 0.86rem; }
-
 /* BẢNG HƯỚNG DẪN khách mới (vị trí bảng báo giá) — user spec 2026-06-07 */
 .o_vd_zguide_panel {
     border: 2px solid #ffd43b;
@@ -5825,38 +5783,10 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     &:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 9px 22px -6px rgba(0, 0, 0, 0.45); }
     &:active { transform: translateY(0); }
 }
-/* CHỐT BÁO GIÁ — CTA chính, xanh lá to nổi bật */
-.o_vd_act_lock {
-    background: linear-gradient(135deg, #2bc467 0%, #1f9d52 100%);
-    box-shadow: 0 7px 20px -5px rgba(43, 196, 103, 0.65);
-    font-size: 1.02rem;
-    padding: 0.58rem 1.5rem;
-    animation: vd-breathe 2.8s ease-in-out infinite;
-}
 .o_vd_act_ref { background: linear-gradient(135deg, #4dabf7 0%, #1971c2 100%); }
 .o_vd_act_ref_active { background: linear-gradient(135deg, #ffd43b 0%, #f59f00 100%); color: #5c3d00; }
-.o_vd_act_cancelq { background: linear-gradient(135deg, #ff8787 0%, #e03131 100%); }
-.o_vd_act_redo { background: linear-gradient(135deg, #748ffc 0%, #4263eb 100%); }
 .o_vd_act_unlock { background: linear-gradient(135deg, #ffd43b 0%, #f59f00 100%); color: #5c3d00; }
 .o_vd_act_callback { background: linear-gradient(135deg, #3bc9db 0%, #1098ad 100%); }
-
-/* LỊCH SỬ ZALO — nút cạnh "Lịch sử cuộc gọi" + log items (user spec 2026-06-07) */
-.o_vd_zalohist_ico {
-    width: 14px; height: 14px; border-radius: 3px;
-    margin-right: 4px; vertical-align: -2px;
-}
-.o_vd_zalo_log_item {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    padding: 0.4rem 0.15rem;
-    border-bottom: 1px solid #f1f3f5;
-    font-size: 0.85rem;
-    &:last-child { border-bottom: none; }
-    .o_vd_zalo_log_dot { flex-shrink: 0; }
-    .o_vd_zalo_log_act { font-weight: 700; color: #0068ff; }
-    .o_vd_zalo_log_meta { margin-left: auto; color: #868e96; font-size: 0.76rem; white-space: nowrap; }
-}
 
 /* TƯ VẤN QUA ZALO — nút TRÒN TO bằng nút gọi (dùng chung .o_vd_call_btn) +
    nền xanh Zalo + pulse/float giống nút gọi (user spec 2026-06-07) */
@@ -5882,17 +5812,11 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(1.13); }
 }
-/* hover → phóng to hẳn (ngừng breathe) */
+/* hover → phóng to hẳn (ngừng nhịp) */
 .o_vd_call_btn_idle:hover,
 .o_vd_zalo_fab:hover {
     animation: none !important;
     transform: scale(1.2) !important;
-}
-/* icon GỌI ĐIỆN = ảnh phone-1.png FILL nút (bằng size logo Zalo), KHÔNG nền */
-.o_vd_call_icon_img {
-    width: 100%; height: 100%; object-fit: contain;
-    position: relative; z-index: 1;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
 }
 .o_vd_zalo_caption {
     color: #0068ff !important;
@@ -5902,21 +5826,16 @@ div.o_vd_intake_inline div.o_vd_area_row.o_vd_area_row_grid .o_vd_subtoggle_cell
     margin-top: 0.2rem;
 }
 
-/* IDLE — chỉ logo, không nền + vòng lan toả (radar) màu xanh lá */
+/* IDLE — Y nút quay số Stringee (vd_dialpad_fab): tròn xanh lá gradient, icon trắng,
+   vòng sáng lan toả — đồng bộ 1 kiểu icon gọi (user 24/12/2026). */
 .o_vd_call_btn_idle {
-    background: transparent !important;   /* user spec 2026-06-07: bỏ nền, chỉ để logo */
-    box-shadow: none !important;
-    animation: vd-breathe 2.6s ease-in-out infinite;   /* to-nhỏ nhẹ nhàng */
-    &::before, &::after {
-        content: "";
-        position: absolute;
-        inset: 4px;
-        border-radius: 50%;
-        border: 3px solid rgba(45, 196, 103, 0.55);
-        animation: vd-radar 2.4s ease-out infinite;
-        pointer-events: none;
-    }
-    &::after { animation-delay: 1.2s; }
+    background: linear-gradient(150deg, #34d058 0%, #1fae3c 100%);
+    animation: vd-call-pulse 1.5s ease-out infinite;
+}
+@keyframes vd-call-pulse {
+    0%   { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(31, 174, 60, 0.55); }
+    70%  { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 16px rgba(31, 174, 60, 0); }
+    100% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(31, 174, 60, 0); }
 }
 /* vòng lan toả (radar) màu xanh Zalo quanh nút Zalo */
 .o_vd_zalo_fab {

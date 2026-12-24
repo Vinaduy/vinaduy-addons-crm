@@ -718,9 +718,6 @@ class CrmLead(models.Model):
         string='Zalo Ngày 3: Gọi + nhắn', copy=False, readonly=True)
     vd_zalo_care_deadline = fields.Datetime(
         string='Hạn chăm Zalo (7 ngày)', compute='_compute_vd_zalo_care', store=False)
-    vd_zalo_care_html = fields.Html(
-        string='Lịch sử chăm Zalo', compute='_compute_vd_zalo_care',
-        sanitize=False, store=False)
     # Cờ "đã sang ngày mới để hiện bước kế" (user spec 2026-06-07): Ngày 2 chỉ
     # hiện khi đã SANG NGÀY sau Ngày 1; Ngày 3 chỉ hiện khi đã sang ngày sau Ngày 2.
     vd_zalo_day2_available = fields.Boolean(
@@ -746,43 +743,6 @@ class CrmLead(models.Model):
             d2 = fields.Datetime.context_timestamp(rec, rec.vd_zalo_day2_date).date() if rec.vd_zalo_day2_date else None
             rec.vd_zalo_day2_available = bool(rec.vd_zalo_day2_date) or bool(d1 and today > d1)
             rec.vd_zalo_day3_available = bool(rec.vd_zalo_day3_date) or bool(d2 and today > d2)
-            rows = []
-            for n, dt in ((1, rec.vd_zalo_day1_date), (2, rec.vd_zalo_day2_date),
-                          (3, rec.vd_zalo_day3_date)):
-                label = rec._ZALO_DAY_LABELS[n]
-                if dt:
-                    ts = fields.Datetime.context_timestamp(rec, dt).strftime('%H:%M · %d/%m/%Y')
-                    rows.append(
-                        '<div class="o_vd_zcare_row o_vd_zcare_done">'
-                        '<span class="o_vd_zcare_ico">✅</span>'
-                        '<span class="o_vd_zcare_lbl"><b>NGÀY %d:</b> %s</span>'
-                        '<span class="o_vd_zcare_meta">%s</span></div>' % (n, label, ts))
-                else:
-                    rows.append(
-                        '<div class="o_vd_zcare_row o_vd_zcare_todo">'
-                        '<span class="o_vd_zcare_ico">⬜</span>'
-                        '<span class="o_vd_zcare_lbl"><b>NGÀY %d:</b> %s</span>'
-                        '<span class="o_vd_zcare_meta">chưa xác nhận</span></div>' % (n, label))
-            dl_html = ''
-            if deadline:
-                dl_local = fields.Datetime.context_timestamp(rec, deadline)
-                days_left = (dl_local.date() - fields.Date.context_today(rec)).days
-                cls = 'o_vd_zcare_dl_over' if days_left < 0 else 'o_vd_zcare_dl'
-                txt = ('QUÁ HẠN %d ngày' % (-days_left)) if days_left < 0 else ('còn %d ngày' % days_left)
-                dl_html = ('<div class="%s">⏳ Hạn chăm Zalo: <b>%s</b> (%s)</div>'
-                           % (cls, dl_local.strftime('%d/%m/%Y'), txt))
-            html = (
-                '<div class="o_vd_zcare_title">💬 ĐANG TƯ VẤN QUA ZALO ĐỂ LẤY THÔNG TIN</div>'
-                '<div class="o_vd_zcare">' + ''.join(rows) + dl_html + '</div>')
-            # Sau khi có BÁO GIÁ → thêm phần KHAI THÁC VẤN ĐỀ (user spec 2026-06-07).
-            if rec.vd_intake_complete:
-                open_n = rec.vd_lead_problem_open_count or 0
-                note = ('Tiếp tục khai thác &amp; xử lý <b>%d vấn đề</b> của khách qua Zalo.'
-                        % open_n) if open_n else 'Tiếp tục khai thác vấn đề của khách qua Zalo.'
-                html += (
-                    '<div class="o_vd_zcare_title o_vd_zcare_title2">🔍 ĐANG KHAI THÁC VẤN ĐỀ</div>'
-                    '<div class="o_vd_zcare2">' + note + '</div>')
-            rec.vd_zalo_care_html = html
     vd_zalo_care_overdue = fields.Boolean(
         string='Zalo: quá hạn chăm sóc', compute='_compute_zalo_care_overdue',
     )
@@ -2361,9 +2321,6 @@ class CrmLead(models.Model):
         compute='_compute_quote_breakdown_html',
         store=False, sanitize=False,
     )
-    # Bật/tắt chế độ SỬA BÁO GIÁ (user spec 2026-09-24): hiện danh sách dòng
-    # báo giá EDITABLE (sửa trực tiếp cả Móng/Tầng/Mái). Tắt lại → xem bình thường.
-    vd_quote_edit_open = fields.Boolean(default=False, copy=False)
     # Dòng báo giá sửa tay. CÓ dòng → báo giá (bảng + PDF) DÙNG các dòng này.
     vd_quote_line_ids = fields.One2many(
         'vd.quote.line', 'lead_id', string='Dòng báo giá (sửa tay)', copy=False)
@@ -2386,7 +2343,7 @@ class CrmLead(models.Model):
         ctx = self._build_quote_context()
         unit = ctx.get('unit_price_raw') or self._vd_parse_money(ctx.get('unit_price'))
         rows = []
-        seq = [10]
+        seq = [0]
 
         def _num(s):
             try:
@@ -2397,13 +2354,14 @@ class CrmLead(models.Model):
         def add(key, name, area_label, qty, unit_price):
             # Thành tiền tự tính = qty × unit_price (field compute) → chỉ set qty+unit.
             # is_auto=True → đổi thông tin là tự nhảy theo. line_key = slot ổn định.
+            # Slot bỏ qua vẫn chiếm số thứ tự → dòng tay giữ đúng chỗ (Móng → Tầng → Mái).
+            seq[0] += 10
             if key and key in skip_keys:
                 return  # slot này NV đã sửa tay → giữ dòng tay, không sinh auto
             rows.append({
                 'sequence': seq[0], 'name': name, 'area_label': area_label,
                 'qty': qty, 'unit_price': unit_price, 'is_auto': True,
                 'line_key': key})
-            seq[0] += 10
 
         # Móng: SL = diện tích móng × % ; Tầng: SL = diện tích ; Mái: SL = DT × %.
         f_area = _num(ctx.get('found_area', '0'))
@@ -2425,14 +2383,26 @@ class CrmLead(models.Model):
             '%s M2 x %s%%' % (ctx.get('roof_area', '0'), ctx.get('roof_pct', '0')),
             round(r_area * r_pct / 100.0, 2), unit)
         Line = self.env['vd.quote.line'].sudo()
+        old = {}
         if replace:
             self.sudo().vd_quote_line_ids.unlink()
         else:
-            # GIỮ dòng NV đã sửa tay (is_auto=False), chỉ thay dòng tự sinh.
-            self.sudo().vd_quote_line_ids.filtered(lambda l: l.is_auto).unlink()
+            # GIỮ dòng NV đã sửa tay (is_auto=False); dòng tự sinh cập nhật TẠI CHỖ theo
+            # line_key → giữ id (bảng báo giá đang mở ghi thẳng theo id dòng).
+            extra = Line.browse()
+            for l in self.sudo().vd_quote_line_ids.filtered('is_auto'):
+                if l.line_key and l.line_key not in old:
+                    old[l.line_key] = l
+                else:
+                    extra |= l
+            extra.unlink()
         for v in rows:
-            v['lead_id'] = self.id
-            Line.create(v)
+            line = old.pop(v['line_key'], None)
+            if line:
+                line.write(v)
+            else:
+                Line.create(dict(v, lead_id=self.id))
+        Line.browse([l.id for l in old.values()]).unlink()
 
     def _vd_sync_auto_quote_lines(self):
         """Đồng bộ dòng TỰ SINH theo thông tin (giữ dòng sửa tay). Gọi khi đổi
@@ -2478,12 +2448,6 @@ class CrmLead(models.Model):
                 'sticky': False,
             },
         }
-
-    def action_save_quote_edit(self):
-        """💾 Lưu — đóng chế độ sửa, xem báo giá bình thường (form auto-save)."""
-        self.ensure_one()
-        self.vd_quote_edit_open = False
-        return None
 
     def _vd_render_lines_html(self):
         """Render bảng báo giá HTML TỪ vd_quote_line_ids (khi NV sửa tay)."""
@@ -4815,44 +4779,59 @@ class CrmLead(models.Model):
         )
         return True
 
-    def action_cancel_quote(self):
-        """🗑️ HUỶ BÁO GIÁ (tạm thời) — KH coi như CHƯA làm báo giá: ẩn BÁO GIÁ
-        CHI TIẾT + pill mất màu xanh. Data tư vấn GIỮ NGUYÊN để LÀM BÁO GIÁ
-        lại sau khi sửa thông tin. Chỉ khi chưa CHỐT (locked=False)."""
+    def action_vd_save_final(self):
+        """💾 LƯU báo giá = BẢN CUỐI ở mọi trạng thái (user 24/12/2026: nút Lưu làm
+        luôn việc CHỐT BÁO GIÁ, bỏ "Bản nháp" / HUỶ BÁO GIÁ). Chưa chốt → chốt (khoá
+        thông tin + sang giai đoạn Báo giá); cờ huỷ báo giá cũ (nếu có) gỡ luôn."""
         self.ensure_one()
-        if self.vd_intake_locked:
-            raise UserError(_(
-                'Báo giá đã CHỐT — không thể huỷ. Liên hệ Admin để Mở khoá trước.'
-            ))
-        self.with_context(mail_notrack=True, tracking_disable=True).write({
-            'vd_quote_cancelled': True,
-        })
-        self.message_post(
-            subtype_xmlid='mail.mt_note',
-            body=_('🗑️ <b>%s</b> đã HUỶ BÁO GIÁ tạm thời (sửa lại thông tin tư vấn).')
-            % self.env.user.name,
-        )
+        missing = not self.vd_intake_locked and self._vd_lock_missing()
+        if missing:
+            # Thiếu thông tin → báo gọn bằng thông báo nhỏ (không hộp lỗi to).
+            return {
+                'type': 'ir.actions.client', 'tag': 'display_notification',
+                'params': {
+                    'title': _('Chưa lưu được — còn thiếu'),
+                    'message': ', '.join(m.split('. ', 1)[-1] for m in missing),
+                    'type': 'warning', 'sticky': False,
+                },
+            }
+        if self.vd_quote_cancelled:
+            self.with_context(mail_notrack=True, tracking_disable=True).write({
+                'vd_quote_cancelled': False})
+        if not self.vd_intake_locked:
+            # Chốt theo BẢNG GIÁ HIỆN TẠI: dòng công thức tính lại, dòng sửa tay giữ.
+            self.with_context(vd_syncing_quote_lines=True)._vd_sync_auto_quote_lines()
+            self.action_save_intake_done()
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {
+                'message': _('Đã lưu báo giá.'), 'type': 'success', 'sticky': False,
+                # act_window_close → form nạp lại (nhãn ĐÃ CHỐT + hàng nút trạng thái mới).
+                'next': {'type': 'ir.actions.act_window_close'},
+            },
+        }
+
+    def vd_quick_callback(self):
+        """📅 Hẹn gọi lại từ LỊCH NHỎ trong popup KH (thay wizard to). Ngày giờ (UTC)
+        ở context vd_when; kiểm tra / đếm lượt dời / ghi chatter như wizard."""
+        self.ensure_one()
+        self.env['vd.lead.callback.wizard'].with_context(default_lead_id=self.id).create({
+            'callback_date': self.env.context.get('vd_when'),
+        }).action_confirm_callback()
         return True
 
-    def action_redo_quote(self):
-        """📝 LÀM BÁO GIÁ — khôi phục báo giá đã tạm huỷ (sau khi đã sửa thông tin)."""
+    def vd_quick_cancel(self):
+        """Hủy KH từ ô lý do nhỏ trong popup KH (context vd_note) — như wizard Hủy."""
         self.ensure_one()
-        self.with_context(mail_notrack=True, tracking_disable=True).write({
-            'vd_quote_cancelled': False,
-        })
+        self.env['vd.lead.lost.wizard'].with_context(default_lead_id=self.id).create({
+            'cancel_note': self.env.context.get('vd_note'),
+        }).action_confirm_lost()
         return True
 
-    def action_save_intake_done(self):
-        """🔒 CHỐT THÔNG TIN — khoá phiếu khai thác + chuyển stage sang Báo giá.
-
-        Validate ĐỦ 12 trường bắt buộc — GỒM cả Sổ đỏ/cấp phép. Lưu ý (user spec
-        2026-06-07): báo giá chi tiết chỉ cần 11 trường để HIỆN (vd_intake_complete),
-        nhưng để CHỐT thì BẮT BUỘC đủ 12 (phải chọn Sổ đỏ/cấp phép, kể cả 'Chưa
-        xác định'). Áp dụng cho TẤT CẢ user (kể cả admin/leader).
-        """
-        self.ensure_one()
-
-        # ===== Validate ĐỦ 11 trường bắt buộc (giống vd_intake_complete) =====
+    def _vd_lock_missing(self):
+        """Các trường còn thiếu để CHỐT báo giá. Báo giá chi tiết chỉ cần 11 trường để
+        HIỆN (vd_intake_complete), nhưng CHỐT bắt buộc đủ 12 — gồm cả Sổ đỏ / cấp phép
+        (kể cả 'Chưa xác định'); áp dụng mọi user (user spec 2026-06-07)."""
         missing = []
         if not self.vd_intake_province_id:
             missing.append('1. Địa chỉ (Tỉnh / Thành)')
@@ -4878,6 +4857,12 @@ class CrmLead(models.Model):
             missing.append('10. Tầm tài chính')
         if not self.vd_intake_dimensions:
             missing.append('11. Sổ đỏ / cấp phép')
+        return missing
+
+    def action_save_intake_done(self):
+        """🔒 CHỐT THÔNG TIN — khoá phiếu khai thác + chuyển stage sang Báo giá."""
+        self.ensure_one()
+        missing = self._vd_lock_missing()
         if missing:
             raise UserError(_(
                 '❗ Chưa đủ thông tin để có báo giá. Vui lòng điền:\n• %s'
@@ -6114,6 +6099,8 @@ class CrmLead(models.Model):
             'vd_quote_price': new_price,
             'vd_quote_created_date': fields.Datetime.now(),  # xoá nhãn "giá cũ"
         })
+        # Dòng công thức (tự sinh) trong bảng báo giá → đơn giá mới; dòng sửa tay giữ.
+        self.with_context(vd_syncing_quote_lines=True)._vd_sync_auto_quote_lines()
         # Xoá PDF preview cache → lần xem/tải sau tự tạo lại theo giá mới.
         self.vd_quote_preview_pdf = False
         self.vd_quote_preview_pdf_name = 'preview_baogia.pdf'
@@ -6142,10 +6129,7 @@ class CrmLead(models.Model):
                 'title': '🔄 Đã cập nhật đơn giá mới',
                 'message': 'Báo giá của KH đã áp dụng bảng giá mới (kể cả file PDF).',
                 'type': 'success', 'sticky': False,
-                'next': {'type': 'ir.actions.act_window',
-                         'res_model': 'crm.lead', 'res_id': self.id,
-                         'view_mode': 'form', 'views': [(False, 'form')],
-                         'target': 'current'},
+                'next': {'type': 'ir.actions.act_window_close'},   # form nạp lại bảng mới
             },
         }
 
@@ -6236,28 +6220,6 @@ class CrmLead(models.Model):
         self.with_context(mail_notrack=True).write({'vd_quoted_lost_manual': True})
         self.message_post(subtype_xmlid='mail.mt_note', body=_(
             '📵 <b>BÁO GIÁ XONG MẤT TÍCH</b> — KH không liên lạc lại sau báo giá.'))
-        return True
-
-    def action_mark_appointment(self):
-        """📅 Nút trong popup KH: KH đồng ý báo giá + đã hẹn lịch đi gặp
-        (user spec 2026-09-14)."""
-        self.ensure_one()
-        # Bỏ cờ mất tích nếu có (đã liên lạc + hẹn gặp được).
-        self.with_context(mail_notrack=True).write({
-            'vd_has_appointment': True,
-            'vd_appointment_date': fields.Date.context_today(self),
-            'vd_quoted_lost_manual': False,
-        })
-        self.message_post(subtype_xmlid='mail.mt_note', body=_(
-            '📅 <b>ĐÃ HẸN GẶP KHÁCH</b> ngày %s — chuẩn bị đi gặp chốt hợp đồng.'
-        ) % fields.Date.context_today(self).strftime('%d/%m/%Y'))
-        return True
-
-    def action_unmark_appointment(self):
-        """Bỏ đánh dấu Đã hẹn gặp (bấm lại nút)."""
-        self.ensure_one()
-        self.with_context(mail_notrack=True).write({
-            'vd_has_appointment': False, 'vd_appointment_date': False})
         return True
 
     def action_hangup_active(self):

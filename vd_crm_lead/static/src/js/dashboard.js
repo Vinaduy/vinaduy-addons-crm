@@ -3086,8 +3086,8 @@ export class VdCrmDashboard extends Component {
                 && !this.quoteChotAllowedIds.has(leadId)) {
             this.notification.add(
                 "🔒 Bạn có hơn 3 khách đã BÁO GIÁ nhưng CHƯA CHỐT. Hãy mở từng "
-                + "khách MÀU XANH LÁ (💰) → vào THÔNG TIN TƯ VẤN → bấm "
-                + "🔒 CHỐT BÁO GIÁ. Khi còn ≤ 3 khách chưa chốt, các khách khác "
+                + "khách MÀU XANH LÁ (💰) → bấm "
+                + "💾 Lưu ở bảng báo giá (= chốt báo giá). Khi còn ≤ 3 khách chưa chốt, các khách khác "
                 + "sẽ mở lại bình thường.",
                 { type: "warning", title: "Khoá — chưa CHỐT báo giá" },
             );
@@ -3899,47 +3899,39 @@ export class VdCrmDashboard extends Component {
         this._teardownPreviewAutoFit();
     }
 
-    // ===== AUTO-FIT popup KH: khung thiết kế rộng CỐ ĐỊNH (CSS) → phóng / thu CẢ
-    // popup (thanh navy + 2 thẻ) cho vừa khít màn hình theo cả ngang lẫn dọc, giữ
-    // đúng tỉ lệ ảnh mẫu ở mọi màn. Kích thước hiển thị tỉ lệ thuận với zoom →
-    // zoom mới = zoom cũ × tỉ lệ còn thiếu; lệch < 1% thì thôi (không vòng lặp
-    // với ResizeObserver). =====
+    // ===== AUTO-FIT popup KH: khung thiết kế CỐ ĐỊNH 1120 × 800 (CSS) → phóng / thu
+    // CẢ khung cho vừa màn hình. Tính theo khung chứ không theo nội dung → mọi khách,
+    // mọi trạng thái cùng 1 cỡ (user 24/12/2026). outer = zoom các lớp ngoài
+    // (dashboard), offsetWidth/Height = cỡ CSS chưa zoom. =====
     _fitPreviewToViewport() {
         const modal = document.querySelector('.o_vd_preview_modal');
-        if (!modal || !modal.querySelector('.o_vd_layout_grid')) return;
-        const r = modal.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        const k = Math.min((window.innerWidth - 16) / r.width, (window.innerHeight - 16) / r.height);
-        if (Math.abs(k - 1) < 0.01) return;
-        const z = (parseFloat(modal.style.zoom) || 1) * k;
-        modal.style.zoom = String(Math.min(3, Math.max(0.3, z)));
+        if (!modal || !modal.offsetWidth) return;
+        const z = parseFloat(modal.style.zoom) || 1;
+        const outer = modal.getBoundingClientRect().width / (modal.offsetWidth * z);
+        const k = Math.min(
+            (window.innerWidth - 16) / modal.offsetWidth,
+            (window.innerHeight - 16) / modal.offsetHeight,
+        ) / outer;
+        const nz = Math.min(3, Math.max(0.3, k));
+        if (Math.abs(nz - z) > 0.005) modal.style.zoom = String(nz);
     }
     _setupPreviewAutoFit() {
         this._teardownPreviewAutoFit();
         const attach = () => {
-            const inner = document.querySelector('.o_vd_preview_modal .o_vd_preview_fit');
-            if (!inner) { this._previewFitRaf = requestAnimationFrame(attach); return; }
+            if (!document.querySelector('.o_vd_preview_modal')) {
+                this._previewFitRaf = requestAnimationFrame(attach);
+                return;
+            }
+            this._previewFitRaf = null;
             this._fitPreviewToViewport();
-            try {
-                this._previewFitRO = new ResizeObserver(() => this._fitPreviewToViewport());
-                this._previewFitRO.observe(inner);
-            } catch (_e) { /* noop */ }
             this._previewFitOnResize = () => this._fitPreviewToViewport();
             window.addEventListener('resize', this._previewFitOnResize);
-            // Gọi lại vài lần cho chắc (form nhúng + bảng báo giá render bất đồng bộ).
-            this._previewFitT1 = setTimeout(() => this._fitPreviewToViewport(), 250);
-            this._previewFitT2 = setTimeout(() => this._fitPreviewToViewport(), 700);
-            this._previewFitT3 = setTimeout(() => this._fitPreviewToViewport(), 1400);
         };
         this._previewFitRaf = requestAnimationFrame(attach);
     }
     _teardownPreviewAutoFit() {
         if (this._previewFitRaf) { cancelAnimationFrame(this._previewFitRaf); this._previewFitRaf = null; }
-        if (this._previewFitRO) { try { this._previewFitRO.disconnect(); } catch (_e) {} this._previewFitRO = null; }
         if (this._previewFitOnResize) { window.removeEventListener('resize', this._previewFitOnResize); this._previewFitOnResize = null; }
-        if (this._previewFitT1) { clearTimeout(this._previewFitT1); this._previewFitT1 = null; }
-        if (this._previewFitT2) { clearTimeout(this._previewFitT2); this._previewFitT2 = null; }
-        if (this._previewFitT3) { clearTimeout(this._previewFitT3); this._previewFitT3 = null; }
     }
 
     async prevPreview() {
