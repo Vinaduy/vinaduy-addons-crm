@@ -129,6 +129,8 @@ export class VdOmiDialog extends Component {
 
 // User spec 2026-05-31: nhớ NV manager đang xem qua F5 (sessionStorage, theo tab).
 const VD_DASH_NV_KEY = "vd_dash_selected_nv";
+// Popup ô phải hiện tối đa ngần này KH; nhiều hơn → "Xem thêm" mở bảng giữa màn hình.
+const TILE_POP_MAX = 10;
 // Nhớ tab Chia số qua F5; mở lại (F5 / bấm tab) LUÔN ở trang báo cáo, không giữ ⚙️/Chi phí
 // — user 2026-12-23: "muốn nó quay về trang báo cáo chứ k phải trang đang xem".
 const VD_DASH_SUB_KEY = "vd_dash_subview";
@@ -180,6 +182,8 @@ export class VdCrmDashboard extends Component {
             loading: true,
             // 📢 Banner đỏ THÔNG BÁO ĐIỀU CHỈNH ĐƠN GIÁ (tự hiện 24h khi admin sửa giá).
             pricingNotice: { active: false },
+            // Lịch sử gọi NV đang xem (cột trái): {uid, stats, recs, total} | null.
+            nvCalls: null,
             // SỬA TAY số liệu 1 cột biểu đồ tỷ lệ — {iso,label,khach,xin} | null.
             // Bảng THƯỞNG treo (admin cấu hình) hiện trên trang cá nhân.
             bonusBoard: { personal: [], team: [], team_label: "" },
@@ -568,6 +572,8 @@ export class VdCrmDashboard extends Component {
             if (this._tileShowTimer) { clearTimeout(this._tileShowTimer); this._tileShowTimer = null; }
             if (this._tileHideTimer) { clearTimeout(this._tileHideTimer); this._tileHideTimer = null; }
             if (this._tilePopEl) { try { this._tilePopEl.remove(); } catch (_e) {} this._tilePopEl = null; }
+            this._closeTileModal();
+            if (this._tileModalEl) { try { this._tileModalEl.remove(); } catch (_e) {} this._tileModalEl = null; }
             if (this._onDocClickPin) { document.removeEventListener('click', this._onDocClickPin, false); this._onDocClickPin = null; }
             if (window.__vdDashBackHandler) {
                 delete window.__vdDashBackHandler;
@@ -723,6 +729,10 @@ export class VdCrmDashboard extends Component {
         // HIỆN KHUNG + SỐ NGAY: thả full-page spinner ngay sau dashboard_data →
         // trang ra liền; danh sách KH nạp NỀN (spinner nhỏ leadsLoading).
         this.state.loading = false;
+        if (!this.isAdminView) {
+            this._loadNvCalls();
+            this._ensureNvRow();
+        }
         const firstActive = data.stages.find((s) => !s.is_lost && s.count > 0)
             || data.stages.find((s) => !s.is_lost)
             || data.stages[0];
@@ -1444,6 +1454,30 @@ export class VdCrmDashboard extends Component {
         if (this.state.is_manager && this.state.dirTeamMode) this._prefetchAllEmployees();
     }
 
+    // Quản lý xem trang NV ngoài phòng mình: analytics chỉ có phòng mình → không có dòng
+    // NV đó (mất Báo cáo + số KH ở cột trái) → nạp NV toàn công ty (nền, 1 lần).
+    _ensureNvRow() {
+        const uid = this.state.selected_user_id;
+        if (uid && uid !== this.state.current_user_id && this.isTeamManager && !this.currentNvRow) {
+            this._prefetchAllEmployees();
+        }
+    }
+    // Lịch sử gọi cột trái: số liệu tháng + 6 ghi âm ≥3 phút gần nhất của NV đang xem.
+    async _loadNvCalls() {
+        const uid = this.state.selected_user_id || this.state.current_user_id;
+        if (!uid) return;
+        try {
+            const d = await this.orm.call("res.users", "vd_recent_recordings", [uid, 6]);
+            if ((this.state.selected_user_id || this.state.current_user_id) === uid) {
+                this.state.nvCalls = {
+                    uid, stats: d.stats || {}, recs: d.recordings || [], total: d.total || 0,
+                };
+            }
+        } catch (_e) {
+            this.state.nvCalls = null;
+        }
+    }
+
     // Prefetch NV TOÀN CÔNG TY (scope=null) ở NỀN → state.allTeamGroups, để khi GĐ
     // hover GIÃN là hiện ngay toàn bộ NV mọi phòng (không chờ). Dedup bằng promise.
     _prefetchAllEmployees() {
@@ -1469,7 +1503,7 @@ export class VdCrmDashboard extends Component {
     // CHUNG template VdKhTeamList (tự đồng bộ khi sửa giao diện danh sách NV).
     get selfTeamGroups() {
         const uid = this.state.selected_user_id || this.state.current_user_id;
-        for (const grp of (this.khTeamGroups || [])) {
+        for (const grp of [...(this.khTeamGroups || []), ...this.state.allTeamGroups]) {
             const nv = (grp.nvs || []).find((n) => n.user_id === uid);
             if (nv) return [{ ...grp, nvs: [nv] }];
         }
@@ -2647,24 +2681,31 @@ export class VdCrmDashboard extends Component {
         });
         d.addEventListener("mouseleave", () => this._hideTilePopSoon());
         // EVENT DELEGATION: nút/hàng bên trong vẫn bấm được dù popover là DOM thuần.
-        d.addEventListener("click", (ev) => {
-            const t = ev.target.closest("[data-act]");
-            if (!t) return;
-            const id = parseInt(t.getAttribute("data-id"), 10);
-            const act = t.getAttribute("data-act");
-            if (!id) return;
-            if (act === "call") { ev.stopPropagation(); this.callLeadDirect(ev, id); }
-            else if (act === "contacted") { ev.stopPropagation(); this.markContactedQuotedLost(ev, id); }
-            else if (act === "open") { this._hideTilePop(); this.openLead(id); }
-        });
+        d.addEventListener("click", (ev) => this._onTileClick(ev));
         document.body.appendChild(d);
         this._tilePopEl = d;
         return d;
     }
+    // Nút / hàng trong popup ô phải và bảng "Xem thêm" (cùng event delegation).
+    _onTileClick(ev) {
+        const t = ev.target.closest("[data-act]");
+        if (!t) return;
+        const act = t.getAttribute("data-act");
+        if (act === "close") return this._closeTileModal();
+        if (act === "more") return this._openTileModal(t.getAttribute("data-key"));
+        const id = parseInt(t.getAttribute("data-id"), 10);
+        if (!id) return;
+        if (act === "call") { ev.stopPropagation(); this.callLeadDirect(ev, id); }
+        else if (act === "contacted") {
+            ev.stopPropagation();
+            this.markContactedQuotedLost(ev, id).then(() => this._refreshTileModal());
+        }
+        else if (act === "open") { this._hideTilePop(); this._closeTileModal(); this.openLead(id); }
+    }
     // Popup ô phải (thiết kế lại 2026-12-23): khung trắng; đầu = vòng icon màu của ô +
     // tên in hoa + mô tả + số; mỗi KH 1 dòng: số thứ tự · tên / SĐT · trạng thái · nút.
-    _tilePopHtml(key) {
-        const cfg = {
+    _tileCfg(key) {
+        const c = {
             appointment: ["fa-calendar-check-o", "Đã hẹn gặp", "Đã báo giá · đã hẹn lịch đi gặp khách", this.leadsAppointment],
             planned_sign: ["fa-pencil-square-o", "Gửi hợp đồng", "Đã đặt lịch ký HĐ · chưa ký xong", this.leadsPlannedSign],
             contract: ["fa-trophy", "Đã chốt (ký HĐ)", "Khách đã ký được hợp đồng", this.leadsContractSigned],
@@ -2672,37 +2713,102 @@ export class VdCrmDashboard extends Component {
             notcalled: ["fa-phone", "Chưa gọi được", "Gọi nhiều lần, nhiều ngày chưa ai nghe máy", this.leadsNotCalled],
             quoted_lost: ["fa-comment-o", "Báo giá mất liên lạc", "Đã báo giá rồi không liên lạc được", this.leadsQuotedLost],
         }[key];
+        return c && { icon: c[0], title: c[1], hint: c[2], list: c[3] || [] };
+    }
+    _tileStatus(key, ld) {
+        const chip = (txt, hot) => '<span class="o_vd_tilepop_st' + (hot ? " o_hot" : "") + '">' + txt + "</span>";
+        if (key === "notcalled") {
+            const cs = ld.call_stats || {};
+            return chip((cs.total || 0) + " cuộc · " + (cs.distinct_days || 0) + " ngày");
+        }
+        if (key === "reference") {
+            if (ld.no_quote_callback_due) return chip("Gọi lại hôm nay", true);
+            if (ld.no_quote_callback_days != null) return chip("Còn " + ld.no_quote_callback_days + " ngày gọi lại");
+        }
+        if (key === "quoted_lost" && ld.quote_days != null) return chip(ld.quote_days + " ngày từ báo giá");
+        return "";
+    }
+    _tileHeadHtml(key, cfg, extra = "") {
+        return '<div class="o_vd_tilepop_head">'
+            + '<span class="o_vd_tilepop_ico' + (key === "notcalled" || key === "quoted_lost" ? " o_off" : "")
+            + '"><i class="fa ' + cfg.icon + '"></i></span>'
+            + '<span class="o_vd_tilepop_tt"><b>' + cfg.title + "</b><small>" + cfg.hint + "</small></span>"
+            + '<span class="o_vd_tilepop_cnt">' + cfg.list.length + "</span>" + extra + "</div>";
+    }
+    _tileBtnsHtml(key, ld) {
+        return (key === "quoted_lost"
+            ? '<button class="o_vd_tilepop_btn o_vd_tilepop_btn_ok" data-act="contacted" data-id="' + ld.id
+              + '" title="Đã liên lạc được — đưa KH ra khỏi ô này"><i class="fa fa-check"></i>Đã LL</button>' : "")
+            + (ld.phone ? '<button class="o_vd_tilepop_btn" data-act="call" data-id="' + ld.id
+              + '" title="Gọi khách"><i class="fa fa-phone"></i>Gọi</button>' : "");
+    }
+    _tileEmptyHtml() {
+        return '<div class="o_vd_tilepop_empty"><i class="fa fa-check-circle"></i> Không có khách nào</div>';
+    }
+    // Popup hover: tối đa TILE_POP_MAX dòng; nhiều hơn → nút "Xem thêm" (user 24/12/2026).
+    _tilePopHtml(key) {
+        const cfg = this._tileCfg(key);
         if (!cfg) return "";
-        const [icon, title, hint, raw] = cfg;
-        const list = raw || [];
         const e = (s) => this._escHtml(s);
-        const chip = (txt, hot) => `<span class="o_vd_tilepop_st${hot ? " o_hot" : ""}">${txt}</span>`;
-        const status = (ld) => {
-            if (key === "notcalled") {
-                const cs = ld.call_stats || {};
-                return chip(`${cs.total || 0} cuộc · ${cs.distinct_days || 0} ngày`);
-            }
-            if (key === "reference") {
-                if (ld.no_quote_callback_due) return chip("Gọi lại hôm nay", true);
-                if (ld.no_quote_callback_days != null) return chip(`Còn ${ld.no_quote_callback_days} ngày gọi lại`);
-            }
-            if (key === "quoted_lost" && ld.quote_days != null) return chip(`${ld.quote_days} ngày từ báo giá`);
-            return "";
-        };
-        const rows = list.map((ld, i) => `<div class="o_vd_tilepop_row" data-act="open" data-id="${ld.id}">`
-            + `<span class="o_vd_tilepop_no">${i + 1}</span>`
-            + `<span class="o_vd_tilepop_main"><span class="o_vd_tilepop_nm">${e(ld.name)}</span>`
-            + `<span class="o_vd_tilepop_sub"><i class="fa fa-phone"></i>${e(ld.phone || "—")}${status(ld)}</span></span>`
-            + (key === "quoted_lost"
-                ? `<button class="o_vd_tilepop_btn o_vd_tilepop_btn_ok" data-act="contacted" data-id="${ld.id}" title="Đã liên lạc được — đưa KH ra khỏi ô này"><i class="fa fa-check"></i>Đã LL</button>` : "")
-            + (ld.phone ? `<button class="o_vd_tilepop_btn" data-act="call" data-id="${ld.id}" title="Gọi khách"><i class="fa fa-phone"></i>Gọi</button>` : "")
-            + `</div>`).join("");
-        return `<div class="o_vd_tilepop_head">`
-            + `<span class="o_vd_tilepop_ico${key === "notcalled" || key === "quoted_lost" ? " o_off" : ""}"><i class="fa ${icon}"></i></span>`
-            + `<span class="o_vd_tilepop_tt"><b>${title}</b><small>${hint}</small></span>`
-            + `<span class="o_vd_tilepop_cnt">${list.length}</span></div>`
-            + (list.length ? `<div class="o_vd_tilepop_body">${rows}</div>`
-                : `<div class="o_vd_tilepop_empty"><i class="fa fa-check-circle"></i> Không có khách nào</div>`);
+        const rows = cfg.list.slice(0, TILE_POP_MAX).map((ld, i) => '<div class="o_vd_tilepop_row" data-act="open" data-id="' + ld.id + '">'
+            + '<span class="o_vd_tilepop_no">' + (i + 1) + "</span>"
+            + '<span class="o_vd_tilepop_main"><span class="o_vd_tilepop_nm">' + e(ld.name) + "</span>"
+            + '<span class="o_vd_tilepop_sub"><i class="fa fa-phone"></i>' + e(ld.phone || "—") + this._tileStatus(key, ld) + "</span></span>"
+            + this._tileBtnsHtml(key, ld) + "</div>").join("");
+        const more = cfg.list.length - TILE_POP_MAX;
+        return this._tileHeadHtml(key, cfg)
+            + (cfg.list.length ? '<div class="o_vd_tilepop_body">' + rows + "</div>" : this._tileEmptyHtml())
+            + (more > 0 ? '<button class="o_vd_tilepop_more" data-act="more" data-key="' + key + '">Xem thêm '
+                + more + ' khách<i class="fa fa-expand"></i></button>' : "");
+    }
+    // Bảng ĐỦ danh sách GIỮA MÀN HÌNH (bấm "Xem thêm"): # · Khách hàng · SĐT · Trạng thái · nút.
+    _tileModalHtml(key) {
+        const cfg = this._tileCfg(key);
+        if (!cfg) return "";
+        const e = (s) => this._escHtml(s);
+        const rows = cfg.list.map((ld, i) => '<tr data-act="open" data-id="' + ld.id + '">'
+            + '<td><span class="o_vd_tilepop_no">' + (i + 1) + "</span></td>"
+            + '<td class="o_vd_tm_nm">' + e(ld.name) + "</td>"
+            + '<td class="o_vd_tm_ph">' + e(ld.phone || "—") + "</td>"
+            + "<td>" + this._tileStatus(key, ld) + "</td>"
+            + '<td class="o_vd_tm_act">' + this._tileBtnsHtml(key, ld) + "</td></tr>").join("");
+        return '<div class="o_vd_tilemodal_box o_vd_tilepop_' + key + '">'
+            + this._tileHeadHtml(key, cfg, '<button class="o_vd_tm_x" data-act="close" title="Đóng (Esc)"><i class="fa fa-times"></i></button>')
+            + (cfg.list.length
+                ? '<div class="o_vd_tilepop_body"><table class="o_vd_tm_tbl"><thead><tr><th>#</th><th>Khách hàng</th>'
+                  + "<th>SĐT</th><th>Trạng thái</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+                : this._tileEmptyHtml())
+            + "</div>";
+    }
+    _openTileModal(key) {
+        this._hideTilePop();
+        let m = this._tileModalEl;
+        if (!m || !document.body.contains(m)) {
+            m = document.createElement("div");
+            m.className = "o_vd_tilemodal";
+            // bấm nền tối = đóng; bấm trong bảng = như popup
+            m.addEventListener("click", (ev) => (ev.target === m ? this._closeTileModal() : this._onTileClick(ev)));
+            document.body.appendChild(m);
+            this._tileModalEl = m;
+        }
+        this._tileModalKey = key;
+        m.innerHTML = this._tileModalHtml(key);
+        m.style.display = "flex";
+        if (!this._tileModalEsc) {
+            this._tileModalEsc = (ev) => ev.key === "Escape" && this._closeTileModal();
+            window.addEventListener("keydown", this._tileModalEsc);
+        }
+    }
+    _refreshTileModal() {
+        if (this._tileModalKey) this._tileModalEl.innerHTML = this._tileModalHtml(this._tileModalKey);
+    }
+    _closeTileModal() {
+        if (this._tileModalEl) this._tileModalEl.style.display = "none";
+        this._tileModalKey = "";
+        if (this._tileModalEsc) {
+            window.removeEventListener("keydown", this._tileModalEsc);
+            this._tileModalEsc = null;
+        }
     }
     _showTilePop(key, tileEl) {
         if (!tileEl || !document.body.contains(tileEl)) return;
@@ -2711,7 +2817,7 @@ export class VdCrmDashboard extends Component {
         const d = this._ensureTilePop();
         d.className = "o_vd_tilepop o_vd_tilepop_" + key;
         d.innerHTML = html;
-        d.style.display = "block";
+        d.style.display = "flex";
         // Cho popover cao gần HẾT màn hình → danh sách dài hiện nhiều + body tự
         // cuộn (o_vd_tilepop_body: overflow-y auto). Đè max-height 78vh của CSS.
         const vh = window.innerHeight;

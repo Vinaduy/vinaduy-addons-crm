@@ -9507,39 +9507,20 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     .o_vd_emp_filter .o_vd_emp_filter_hint { font-size: 12px; display: block; }
 }
 
-/* 📢 BANNER THÔNG BÁO ĐIỀU CHỈNH ĐƠN GIÁ — đỏ, nổi bật, tự ẩn sau 24h.
-   Đặt bên phải ô tìm kiếm trong topbar (flex) hoặc xuống dòng nếu chật. */
+/* 📢 Thông báo điều chỉnh đơn giá (24h sau khi sửa giá) — 1 dòng gọn trên thân trang NV */
 .o_vd_price_notice {
-    flex: 1 1 320px;
-    min-width: 280px;
-    margin-left: 12px;
-    padding: 10px 16px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #f03e3e 0%, #c92a2a 60%, #a51111 100%);
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(201, 42, 42, 0.35);
-    border: 1.5px solid #ffd8d8;
-    animation: vd-price-notice-pop 0.3s ease-out;
-
-    .o_vd_price_notice_title {
-        font-weight: 900;
-        font-size: 1.02rem;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-        display: flex;
-        align-items: center;
-    }
-    .o_vd_price_notice_line {
-        font-size: 0.86rem;
-        line-height: 1.45;
-        font-weight: 600;
-        opacity: 0.97;
-    }
-}
-@keyframes vd-price-notice-pop {
-    0%   { transform: translateY(-6px); opacity: 0; }
-    100% { transform: translateY(0);    opacity: 1; }
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 14px;
+    border: 1px solid #ffc9c9;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #c92a2a;
+    font-size: 13px;
+    b { flex: none; font-weight: 800; white-space: nowrap; }
+    span { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* 🏷️ Nhãn "giá cũ" cuối tên KH (bảng Thi công gấp + Xử lý vấn đề) — KH có báo
@@ -10220,6 +10201,82 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     background: #e7f5ff;
     color: #1971c2;
     &:hover { background: #d0ebff; }
+}
+.o_vd_tilepop_more {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 36px;
+    margin: 0 0.6rem 0.6rem;
+    border: 1px dashed var(--tp);
+    border-radius: 10px;
+    background: var(--tps);
+    color: var(--tp);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover { background: #fff; }
+}
+/* Bảng ĐỦ danh sách GIỮA MÀN HÌNH khi bấm "Xem thêm" (user 24/12/2026) */
+.o_vd_tilemodal {
+    position: fixed;
+    inset: 0;
+    z-index: 100001;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.45);
+}
+.o_vd_tilemodal_box {
+    width: 940px;
+    max-width: 100%;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-top: 4px solid var(--tp);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+    overflow: hidden;
+}
+.o_vd_tm_x {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #f2f4f7;
+    color: #475467;
+    cursor: pointer;
+    &:hover { background: #e4e7ec; }
+}
+.o_vd_tm_tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 0.5rem 0.6rem;
+        background: #f8fafc;
+        color: #667085;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-align: left;
+        text-transform: uppercase;
+    }
+    td { padding: 0.45rem 0.6rem; border-top: 1px solid #f2f4f7; color: #1f2a44; vertical-align: middle; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: var(--tps); }
+    .o_vd_tm_nm { font-weight: 700; }
+    .o_vd_tm_ph { color: #475467; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .o_vd_tm_act { text-align: right; white-space: nowrap; }
+    .o_vd_tilepop_st { margin-left: 0; }
+    .o_vd_tilepop_btn + .o_vd_tilepop_btn { margin-left: 0.4rem; }
 }
 /* KH HỦY mở bằng CLICK-ghim: ép popover HIỆN dù không hover (JS đã set vị trí). */
 .o_vd_crm_dashboard .o_vd_trash_popover.o_vd_pop_pinned {
@@ -11243,6 +11300,74 @@ body.o_vd_dragselecting { user-select: none !important; }
     color: #1f2a44;
     white-space: nowrap;
     &.o_vd_rpt_warn { color: #c92a2a; }
+}
+/* Lịch sử gọi (cột trái): 4 số tháng + ghi âm gần nhất */
+.o_vd_crm_dashboard .o_vd_nvc_stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 0.4rem;
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0.35rem 0.1rem;
+        border-radius: 8px;
+        background: #f5f6fa;
+    }
+    b { font-size: 1.05rem; font-weight: 800; color: #1f2a44; }
+    small { font-size: 0.7rem; font-weight: 600; color: #98a2b3; white-space: nowrap; }
+    .o_ok b { color: #2f9e44; }
+}
+.o_vd_crm_dashboard .o_vd_nvc_row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.4rem;
+    padding: 0.36rem 0.2rem;
+    border-bottom: 1px dashed #edf0f5;
+    &.o_link { cursor: pointer; }
+    &.o_link:hover { background: #f5f6fb; }
+}
+.o_vd_crm_dashboard .o_vd_nvc_nm {
+    overflow: hidden;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #344054;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.o_vd_crm_dashboard .o_vd_nvc_info {
+    align-self: center;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: #f2f4f7;
+    color: #98a2b3;
+    font-size: 0.72rem;
+    font-weight: 700;
+    &.o_on { background: #e3f4ec; color: #1d7a52; }
+}
+.o_vd_crm_dashboard .o_vd_nvc_when {
+    grid-column: 1 / -1;
+    color: #98a2b3;
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+}
+.o_vd_crm_dashboard .o_vd_nvc_empty { padding: 0.4rem 0.2rem; color: #98a2b3; font-size: 0.85rem; }
+.o_vd_crm_dashboard .o_vd_nvc_all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 32px;
+    margin-top: 0.5rem;
+    border: 1px solid #e4e7ec;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--vd-acc, #5b4fe0);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover { border-color: var(--vd-acc, #5b4fe0); }
 }
 /* Nhóm kinh doanh */
 .o_vd_crm_dashboard .o_vd_nvs_item {

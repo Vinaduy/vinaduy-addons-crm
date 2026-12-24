@@ -363,7 +363,7 @@ class ResUsers(models.Model):
 
     @api.model
     def vd_recent_recordings(self, user_id, limit=100, min_seconds=180, offset=0):
-        """Hover thẻ "Cuộc gọi tháng này" → trả (user spec 2026-06-22):
+        """Hover thẻ "Cuộc gọi tháng này" + mục Lịch sử gọi cột trái trang NV → trả:
           - stats: thống kê cuộc gọi THÁNG (tổng, % nghe máy, % >3', % >5').
           - recordings: ghi âm >= 3 phút (mỗi trang 100), kèm TÊN KH + TRẠNG THÁI.
           - total / page_size / offset: phục vụ phân trang (>100 thì trang 2,3...).
@@ -403,6 +403,8 @@ class ResUsers(models.Model):
                 'lead_name': lead_name,
                 'status': st['label'],
                 'status_cls': st['cls'],
+                # gọi xong khách đã đủ thông tin báo giá chưa (cột trái trang NV)
+                'info': bool(lead and lead.vd_intake_complete),
                 'duration': c.duration or 0,
                 'date': local_dt.strftime('%d/%m %H:%M') if local_dt else '',
                 # Nhóm theo NGÀY + số ngày trước (user spec 2026-07-08).

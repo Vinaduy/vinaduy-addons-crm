@@ -1474,17 +1474,12 @@
                         </div>
                     </div>
 
-                    <!-- 📢 BANNER THÔNG BÁO ĐIỀU CHỈNH ĐƠN GIÁ — đỏ, bên phải ô
-                         tìm kiếm, tự hiện 24h mỗi khi admin sửa đơn giá. -->
-                    <div t-if="state.pricingNotice and state.pricingNotice.active"
-                         class="o_vd_price_notice">
-                        <div class="o_vd_price_notice_title">
-                            <i class="fa fa-bullhorn me-2"/><t t-esc="state.pricingNotice.title"/>
-                        </div>
-                        <div t-foreach="state.pricingNotice.lines" t-as="ln" t-key="ln_index"
-                             class="o_vd_price_notice_line">
-                            <t t-esc="ln"/>
-                        </div>
+                    <!-- 📢 Thông báo điều chỉnh đơn giá — tự hiện 24h sau khi admin sửa giá; 1 dòng gọn
+                         (user 24/12/2026: bản cũ "to đùng"). -->
+                    <t t-set="pn" t-value="state.pricingNotice"/>
+                    <div t-if="pn and pn.active" class="o_vd_price_notice" t-att-title="pn.lines.join(' ')">
+                        <b t-esc="pn.title"/>
+                        <span t-esc="pn.lines.join(' ')"/>
                     </div>
 
                     <div class="o_vd_nvs_body">
@@ -1580,6 +1575,33 @@
                                         <span class="o_vd_rpt_v"><t t-esc="nv.zalo_friend_today_count or 0"/></span>
                                     </div>
                                 </div>
+                            </div>
+                            <!-- LỊCH SỬ GỌI (user 24/12/2026 "như lúc trước"): số liệu tháng + ghi âm ≥3 phút
+                                 gần nhất (đủ TT hay chưa); rê "Nghe ghi âm" → bảng ghi âm đầy đủ. -->
+                            <t t-set="nc" t-value="state.nvCalls"/>
+                            <div t-if="nc" class="o_vd_nvs_sec">
+                                <div class="o_vd_nvs_sec_t">Lịch sử gọi<span class="o_vd_rpt_date">tháng này</span></div>
+                                <div class="o_vd_nvc_stats">
+                                    <div><b t-esc="nc.stats.total or 0"/><small>cuộc</small></div>
+                                    <div class="o_ok"><b t-esc="(nc.stats.answered_pct or 0) + '%'"/><small>nghe máy</small></div>
+                                    <div><b t-esc="nc.stats.over3 or 0"/><small>&gt; 3 phút</small></div>
+                                    <div><b t-esc="nc.stats.over5 or 0"/><small>&gt; 5 phút</small></div>
+                                </div>
+                                <div t-foreach="nc.recs" t-as="rec" t-key="rec.id" class="o_vd_nvc_row"
+                                     t-att-class="{ o_link: rec.lead_id }"
+                                     t-on-click="() => rec.lead_id and this.openLead(rec.lead_id)">
+                                    <span class="o_vd_nvc_nm" t-esc="rec.lead_name"/>
+                                    <span class="o_vd_nvc_info" t-att-class="{ o_on: rec.info }"
+                                          t-att-title="rec.info ? 'Khách đã đủ thông tin báo giá' : 'Khách chưa đủ thông tin báo giá'"
+                                          t-esc="rec.info ? 'Đủ TT' : 'Chưa TT'"/>
+                                    <span class="o_vd_nvc_when"><t t-esc="rec.date"/> · <t t-esc="fmtDur(rec.duration)"/></span>
+                                </div>
+                                <div t-if="!nc.recs.length" class="o_vd_nvc_empty">Chưa có cuộc gọi trên 3 phút.</div>
+                                <button t-if="nc.total" class="o_vd_nvc_all"
+                                        t-on-mouseenter="(ev) => this.onRecEnter(ev, { user_id: nc.uid, full_name: pf.name })"
+                                        t-on-mouseleave="() => this.onRecLeave()">
+                                    <i class="fa fa-headphones"/>Nghe ghi âm (<t t-esc="nc.total"/>)
+                                </button>
                             </div>
                             <div t-if="isTeamManager" class="o_vd_nvs_sec">
                                 <div class="o_vd_nvs_sec_t">Nhóm kinh doanh</div>
