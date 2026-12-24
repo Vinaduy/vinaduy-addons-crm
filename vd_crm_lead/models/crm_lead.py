@@ -547,20 +547,20 @@ class CrmLead(models.Model):
         ('unreachable', 'Thuê bao'),
     ], string='Đánh giá KH tiềm năng', compute='_compute_call_stats', store=False)
 
-    @api.depends('call_ids', 'call_ids.state', 'call_ids.vd_answered',
+    @api.depends('call_ids', 'call_ids.state', 'call_ids.answer_time',
                  'call_ids.recording_url', 'call_ids.recording_attachment_id')
     def _compute_call_stats(self):
-        """Nghe máy / không nghe theo CÙNG tín hiệu với báo cáo NV (_vd_call_report):
-        stringee.call.vd_answered (answer_time HOẶC sự kiện 'answered' của Stringee),
-        thêm state 'answered' / có file ghi âm. KHÔNG dùng `duration > 0` — khách không
-        bắt máy thì duration = thời gian ĐỔ CHUÔNG (bug 2026-09-24).
+        """Nghe máy = KH thực sự bắt máy: state 'answered' / answer_time / có file ghi âm.
+        KHÔNG dùng `duration > 0` (khách không bắt máy thì duration = thời gian ĐỔ CHUÔNG,
+        bug 2026-09-24) và KHÔNG dùng stringee.call.vd_answered (dính sự kiện 'answered'
+        giả của chân máy NV: ~13% cuộc 0 giây, đo 24/12/2026).
         busy / failed không tín hiệu trên = thuê bao; còn lại = không nghe."""
         for rec in self:
             answered = 0
             not_answered = 0
             unreachable = 0
             for c in rec.call_ids:
-                if (c.vd_answered or c.state == 'answered'
+                if (c.state == 'answered' or c.answer_time
                         or c.recording_url or c.recording_attachment_id):
                     answered += 1
                 elif c.state in ('busy', 'failed'):

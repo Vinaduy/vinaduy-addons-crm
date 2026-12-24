@@ -29,10 +29,16 @@ export class VdLeadHead extends Component {
         const onCall = (p) => {
             if (p && p.lead_id === this.props.record.resId && CALL_END.has(p.state)) {
                 this.refreshCalls();
+                // file ghi âm (= bằng chứng nghe máy) về ~1s sau sự kiện kết thúc → đọc lại lần nữa
+                clearTimeout(this._again);
+                this._again = setTimeout(() => this.refreshCalls(), 3000);
             }
         };
         bus.subscribe("vd_stringee_call_state", onCall);
-        onWillUnmount(() => bus.unsubscribe("vd_stringee_call_state", onCall));
+        onWillUnmount(() => {
+            clearTimeout(this._again);
+            bus.unsubscribe("vd_stringee_call_state", onCall);
+        });
     }
     get calls() {
         const [ok, no] = this.live[this.props.record.resId]
