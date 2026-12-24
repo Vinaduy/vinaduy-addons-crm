@@ -1096,6 +1096,10 @@ class StringeeCall(models.Model):
 
         if vals:
             rec.write(vals)
+            # Ghi xuống DB NGAY: lỗi tranh chấp (JS-finalize ghi cùng lúc) phải nổi ra
+            # cho controller retry. Để tới savepoint của hook OMI mới flush thì lỗi bị
+            # nuốt → mất event 'ended' (206 cuộc nghe máy 10–12/2026).
+            self.env.flush_all()
         # SỐ OMI: cuộc gọi vừa được KH bắt máy THẬT (answer_time set lần này) →
         # chuyển số OMI tương ứng về NV gọi (method ở vd_crm_lead; nuốt lỗi).
         if vals.get('answer_time') and rec.user_id and rec.callee_number:
