@@ -19,6 +19,7 @@ import { VdHouseLibDialog } from "./vd_house_lib";
 import { VdDriveLibDialog } from "./vd_nghiem_thu_lib";
 import { VdQuickAddDialog } from "./vd_quickadd";
 import { Dialog } from "@web/core/dialog/dialog";
+import { user } from "@web/core/user";
 
 // ============ SỐ OMI — popup thẻ khách OMI + nút gọi (user 2026-07-21) ============
 // Khách OMI KHÔNG tính vào số KH quản lý; gọi kết nối thành công thì server tự
@@ -132,9 +133,19 @@ const VD_DASH_NV_KEY = "vd_dash_selected_nv";
 // Popup ô phải hiện tối đa ngần này KH; nhiều hơn → "Xem thêm" mở bảng giữa màn hình.
 const TILE_POP_MAX = 10;
 const TILE_REST_MS = 180;   // popup đang mở: chuột phải ĐỨNG YÊN trên ô khác chừng này mới đổi
-// Nhớ tab Chia số qua F5; mở lại (F5 / bấm tab) LUÔN ở trang báo cáo, không giữ ⚙️/Chi phí
-// — user 2026-12-23: "muốn nó quay về trang báo cáo chứ k phải trang đang xem".
+// Nhớ trang admin đang xem qua F5 (Chia số mở lại LUÔN ở trang báo cáo, không giữ
+// ⚙️/Chi phí — user 2026-12-23). Vào lại qua menu → về Tổng quan.
 const VD_DASH_SUB_KEY = "vd_dash_subview";
+const VD_OV_PAGES = ["overview", "customers", "nv", "dist", "conv", "source", "calls", "contracts"];
+const VD_OV_TITLES = {
+    overview: "Tổng quan kinh doanh", customers: "Khách hàng", nv: "Nhân viên", dist: "Chia số",
+    conv: "Chuyển đổi", source: "Nguồn khách", calls: "Hiệu suất gọi", contracts: "Hợp đồng",
+};
+// Giai đoạn xa nhất khách đã tới (vd_overview_leads.stage).
+const VD_OV_STAGES = [
+    { k: "", l: "Tất cả" }, { k: "new", l: "Mới nhận" }, { k: "conn", l: "Kết nối" },
+    { k: "quote", l: "Báo giá" }, { k: "survey", l: "Khảo sát" }, { k: "signed", l: "Ký HĐ" },
+];
 // Màu chủ đạo NV tự chọn ở ⚙️ (user 2026-12-23). c = màu chính, s = nền nhạt cùng tông.
 // Server chỉ lưu mã k (res.users.vd_ui_color); mã lạ → màu đầu.
 const VD_ACCENTS = [
@@ -240,10 +251,8 @@ export class VdCrmDashboard extends Component {
             my_prefs: { color: "", avatar: "" },
             users: [],             // [{id, name, login}] — NV để manager chọn
             kpi: {},
-            errors: {},
             stages: [],
             selectedStageId: null,
-            alertFilter: null,     // 'overdue_callback' | 'new_not_called' | ... | null
             leads: [],
             leadsLoading: false,
             // KH có vấn đề mở (mọi stage active) — section "ĐANG XỬ LÝ VẤN ĐỀ"
@@ -276,9 +285,16 @@ export class VdCrmDashboard extends Component {
             // (vd_has_appointment) — ô đếm panel icon phải (2026-09-14)
             leadsAppointmentAll: [],
             leadsContractSignedAll: [],
-            // ===== ADMIN MODE (Manager + chọn "Tất cả NV") =====
-            // Focus điều khiển section visibility — chuyển bằng nút sidebar.
-            focus: "customers",
+            // ===== ADMIN "TỔNG QUAN KINH DOANH" (Manager + "Tất cả NV", user 28/12/2026) =====
+            adminPage: "overview",  // VD_OV_PAGES
+            ov: null,               // vd_overview_report
+            ovMonth: "",            // 'YYYY-MM' ('' = tháng này)
+            ovTeam: "",             // phòng ban ('' = toàn công ty)
+            ovNvTeam: "",           // chip lọc các bảng nhân viên
+            ovCustomers: null,      // vd_overview_leads (trang Khách hàng)
+            ovCustQ: "",
+            ovCustStage: "",
+            ovBellOpen: false,
             // GIÁM ĐỐC: 2 filter to "CÁ NHÂN" / "NHÂN VIÊN" (user spec 2026-06-20).
             // dirTeamMode=true → GĐ xem dashboard CỦA MÌNH + bảng NV phòng mình.
             dirTeamMode: false,
@@ -290,7 +306,6 @@ export class VdCrmDashboard extends Component {
             // KHÔNG nháy khi tải trang (user spec 2026-06-20 r11).
             allTeamGroups: [],
             allTeamLoading: false,
-            dashSubView: "nv",      // 'nv' (bảng NV) | 'dist' (chia số)
             // ===== TAB CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23) =====
             distRep: null,          // vd_dist_report: {period, date_from, date_to, dates, nvs, toggles, alert}
             distPeriod: "week",     // kỳ xem: 'week' | 'month' | 'custom'
@@ -304,10 +319,8 @@ export class VdCrmDashboard extends Component {
             adspendInput: "",       // ô nhập tiền QC FB
             periods: null,          // {periods[], total_spend, total_data, avg_cost} - phân bổ chi phí data theo kỳ
             periodsLoading: false,
-            adminTab: "overview",
-            // ===== ANALYTICS BI (tab overview) =====
+            // ===== ANALYTICS (bảng NV) =====
             analytics: null,           // payload từ dashboard_analytics
-            analyticsLoading: false,
             analyticsFrom: isoDate(past),
             analyticsTo: isoDate(today),
             // ===== SEARCH KH (live search dropdown) =====
@@ -386,7 +399,8 @@ export class VdCrmDashboard extends Component {
                 if (savedNv) {
                     this.state.selected_user_id = savedNv;
                 }
-                this._restoreDist = browser.sessionStorage.getItem(VD_DASH_SUB_KEY) === "dist";
+                const page = browser.sessionStorage.getItem(VD_DASH_SUB_KEY);
+                this._restorePage = VD_OV_PAGES.includes(page) ? page : "";
             } else {
                 // Vào lại qua menu → reset về danh sách NV cho đồng bộ với F5 sau đó.
                 browser.sessionStorage.removeItem(VD_DASH_NV_KEY);
@@ -621,7 +635,7 @@ export class VdCrmDashboard extends Component {
             this._dirDefaultPersonal = false;
 
             await this.loadDashboard();
-            if (this._restoreDist && this.vmIsManager) this.setDashSubView("dist");
+            if (this._restorePage && this.isAdminView) this.setAdminPage(this._restorePage);
             // (Đã bỏ tải bảng THƯỞNG treo — menu cấu hình tiền thưởng đã gỡ; bonusTier
             //  dùng mốc mặc định. Bớt 1 RPC mỗi lần mở dashboard — 2026-09-18.)
             // Nạp SẴN ghi âm tham khảo (global) → hover ra NGAY. Chạy nền.
@@ -634,10 +648,8 @@ export class VdCrmDashboard extends Component {
             if (this.isTeamManager) {
                 // Danh sách NV cho picker (chạy NỀN — không chặn render).
                 this._reloadDashUsers();
-                // PERF: KHÔNG await analytics — dashboard render NGAY, insight đổ sau.
-                if (this.isAdminView && this.state.adminTab === 'overview') {
-                    this.loadAnalytics();
-                } else if (this.state.is_team_leader) {
+                // Trang admin tự nạp Tổng quan (loadDashboard); bảng NV nạp khi mở trang NV.
+                if (!this.isAdminView && this.state.is_team_leader) {
                     // Trưởng nhóm / GĐ cá nhân: AWAIT analytics (scope phòng, nhẹ) để
                     // bảng NV hiện CÙNG LÚC với các bảng khác, không trễ sau (user spec
                     // 2026-06-20 r9). Bảng THU chỉ hiện NV phòng mình.
@@ -727,6 +739,8 @@ export class VdCrmDashboard extends Component {
         if (!this.isAdminView) {
             this._loadNvCalls();
             this._ensureNvRow();
+        } else {
+            this.loadOverview();
         }
         const firstActive = data.stages.find((s) => !s.is_lost && s.count > 0)
             || data.stages.find((s) => !s.is_lost)
@@ -1323,23 +1337,166 @@ export class VdCrmDashboard extends Component {
         return false;
     }
 
-    // Focus helpers: dùng trong XML để show/hide section theo nút sidebar
-    get isCustomerFocus() { return this.state.focus === 'customers'; }
-    get isEmployeeFocus() { return this.state.focus === 'employees'; }
-    get showKhSection()   { return this.state.focus !== 'employees'; }
-    get showNvSection()   { return this.state.focus !== 'customers'; }
-
-    setDashSubView(mode) {
-        if (this.state.dashSubView !== mode) this.state.dashSubView = mode;
+    // ===== TRANG ADMIN "TỔNG QUAN KINH DOANH" (ảnh mẫu user 28/12/2026) =====
+    // Menu trái: trang con (adminPage) + 2 lối tắt (Cuộc gọi đến, Thùng rác).
+    get ovNav() {
+        const s = this.state;
+        const nav = [
+            { items: [
+                { key: "overview", icon: "home", label: "Tổng quan" },
+                { key: "customers", icon: "users", label: "Khách hàng" },
+                { key: "nv", icon: "user", label: "Nhân viên" },
+                { key: "dist", icon: "share", label: "Chia số" },
+                { key: "inbound", icon: "phone", label: "Cuộc gọi đến" },
+            ] },
+            { title: "Báo cáo", items: [
+                { key: "conv", icon: "bars", label: "Chuyển đổi" },
+                { key: "source", icon: "layers", label: "Nguồn khách" },
+                { key: "calls", icon: "chart", label: "Hiệu suất gọi" },
+                { key: "contracts", icon: "doc", label: "Hợp đồng" },
+            ] },
+        ];
+        if (s.can_see_company_trash) {
+            nav.push({ items: [{ key: "trash", icon: "trash", label: "Thùng rác", badge: s.company_trash_count }] });
+        }
+        return nav;
+    }
+    get ovTitle() { return VD_OV_TITLES[this.state.adminPage]; }
+    get meName() { return user.name || ""; }
+    setAdminPage(key) {
+        if (key === "inbound") return this.openInboundCalls();
+        if (key === "trash") return this.openCompanyTrash();
+        this.state.adminPage = key;
         try {
-            if (mode === "dist") browser.sessionStorage.setItem(VD_DASH_SUB_KEY, mode);
-            else browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
+            if (key === "overview") browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
+            else browser.sessionStorage.setItem(VD_DASH_SUB_KEY, key);
         } catch (_e) { /* sessionStorage bị chặn → bỏ qua */ }
-        if (mode === "dist") {
+        if (key === "dist") {
             this.state.distPanel = null;
             this.loadDistReport();
+        } else if (key === "nv") {
+            this.loadAnalytics();
+        } else if (key === "customers") {
+            this.state.ovCustQ = "";   // ô lọc vẽ lại rỗng
+            this.loadOvCustomers();
         }
     }
+    async loadOverview() {
+        const s = this.state;
+        const req = (this._ovReq = (this._ovReq || 0) + 1);
+        try {
+            const r = await this.orm.call("crm.lead", "vd_overview_report", [s.ovMonth || null, s.ovTeam || null]);
+            if (req === this._ovReq) s.ov = r;
+        } catch (e) {
+            this.notification.add(e.message || "Lỗi tải số liệu tổng quan", { type: "danger" });
+        }
+    }
+    async loadOvCustomers() {
+        const s = this.state;
+        const req = (this._ovCustReq = (this._ovCustReq || 0) + 1);
+        s.ovCustomers = null;
+        try {
+            const r = await this.orm.call("crm.lead", "vd_overview_leads", [s.ovMonth || null, s.ovTeam || null]);
+            if (req === this._ovCustReq) s.ovCustomers = r;
+        } catch (e) {
+            this.notification.add(e.message || "Lỗi tải danh sách khách", { type: "danger" });
+        }
+    }
+    _reloadOv() {
+        this.loadOverview();
+        if (this.state.adminPage === "customers") this.loadOvCustomers();
+    }
+    // Ô phạm vi: '' = toàn công ty · mã phòng · 'nv:<id>' = mở trang NV đó.
+    onOvScope(ev) {
+        const v = ev.target.value;
+        if (v.startsWith("nv:")) {
+            ev.target.value = this.state.ovTeam;
+            return this.switchNv(parseInt(v.slice(3), 10));
+        }
+        this.state.ovTeam = v;
+        this.state.ovNvTeam = "";
+        this._reloadOv();
+    }
+    onOvMonth(ev) {
+        this.state.ovMonth = ev.target.value;
+        this._reloadOv();
+    }
+    get ovMonths() {
+        const d = new Date();
+        d.setDate(1);
+        const out = [];
+        for (let i = 0; i < 12; i++) {
+            const m = d.getMonth() + 1;
+            out.push({ v: d.getFullYear() + "-" + String(m).padStart(2, "0"), l: "Tháng " + m + "/" + d.getFullYear() });
+            d.setMonth(d.getMonth() - 1);
+        }
+        return out;
+    }
+    get ovMonth() { return this.state.ovMonth || this.ovMonths[0].v; }
+    get ovTotalLabel() {
+        return this.state.ovTeam ? "Tổng khách " + this.teamFullName(this.state.ovTeam) : "Tổng khách công ty";
+    }
+    get ovFunnel() {
+        const f = (this.state.ov && this.state.ov.funnel) || {};
+        const steps = [["recv", "Khách nhận"], ["conn", "Kết nối"], ["quote", "Báo giá"], ["survey", "Khảo sát"], ["signed", "Ký HĐ"]];
+        return steps.map(([k, l], i) => ({ key: k, label: l, n: f[k] || 0, prev: i ? f[steps[i - 1][0]] || 0 : 0 }));
+    }
+    // Thanh tỷ lệ: dòng cao nhất = 88% bề ngang (như ảnh mẫu).
+    _ovBars(rows) {
+        const max = Math.max(0, ...rows.map((r) => r.rate));
+        return rows.map((r) => ({ ...r, bar: max ? Math.round((r.rate / max) * 88) : 0 }));
+    }
+    get ovNvTeams() {
+        const ov = this.state.ov;
+        if (!ov) return [];
+        const have = new Set(ov.nvs.map((n) => n.team));
+        return ov.teams.filter((t) => have.has(t));
+    }
+    get _ovNvs() {
+        const ov = this.state.ov, t = this.state.ovNvTeam;
+        if (!ov) return [];
+        return (t ? ov.nvs.filter((n) => n.team === t) : ov.nvs).map((n) => ({ ...n, key: "u" + n.id }));
+    }
+    get ovNvRows() { return this._ovBars(this._ovNvs); }
+    get ovSrcRows() {
+        const ov = this.state.ov;
+        return ov ? this._ovBars(ov.sources.map((r) => ({ ...r, name: r.label, id: 0 }))) : [];
+    }
+    get ovCallRows() {
+        return this._ovNvs.filter((n) => n.calls_month)
+            .map((n) => ({ ...n, ans: this.pctOf(n.calls_month_ok, n.calls_month) }))
+            .sort((a, b) => b.calls_month - a.calls_month);
+    }
+    get ovHelps() { return (this.state.ov && this.state.ov.helps) || []; }
+    get ovHelpWaiting() { return this.ovHelps.some((h) => h.waiting); }
+    get ovTodoAll() {
+        const td = (this.state.ov && this.state.ov.todo) || {};
+        const tag = (rows, grp) => (rows || []).map((r) => ({ ...r, grp }));
+        return [...tag(td.quote48, "Báo giá > 48h"), ...tag(td.not_called, "Chưa gọi"),
+            ...tag(td.survey_today, "Khảo sát hôm nay")];
+    }
+    get ovStages() { return VD_OV_STAGES; }
+    ovStageLabel(k) { return (VD_OV_STAGES.find((s) => s.k === k) || {}).l || ""; }
+    get ovCustRows() {
+        const q = this.state.ovCustQ.trim().toLowerCase(), st = this.state.ovCustStage;
+        return (this.state.ovCustomers || []).filter((c) => (!st || c.stage === st)
+            && (!q || (c.name + " " + c.phone + " " + c.nv).toLowerCase().includes(q)));
+    }
+    setOvNvTeam(t) { this.state.ovNvTeam = t; }
+    setOvCustStage(k) { this.state.ovCustStage = k; }
+    onOvCustQ(ev) { this.state.ovCustQ = ev.target.value; }
+    toggleOvBell() { this.state.ovBellOpen = !this.state.ovBellOpen; }
+    closeOvBell() { this.state.ovBellOpen = false; }
+    // Số kiểu VN: 3.707 · 12,5 · "27,0 tỷ" / "850 tr".
+    fmtInt(n) { return Math.round(n || 0).toLocaleString("vi-VN"); }
+    fmtNum(n, d) { return (n || 0).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+    fmtTy(v) {
+        v = v || 0;
+        if (v >= 1e9) return this.fmtNum(v / 1e9, 1) + " tỷ";
+        if (v >= 1e6) return this.fmtInt(v / 1e6) + " tr";
+        return v ? this.fmtInt(v) + " đ" : "0 tỷ";
+    }
+    pctOf(a, b) { return b ? Math.round((a * 100) / b) : 0; }
 
     /**
      * User spec 2026-05-29: poll backend mỗi 5s lấy trạng thái call LIVE
@@ -1377,46 +1534,6 @@ export class VdCrmDashboard extends Component {
         } catch (err) {
             // Silent fail — không spam console khi WS đứt / restart server
         }
-    }
-
-    /** Helper cho XML: lấy info call live của 1 NV. */
-    /**
-     * User spec 2026-05-29: ALL khách hàng = flatten kh_by_team
-     * → 1 list duy nhất bao gồm KH mới + chưa có vấn đề + đang xử lý + đang chốt
-     * của TOÀN BỘ NV / team trong khoảng lọc. Sort theo team, NV.
-     */
-    get allLeadsFlat() {
-        const ana = this.state.analytics;
-        if (!ana || !ana.kh_by_team) return [];
-        const out = [];
-        const stageLabel = {
-            new: '🆕 Khách mới',
-            no_problem: '📋 Chưa có vấn đề',
-            in_progress: '⏳ Đang xử lý',
-            resolved: '🏆 Đang chốt',
-        };
-        for (const grp of ana.kh_by_team) {
-            for (const nv of grp.nvs) {
-                const push = (leads, bucket) => {
-                    for (const ld of leads || []) {
-                        out.push({
-                            ...ld,
-                            team: grp.team,
-                            team_color: grp.color,
-                            nv_id: nv.user_id,
-                            nv_name: nv.name,
-                            bucket,
-                            bucket_label: stageLabel[bucket] || bucket,
-                        });
-                    }
-                };
-                push(nv.new_leads, 'new');
-                push(nv.no_problem_leads, 'no_problem');
-                push(nv.in_progress_leads, 'in_progress');
-                push(nv.resolved_leads, 'resolved');
-            }
-        }
-        return out;
     }
 
     // ===== GIÁM ĐỐC: nút NHÂN VIÊN giãn/thu bảng NV (user spec 2026-06-20 r2) =====
@@ -2286,8 +2403,8 @@ export class VdCrmDashboard extends Component {
         return this.state.leadsReferenceAll || [];
     }
     get isNewStageSplit() {
-        // Chỉ split khi đang ở stage "Khách mới" và KHÔNG đang filter alert.
-        return this.selectedStage?.code === 'new' && !this.state.alertFilter;
+        // Chỉ split khi đang ở stage "Khách mới".
+        return this.selectedStage?.code === 'new';
     }
 
     get leadGroups() {
@@ -2706,7 +2823,9 @@ export class VdCrmDashboard extends Component {
     }
     // Popup ô phải (thiết kế lại 2026-12-23): khung trắng; đầu = vòng icon màu của ô +
     // tên in hoa + mô tả + số; mỗi KH 1 dòng: số thứ tự · tên / SĐT · trạng thái · nút.
+    // Khoá ov_* = danh sách trang Tổng quan admin (cột phải = NV phụ trách, không nút Gọi).
     _tileCfg(key) {
+        const ov = this.state.ov, td = (ov && ov.todo) || {};
         const c = {
             appointment: ["fa-calendar-check-o", "Đã hẹn gặp", "Đã báo giá · đã hẹn lịch đi gặp khách", this.leadsAppointment],
             planned_sign: ["fa-pencil-square-o", "Gửi hợp đồng", "Đã đặt lịch ký HĐ · chưa ký xong", this.leadsPlannedSign],
@@ -2714,11 +2833,20 @@ export class VdCrmDashboard extends Component {
             reference: ["fa-eye", "Tham khảo", "Chưa báo giá · đang nuôi dưỡng", this.leadsReference],
             notcalled: ["fa-phone", "Chưa gọi được", "Gọi nhiều lần, nhiều ngày chưa ai nghe máy", this.leadsNotCalled],
             quoted_lost: ["fa-comment-o", "Báo giá mất liên lạc", "Đã báo giá rồi không liên lạc được", this.leadsQuotedLost],
+            ov_quote48: ["fa-phone", "Báo giá chưa gọi lại > 48h", "Đã báo giá từ 48 giờ trước · chưa gọi lại khách", td.quote48, td.quote48_n],
+            ov_not_called: ["fa-clock-o", "Khách chưa gọi", "Khách mới nhận · chưa có cuộc gọi nào", td.not_called, td.not_called_n],
+            ov_survey: ["fa-calendar", "Lịch khảo sát hôm nay", "Khách hẹn gặp / khảo sát hôm nay", td.survey_today, td.survey_today_n],
+            ov_no_survey: ["fa-crosshairs", "Báo giá chưa khảo sát", "Khách nhận trong tháng · đã báo giá · chưa hẹn gặp", td.no_survey, ov && ov.funnel.no_survey],
+            ov_todo: ["fa-list-ul", "Cần xử lý hôm nay", "Báo giá chưa gọi lại > 48h · khách chưa gọi · khảo sát hôm nay", this.ovTodoAll,
+                (td.quote48_n || 0) + (td.not_called_n || 0) + (td.survey_today_n || 0)],
         }[key];
-        return c && { icon: c[0], title: c[1], hint: c[2], list: c[3] || [] };
+        return c && { icon: c[0], title: c[1], hint: c[2], list: c[3] || [], total: c[4] };
     }
     _tileStatus(key, ld) {
         const chip = (txt, hot) => '<span class="o_vd_tilepop_st' + (hot ? " o_hot" : "") + '">' + txt + "</span>";
+        if (key.startsWith("ov_")) {
+            return (ld.grp ? chip(ld.grp, true) : "") + chip(this._escHtml(ld.nv || "Chưa giao"));
+        }
         if (key === "notcalled") {
             const cs = ld.call_stats || {};
             return chip((cs.total || 0) + " cuộc · " + (cs.distinct_days || 0) + " ngày");
@@ -2735,9 +2863,10 @@ export class VdCrmDashboard extends Component {
             + '<span class="o_vd_tilepop_ico' + (key === "notcalled" || key === "quoted_lost" ? " o_off" : "")
             + '"><i class="fa ' + cfg.icon + '"></i></span>'
             + '<span class="o_vd_tilepop_tt"><b>' + cfg.title + "</b><small>" + cfg.hint + "</small></span>"
-            + '<span class="o_vd_tilepop_cnt">' + cfg.list.length + "</span>" + extra + "</div>";
+            + '<span class="o_vd_tilepop_cnt">' + (cfg.total || cfg.list.length) + "</span>" + extra + "</div>";
     }
     _tileBtnsHtml(key, ld) {
+        if (key.startsWith("ov_")) return "";
         return (key === "quoted_lost"
             ? '<button class="o_vd_tilepop_btn o_vd_tilepop_btn_ok" data-act="contacted" data-id="' + ld.id
               + '" title="Đã liên lạc được — đưa KH ra khỏi ô này"><i class="fa fa-check"></i>Đã LL</button>' : "")
@@ -2778,7 +2907,8 @@ export class VdCrmDashboard extends Component {
             + this._tileHeadHtml(key, cfg, '<button class="o_vd_tm_x" data-act="close" title="Đóng (Esc)"><i class="fa fa-times"></i></button>')
             + (cfg.list.length
                 ? '<div class="o_vd_tilepop_body"><table class="o_vd_tm_tbl"><thead><tr><th>#</th><th>Khách hàng</th>'
-                  + "<th>SĐT</th><th>Trạng thái</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+                  + "<th>SĐT</th><th>" + (key.startsWith("ov_") ? "Nhân viên" : "Trạng thái") + "</th><th></th></tr></thead><tbody>"
+                  + rows + "</tbody></table></div>"
                 : this._tileEmptyHtml())
             + "</div>";
     }
@@ -4313,39 +4443,6 @@ export class VdCrmDashboard extends Component {
         this.openLead(leadId);
     }
 
-    async openAlertLeads(kind) {
-        // Filter lead table BÊN PHẢI theo loại cảnh báo, KHÔNG navigate trang mới.
-        // Clear stage selection để cảnh báo filter thay thế.
-        this.state.alertFilter = kind;
-        this.state.selectedStageId = null;
-        this.state.leadsLoading = true;
-        const args = [kind];
-        if (this.state.selected_user_id) args.push(this.state.selected_user_id);
-        this.state.leads = await this.orm.call("crm.lead", "dashboard_leads_by_alert", args);
-        this.state.leadsLoading = false;
-    }
-
-    async clearAlertFilter() {
-        // Quay lại view stage mặc định
-        this.state.alertFilter = null;
-        const firstActive = this.state.stages.find((s) => !s.is_lost && s.count > 0)
-            || this.state.stages.find((s) => !s.is_lost)
-            || this.state.stages[0];
-        if (firstActive) {
-            await this.selectStage(firstActive.id);
-        }
-    }
-
-    get alertTitle() {
-        const TITLES = {
-            overdue_callback: "⚠️ KH quá hạn gọi lại — cần gọi gấp",
-            new_not_called: "🆕 KH mới chưa gọi",
-            potential_no_quote: "💡 KH tiềm năng chưa báo giá",
-            stale: "💤 KH chưa gọi 14+ ngày",
-        };
-        return TITLES[this.state.alertFilter] || "Danh sách KH";
-    }
-
     perfBarClass(pct) {
         // Bar color theo % hoàn thành chỉ tiêu
         if (pct >= 100) return "o_vd_perf_bar_success";  // xanh lá
@@ -4424,7 +4521,6 @@ export class VdCrmDashboard extends Component {
         // scope='team' (GĐ chế độ CÁ NHÂN) → backend bó về NV phòng mình. Mặc
         // định lấy theo dirTeamMode để các chỗ gọi cũ tự đúng scope.
         const sc = scope || (this.state.dirTeamMode ? 'team' : null);
-        this.state.analyticsLoading = true;
         try {
             const data = await this.orm.call("crm.lead", "dashboard_analytics", [
                 this.state.analyticsFrom, this.state.analyticsTo, sc,
@@ -4439,7 +4535,6 @@ export class VdCrmDashboard extends Component {
                 this.notification.add(e.message || "Lỗi tải insights", { type: "danger" });
             }
         }
-        this.state.analyticsLoading = false;
     }
 
     get analyticsNow() {

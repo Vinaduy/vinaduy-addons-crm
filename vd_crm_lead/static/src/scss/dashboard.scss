@@ -56,27 +56,9 @@
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06),
                     0 4px 14px -2px rgba(15, 23, 42, 0.04);
     }
-
-    /* ===== LOGO CÔNG TY (góc trên trái — dùng chung admin nav + NV sidebar) ===== */
-    .o_vd_brand {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .o_vd_brand_img {
-        display: block;
-        width: 100%;
-        max-width: 220px;
-        height: auto;
-    }
     /* Bản trong card NV sidebar — gọn theo chiều cao card khác */
     .o_vd_brand_card {
         padding: 0.7rem 1rem;
-    }
-    /* Bản đặt trong khối admin nav (cùng 1 card) — có vạch ngăn dưới */
-    .o_vd_brand_nav {
-        padding-bottom: 0.85rem;
-        border-bottom: 1px solid #eef2f9;
     }
     .o_vd_side_card_title {
         font-size: 0.78rem;
@@ -353,10 +335,6 @@
                 border-radius: 999px;
                 background: #fff;
             }
-            .o_vd_alert_overdue  { background: #fff5f5; color: #c92a2a; .o_vd_alert_num { background: #fa5252; color: #fff; } }
-            .o_vd_alert_new      { background: #fff3bf; color: #856404; .o_vd_alert_num { background: #fab005; color: #fff; } }
-            .o_vd_alert_potential{ background: #fff4e6; color: #d9480f; .o_vd_alert_num { background: #fd7e14; color: #fff; } }
-            .o_vd_alert_stale    { background: #f8f9fa; color: #495057; .o_vd_alert_num { background: #868e96; color: #fff; } }
             .o_vd_alert_ok       { background: #d3f9d8; color: #2b8a3e; font-weight: 600; justify-content: center; }
 
             /* Clickable alert — hint chevron + hover effect */
@@ -981,26 +959,6 @@
             border-radius: 999px;
             background: #fff;
         }
-        .o_vd_alert_overdue {
-            background: #fff5f5;
-            color: #c92a2a;
-            .o_vd_alert_num { background: #fa5252; color: #fff; }
-        }
-        .o_vd_alert_new {
-            background: #fff3bf;
-            color: #856404;
-            .o_vd_alert_num { background: #fab005; color: #fff; }
-        }
-        .o_vd_alert_potential {
-            background: #fff4e6;
-            color: #d9480f;
-            .o_vd_alert_num { background: #fd7e14; color: #fff; }
-        }
-        .o_vd_alert_stale {
-            background: #f8f9fa;
-            color: #495057;
-            .o_vd_alert_num { background: #868e96; color: #fff; }
-        }
         .o_vd_alert_ok {
             background: #d3f9d8;
             color: #2b8a3e;
@@ -1016,57 +974,6 @@
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06),
                     0 4px 14px -2px rgba(15, 23, 42, 0.04);
         overflow: hidden;
-    }
-    .o_vd_lead_section_head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.85rem 1.1rem;
-        border-bottom: 1px solid #e9ecef;
-        background: linear-gradient(180deg, #f8fafd 0%, #fff 100%);
-
-        h5 {
-            font-weight: 700;
-            color: #1f2a44;
-            font-size: 1rem;
-        }
-    }
-    /* Alert filter state — viền cam highlight */
-    .o_vd_lead_section_alert {
-        border: 2px solid #fab005;
-        box-shadow: 0 4px 16px -2px rgba(250, 176, 5, 0.25);
-
-        .o_vd_lead_section_head {
-            background: linear-gradient(180deg, #fff9db 0%, #fff 100%);
-            border-bottom-color: #fcd34d;
-            h5 { color: #92400e; }
-        }
-    }
-    .o_vd_clear_alert_btn {
-        margin-left: 0.5rem;
-        padding: 0.25rem 0.65rem;
-        background: #fff;
-        border: 1px solid #fa5252;
-        color: #c92a2a;
-        font-size: 0.78rem;
-        font-weight: 600;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        &:hover { background: #fa5252; color: #fff; }
-    }
-
-    .o_vd_lead_count_badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.25rem 0.7rem;
-        background: linear-gradient(135deg, #4c6ef5 0%, #748ffc 100%);
-        color: #fff;
-        font-size: 0.78rem;
-        font-weight: 700;
-        border-radius: 999px;
-        letter-spacing: 0.3px;
-        box-shadow: 0 2px 6px rgba(76, 110, 245, 0.3);
     }
     .o_vd_lead_section_body {
         max-height: 65vh;
@@ -1221,322 +1128,6 @@
             }
             i.fa { font-size: 0.95rem; }
         }
-    }
-
-    /* ==========================================================
-       ADMIN LAYOUT — Manager + "Tất cả NV"
-       Vertical menu trái + content phải + NV detail slide-in
-       ========================================================== */
-    .o_vd_admin_layout {
-        display: grid;
-        grid-template-columns: 340px 1fr;   /* rộng đủ cho label đầy đủ không cắt */
-        gap: 1rem;
-        align-items: start;
-        position: relative;
-
-        @media (max-width: 1200px) {
-            grid-template-columns: 320px 1fr;
-        }
-        @media (max-width: 900px) {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    /* ===== ADMIN NAV (vertical menu) ===== */
-    .o_vd_admin_nav {
-        background: #fff;
-        border-radius: 12px;
-        padding: 1rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06),
-                    0 4px 14px -2px rgba(15, 23, 42, 0.04);
-        position: sticky;
-        top: 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-    }
-    .o_vd_admin_nav_header {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding-bottom: 0.85rem;
-        border-bottom: 1px solid #eef2f9;
-    }
-    .o_vd_admin_nav_avatar {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #fa5252 0%, #c92a2a 100%);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.2rem;
-        flex-shrink: 0;
-    }
-    .o_vd_admin_nav_meta {
-        flex: 1;
-        min-width: 0;
-    }
-    .o_vd_admin_nav_name {
-        font-weight: 700;
-        font-size: 0.9rem;
-        color: #1f2a44;
-        line-height: 1.25;
-        word-break: break-word;
-    }
-    .o_vd_admin_nav_role {
-        font-size: 0.75rem;
-        color: #c92a2a;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-    }
-    /* Nút "Thêm mới" — gọn, dùng chung admin nav + NV sidebar */
-    .o_vd_add_lead_btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.4rem 0.85rem;
-        border: none;
-        border-radius: 6px;
-        background: linear-gradient(135deg, #37b24d 0%, #2b8a3e 100%);
-        color: #fff;
-        font-size: 0.8rem;
-        font-weight: 600;
-        cursor: pointer;
-        box-shadow: 0 1px 3px rgba(55, 178, 77, 0.25);
-        transition: transform 0.1s ease, box-shadow 0.15s ease;
-        white-space: nowrap;
-
-        &:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 3px 8px rgba(55, 178, 77, 0.4);
-        }
-        &:active { transform: translateY(0); }
-
-        i.fa { font-size: 0.78rem; }
-    }
-
-    .o_vd_admin_nav_picker {
-        select {
-            width: 100%;
-            padding: 0.45rem 0.6rem;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            background: #f8f9fa;
-            cursor: pointer;
-            &:hover { border-color: #adb5bd; }
-            &:focus { outline: none; border-color: #4c6ef5; }
-        }
-    }
-    /* ===== Focus toggle KH/NV — stack dọc, 1 button/dòng, icon + text inline ===== */
-    .o_vd_admin_focus_toggle {
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-        margin: 0.6rem 0;
-        padding: 0.6rem 0;
-        border-top: 1px dashed var(--bs-border-color, #dee2e6);
-        border-bottom: 1px dashed var(--bs-border-color, #dee2e6);
-    }
-    .o_vd_admin_focus_btn {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.6rem;
-        padding: 0.65rem 0.85rem;
-        border: 2px solid var(--bs-border-color, #dee2e6);
-        border-radius: 8px;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        color: var(--bs-secondary-color, #6c757d);
-        font-size: 0.88rem;
-        font-weight: 600;
-        line-height: 1.2;
-        text-align: left;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        width: 100%;
-        white-space: nowrap;
-        &:hover { transform: translateY(-1px); border-color: #adb5bd; }
-        &.o_active {
-            color: #fff;
-            border-color: transparent;
-            box-shadow: 0 2px 8px -1px rgba(0,0,0,0.25);
-        }
-        &.o_vd_focus_kh.o_active {
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-        }
-        &.o_vd_focus_nv.o_active {
-            background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
-        }
-        .o_vd_focus_icon { font-size: 1.25rem; line-height: 1; flex-shrink: 0; }
-        .o_vd_focus_lbl  { font-size: 0.85rem; }
-    }
-
-    .o_vd_admin_nav_footer {
-        margin-top: auto;
-        padding-top: 0.85rem;
-        border-top: 1px solid #eef2f9;
-    }
-    .o_vd_admin_nav_kpi {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 0.5rem;
-        padding: 0.5rem 0.7rem;
-        background: #f8f9fa;
-        border-radius: 6px;
-        white-space: nowrap;
-    }
-    .o_vd_admin_nav_kpi_lbl {
-        font-size: 0.78rem;
-        color: #6c757d;
-        white-space: nowrap;
-    }
-    .o_vd_admin_nav_kpi_val {
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: #1f2a44;
-    }
-
-    /* ===== ADMIN CONTENT (right side) ===== */
-    .o_vd_admin_content {
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-        min-width: 0;
-    }
-    .o_vd_admin_tab {
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-    }
-    .o_vd_admin_tab_head {
-        background: #fff;
-        border-radius: 12px;
-        padding: 0.85rem 1.1rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-
-        h4 {
-            margin: 0;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #1f2a44;
-        }
-    }
-    .o_vd_admin_tab_sub {
-        margin-top: 0.25rem;
-        font-size: 0.83rem;
-        color: #6c757d;
-    }
-
-    /* KPI row */
-    .o_vd_admin_kpi_row {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.7rem;
-
-        @media (max-width: 1100px) {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-    .o_vd_admin_kpi_card {
-        background: #fff;
-        border-radius: 10px;
-        padding: 0.85rem 1rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-        border-left: 4px solid #adb5bd;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-
-        &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
-        }
-
-        &.o_vd_kpi_total { border-left-color: #4c6ef5; }
-        &.o_vd_kpi_new   { border-left-color: #15aabf; }
-        &.o_vd_kpi_calls { border-left-color: #fd7e14; }
-        &.o_vd_kpi_won   { border-left-color: #37b24d; }
-        &.o_vd_kpi_bonus { border-left-color: #c92a2a; }
-    }
-    .o_vd_admin_kpi_lbl {
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #6c757d;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
-        margin-bottom: 0.35rem;
-    }
-    .o_vd_admin_kpi_val {
-        font-size: 1.7rem;
-        font-weight: 800;
-        color: #1f2a44;
-        line-height: 1.1;
-    }
-
-    /* Alert cards grid */
-    .o_vd_admin_alert_grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.7rem;
-
-        @media (max-width: 1100px) {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-    .o_vd_admin_alert_card {
-        background: #fff;
-        border: 2px solid transparent;
-        border-radius: 10px;
-        padding: 1rem 0.9rem;
-        cursor: pointer;
-        text-align: center;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-        align-items: center;
-
-        &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
-        }
-
-        &.o_vd_alert_overdue   { border-color: #ffc9c9; background: #fff5f5; }
-        &.o_vd_alert_new       { border-color: #a5d8ff; background: #e7f5ff; }
-        &.o_vd_alert_potential { border-color: #ffe066; background: #fff9db; }
-        &.o_vd_alert_stale     { border-color: #ced4da; background: #f8f9fa; }
-
-        &.o_active {
-            transform: translateY(-1px);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
-            outline: 3px solid #fa5252;
-            outline-offset: 2px;
-        }
-    }
-    .o_vd_admin_alert_num {
-        font-size: 2.2rem;
-        font-weight: 800;
-        line-height: 1;
-        color: #1f2a44;
-    }
-    .o_vd_admin_alert_lbl {
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: #495057;
-    }
-    .o_vd_admin_alert_hint {
-        text-align: center;
-        padding: 2rem;
-        color: #868e96;
-        font-size: 0.9rem;
-        background: #fff;
-        border-radius: 10px;
-        border: 1px dashed #dee2e6;
     }
 
     /* Leaderboard full (admin) — clickable rows */
@@ -2551,726 +2142,6 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-
-    /* ===== Top bar: brand + date filter + clock ===== */
-    .o_vd_an_topbar {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 10px;
-        padding: 0.55rem 0.9rem;
-        flex-wrap: wrap;
-    }
-    .o_vd_an_brand {
-        font-size: 1rem;
-        font-weight: 800;
-        letter-spacing: 0.5px;
-        color: var(--bs-body-color, inherit);
-        .o_vd_an_brand_sub { color: var(--bs-secondary-color, #6c757d); font-weight: 500; }
-    }
-    /* ===== 2 chip filter TO — switch giữa view Nhân viên / Khách hàng ===== */
-    .o_vd_dash_subview_chips {
-        position: relative;
-        display: inline-flex;
-        gap: 0;
-        flex: 1;
-        max-width: 980px;
-        background: linear-gradient(135deg, #f3f0ff 0%, #ecf3ff 100%);
-        border: 1px solid rgba(106, 76, 224, 0.18);
-        border-radius: 18px;
-        padding: 8px;
-        box-shadow:
-            0 8px 24px rgba(106, 76, 224, 0.10),
-            inset 0 1px 0 rgba(255, 255, 255, 0.7);
-
-        /* Sliding thumb — pill di chuyển theo chip active (3 chip: nv/kh/all) */
-        .o_vd_dash_subview_thumb {
-            position: absolute;
-            top: 8px;
-            bottom: 8px;
-            left: 8px;
-            width: calc(33.333% - 10.66px);
-            border-radius: 12px;
-            background: linear-gradient(135deg, #6a4ce0 0%, #8b66f0 50%, #a584ff 100%);
-            box-shadow:
-                0 6px 16px rgba(106, 76, 224, 0.38),
-                0 2px 4px rgba(106, 76, 224, 0.25),
-                inset 0 1px 0 rgba(255, 255, 255, 0.25);
-            transition: left .28s cubic-bezier(.4, 0, .2, 1);
-            pointer-events: none;
-            z-index: 0;
-        }
-        &[data-active="kh"]  .o_vd_dash_subview_thumb { left: calc(33.333% + 2.66px); }
-        &[data-active="all"] .o_vd_dash_subview_thumb { left: calc(66.666% - 2.66px); }
-
-        .o_vd_dash_subview_chip {
-            position: relative;
-            z-index: 1;
-            flex: 1;
-            min-width: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.7rem;
-            border: none;
-            background: transparent;
-            color: #6a5b8a;
-            font-weight: 700;
-            padding: 12px 22px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: color .2s ease, transform .15s ease;
-            white-space: nowrap;
-            letter-spacing: 0.2px;
-
-            .o_vd_dash_subview_icon {
-                font-size: 1.35rem;
-                opacity: 0.7;
-                transition: opacity .2s ease, transform .2s ease;
-            }
-            .o_vd_dash_subview_lbl {
-                display: inline-flex;
-                flex-direction: column;
-                align-items: flex-start;
-                line-height: 1.1;
-            }
-            .o_vd_dash_subview_title {
-                font-size: 1.05rem;
-                font-weight: 800;
-            }
-            .o_vd_dash_subview_sub {
-                font-size: 0.72rem;
-                font-weight: 500;
-                opacity: 0.7;
-                margin-top: 2px;
-            }
-
-            &:hover:not(.o_active) {
-                color: #4a3a85;
-                .o_vd_dash_subview_icon { opacity: 1; transform: scale(1.05); }
-            }
-            /* Click-tab (2026-07-24): active = nền gradient tím ngay trên chip
-               (bỏ thumb trượt để không phụ thuộc số lượng tab). */
-            &.o_active {
-                color: #fff;
-                background: linear-gradient(135deg, #6a4ce0 0%, #8b66f0 50%, #a584ff 100%);
-                box-shadow:
-                    0 6px 16px rgba(106, 76, 224, 0.38),
-                    0 2px 4px rgba(106, 76, 224, 0.25),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.25);
-                .o_vd_dash_subview_icon { opacity: 1; }
-                .o_vd_dash_subview_sub { opacity: 0.9; }
-            }
-            &:active { transform: scale(0.985); }
-        }
-        /* Tab CHIA SỐ: sắc cam-đỏ riêng cho dễ nhận */
-        .o_vd_dash_subview_chip_dist {
-            color: #c92a2a;
-            .o_vd_dash_subview_icon { color: #e8590c; }
-            &.o_active {
-                background: linear-gradient(135deg, #f03e3e 0%, #ff6b6b 55%, #ffa94d 100%);
-                box-shadow: 0 6px 16px rgba(224, 49, 49, 0.34);
-                .o_vd_dash_subview_icon { color: #fff; }
-            }
-        }
-        /* Bỏ thumb trượt cũ (không còn span) */
-        .o_vd_dash_subview_thumb { display: none; }
-    }
-    @media (max-width: 768px) {
-        .o_vd_dash_subview_chips {
-            .o_vd_dash_subview_chip { padding: 10px 14px; }
-            .o_vd_dash_subview_sub { display: none; }
-            .o_vd_dash_subview_title { font-size: 0.95rem; }
-            .o_vd_dash_subview_icon { font-size: 1.1rem; }
-        }
-    }
-    .o_vd_an_search {
-        position: relative;
-        display: flex;
-        align-items: center;
-        background: var(--bs-body-bg, #fff);
-        border: 1px solid var(--bs-border-color, #ced4da);
-        border-radius: 20px;
-        padding: 0 0.6rem;
-        flex: 1 1 auto;        /* GIÃN hết phần còn lại của topbar (đã bỏ chip ngày giờ) */
-        min-width: 280px;
-        height: 32px;
-        .o_vd_an_search_icon {
-            color: var(--bs-secondary-color, #6c757d);
-            font-size: 0.85rem;
-            margin-right: 0.4rem;
-        }
-        .o_vd_an_search_input {
-            flex: 1;
-            border: none;
-            outline: none;
-            background: transparent;
-            font-size: 0.85rem;
-            color: var(--bs-body-color, inherit);
-            min-width: 0;
-            &::placeholder { color: var(--bs-secondary-color, #9ba5af); font-style: italic; }
-        }
-        .o_vd_an_search_clear {
-            background: transparent;
-            border: none;
-            color: var(--bs-secondary-color, #6c757d);
-            cursor: pointer;
-            padding: 0.1rem 0.3rem;
-            border-radius: 50%;
-            &:hover { background: var(--bs-tertiary-bg, #e9ecef); color: #dc3545; }
-        }
-        .o_vd_an_search_dropdown {
-            position: absolute;
-            top: calc(100% + 4px);
-            left: 0;
-            right: 0;
-            min-width: 420px;      /* đủ rộng để hiện đủ tên KH + NV, không cắt chữ */
-            background: var(--bs-body-bg, #fff);
-            border: 1px solid var(--bs-border-color, #dee2e6);
-            border-radius: 10px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-            max-height: 360px;
-            overflow-y: auto;
-            z-index: 1050;
-        }
-        .o_vd_an_search_loading,
-        .o_vd_an_search_empty {
-            padding: 0.7rem 1rem;
-            text-align: center;
-            color: var(--bs-secondary-color, #6c757d);
-            font-size: 0.85rem;
-        }
-        .o_vd_an_search_item {
-            padding: 0.55rem 0.8rem;
-            cursor: pointer;
-            border-bottom: 1px solid var(--bs-border-color-translucent, #f1f3f5);
-            &:last-child { border-bottom: none; }
-            &:hover { background: var(--bs-tertiary-bg, #f8f9fa); }
-            .o_vd_an_search_item_main {
-                display: flex;
-                align-items: center;
-                flex-wrap: nowrap;              /* DÒNG 1: Tên + SĐT, không xuống dòng */
-                gap: 0.6rem;
-                font-size: 0.88rem;
-                .o_vd_an_search_item_name {
-                    font-weight: 600; color: var(--bs-body-color);
-                    flex: 0 1 auto; min-width: 0;   /* KHÔNG giãn → SĐT nằm sát ngay sau tên */
-                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-                }
-                .o_vd_an_search_item_phone {
-                    color: #1864ab; font-family: monospace; font-size: 0.82rem;
-                    flex: 0 0 auto; white-space: nowrap;
-                }
-            }
-            .o_vd_an_search_item_meta {
-                display: flex;
-                align-items: center;
-                flex-wrap: nowrap;              /* DÒNG 2: NV + thẻ + thời lượng */
-                gap: 0.5rem;
-                margin-top: 0.2rem;
-                font-size: 0.75rem;
-                color: var(--bs-secondary-color, #6c757d);
-                .o_vd_an_search_item_user {
-                    flex: 0 1 auto; min-width: 0;   /* KHÔNG giãn → thẻ + thời lượng sát ngay sau NV */
-                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-                }
-                .o_vd_an_search_item_nouser { color: #adb5bd; font-style: italic; }
-            }
-        }
-    }
-    .o_vd_an_filter {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex: 1;
-        flex-wrap: wrap;
-        label {
-            font-size: 0.82rem;
-            color: var(--bs-secondary-color, #6c757d);
-            margin: 0;
-            font-weight: 600;
-        }
-        .o_vd_an_input {
-            background: var(--bs-body-bg, #fff);
-            border: 1px solid var(--bs-border-color, #ced4da);
-            border-radius: 6px;
-            padding: 0.32rem 0.55rem;
-            color: var(--bs-body-color, inherit);
-            font-size: 0.85rem;
-            font-family: inherit;
-            min-width: 130px;
-            outline: none;
-            color-scheme: light dark;
-            &:focus { border-color: var(--bs-primary, #714B67); }
-        }
-        .o_vd_an_filter_btn {
-            background: var(--bs-primary, #714B67);
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            padding: 0.38rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: filter 0.15s ease;
-            &:hover { filter: brightness(1.1); }
-            &:disabled { opacity: 0.6; cursor: not-allowed; }
-        }
-    }
-    .o_vd_an_now {
-        font-size: 0.82rem;
-        color: var(--bs-success, #28a745);
-        background: rgba(40, 167, 69, 0.08);
-        border: 1px solid rgba(40, 167, 69, 0.25);
-        border-radius: 16px;
-        padding: 0.28rem 0.7rem;
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        white-space: nowrap;
-        .o_vd_an_now_dot {
-            width: 7px; height: 7px; border-radius: 50%;
-            background: var(--bs-success, #28a745);
-            animation: vd-an-pulse 2s ease-in-out infinite;
-        }
-    }
-    @keyframes vd-an-pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.35; }
-    }
-
-    /* ===== KPI ROW — 5 cards ===== */
-    .o_vd_an_kpi_row {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 0.85rem;
-    }
-    .o_vd_an_kpi_card {
-        background: var(--bs-body-bg, #fff);
-        border: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 10px;
-        padding: 0.9rem 1.1rem 1rem;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        /* Colored top border */
-        &::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 3px;
-            background: var(--kpi-color, var(--bs-primary, #714B67));
-        }
-        .o_vd_an_kpi_lbl {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            color: var(--bs-secondary-color, #6c757d);
-            text-transform: uppercase;
-            margin-bottom: 0.5rem;
-        }
-        .o_vd_an_kpi_val {
-            font-size: 2.1rem;
-            font-weight: 700;
-            color: var(--kpi-color, var(--bs-body-color, inherit));
-            line-height: 1.1;
-            margin-bottom: 0.3rem;
-        }
-        .o_vd_an_kpi_sub {
-            font-size: 0.76rem;
-            color: var(--bs-secondary-color, #6c757d);
-        }
-    }
-    .o_vd_an_kpi_blue   { --kpi-color: #2563eb; }
-    .o_vd_an_kpi_green  { --kpi-color: #16a34a; }
-    .o_vd_an_kpi_amber  { --kpi-color: #d97706; }
-    .o_vd_an_kpi_purple { --kpi-color: #9333ea; }
-    .o_vd_an_kpi_red    { --kpi-color: #dc2626; }
-
-    /* ===== CHART ROWS ===== */
-    .o_vd_an_chart_row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.85rem;
-    }
-    .o_vd_an_chart_card {
-        background: var(--bs-body-bg, #fff);
-        border: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 10px;
-        padding: 0.9rem 1rem 1rem;
-        display: flex;
-        flex-direction: column;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        min-width: 0;   /* allow flex/grid children to shrink */
-    }
-    .o_vd_an_chart_head {
-        margin-bottom: 0.6rem;
-        h5 {
-            color: var(--bs-body-color, inherit);
-            font-size: 0.95rem;
-            font-weight: 600;
-            margin: 0 0 0.2rem;
-        }
-        .o_vd_an_chart_sub {
-            font-size: 0.75rem;
-            color: var(--bs-secondary-color, #6c757d);
-        }
-    }
-    /* Canvas wrapper CẦN explicit height để Chart.js (maintainAspectRatio:false) vẽ */
-    .o_vd_an_chart_body {
-        position: relative;
-        height: 280px;
-        width: 100%;
-        canvas {
-            display: block;
-            max-width: 100%;
-            width: 100% !important;
-            height: 100% !important;
-        }
-    }
-    .o_vd_an_chart_legend {
-        margin-top: 0.6rem;
-        padding-top: 0.6rem;
-        border-top: 1px solid var(--bs-border-color, #dee2e6);
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.35rem 1rem;
-        font-size: 0.82rem;
-    }
-    .o_vd_an_legend_row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        .o_vd_an_legend_lbl { font-weight: 700; }
-        .o_vd_an_legend_meta { color: var(--bs-secondary-color, #6c757d); }
-    }
-
-    /* ===== Loader + empty ===== */
-    .o_vd_an_loader, .o_vd_an_empty {
-        text-align: center;
-        padding: 2.5rem 1rem;
-        color: var(--bs-secondary-color, #6c757d);
-    }
-
-    /* ===== Responsive ===== */
-    @media (max-width: 1400px) {
-        .o_vd_an_kpi_row { grid-template-columns: repeat(3, 1fr); }
-    }
-    @media (max-width: 1100px) {
-        .o_vd_an_chart_row { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 900px) {
-        .o_vd_an_kpi_row { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 600px) {
-        .o_vd_an_kpi_row { grid-template-columns: 1fr; }
-        .o_vd_an_topbar { flex-direction: column; align-items: stretch; }
-        .o_vd_an_chart_body { height: 240px; }
-    }
-}
-
-/* ============================================================
-   🧠 INSIGHTS DASHBOARD — list / table / funnel (no charts)
-   Bám theme Odoo qua Bootstrap CSS vars
-   ============================================================ */
-.o_vd_analytics {
-    /* ===== Recommendations card (top) ===== */
-    .o_vd_an_reco_card {
-        background: var(--bs-body-bg, #fff);
-        border: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 10px;
-        padding: 0.85rem 1rem 1rem;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-    .o_vd_an_reco_head {
-        font-size: 0.95rem;
-        margin-bottom: 0.7rem;
-        color: var(--bs-body-color, inherit);
-    }
-    .o_vd_an_reco_list {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 0.55rem;
-    }
-    .o_vd_an_reco_item {
-        display: flex;
-        gap: 0.6rem;
-        padding: 0.55rem 0.75rem;
-        border-radius: 8px;
-        border-left: 3px solid var(--reco-color, #6c757d);
-        background: var(--reco-bg, var(--bs-tertiary-bg, #f8f9fa));
-        align-items: flex-start;
-        &.o_vd_an_reco_high   { --reco-color: #dc2626; --reco-bg: rgba(220,38,38,0.08); }
-        &.o_vd_an_reco_medium { --reco-color: #d97706; --reco-bg: rgba(217,119,6,0.08); }
-        &.o_vd_an_reco_low    { --reco-color: #2563eb; --reco-bg: rgba(37,99,235,0.06); }
-    }
-    .o_vd_an_reco_icon {
-        font-size: 1.1rem;
-        line-height: 1.3;
-    }
-    .o_vd_an_reco_body { flex: 1; min-width: 0; }
-    .o_vd_an_reco_title {
-        font-weight: 700;
-        font-size: 0.88rem;
-        color: var(--bs-body-color, inherit);
-        margin-bottom: 0.15rem;
-    }
-    .o_vd_an_reco_detail {
-        font-size: 0.78rem;
-        color: var(--bs-secondary-color, #6c757d);
-        line-height: 1.4;
-    }
-
-    /* ===== 4-column chart row override (Section 1 has 4 cards) ===== */
-    .o_vd_an_chart_row:not(.o_vd_an_row2) {
-        grid-template-columns: repeat(4, 1fr);
-    }
-    @media (max-width: 1400px) {
-        .o_vd_an_chart_row:not(.o_vd_an_row2) { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 720px) {
-        .o_vd_an_chart_row:not(.o_vd_an_row2) { grid-template-columns: 1fr; }
-    }
-    .o_vd_an_row2 { grid-template-columns: 1fr 1fr; }
-    @media (max-width: 1100px) {
-        .o_vd_an_row2 { grid-template-columns: 1fr; }
-    }
-
-    /* Card headers thêm badge count */
-    .o_vd_an_chart_head h5 {
-        display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
-    }
-    .o_vd_an_badge_red, .o_vd_an_badge_amber, .o_vd_an_badge_green {
-        font-size: 0.7rem; font-weight: 700;
-        padding: 0.1rem 0.5rem;
-        border-radius: 10px;
-        line-height: 1.2;
-    }
-    .o_vd_an_badge_red   { background: rgba(220,38,38,0.12); color: #dc2626; }
-    .o_vd_an_badge_amber { background: rgba(217,119,6,0.12); color: #d97706; }
-    .o_vd_an_badge_green { background: rgba(22,163,74,0.12); color: #16a34a; }
-
-    /* ===== Lists ===== */
-    .o_vd_an_list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        max-height: 280px;
-        overflow-y: auto;
-    }
-    .o_vd_an_list_empty {
-        text-align: center;
-        padding: 1.2rem 0.5rem;
-        color: var(--bs-secondary-color, #6c757d);
-        font-size: 0.82rem;
-    }
-    .o_vd_an_list_row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.45rem 0.6rem;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border-radius: 6px;
-        font-size: 0.82rem;
-        transition: background 0.1s ease;
-        &.o_vd_an_list_clickable {
-            cursor: pointer;
-            &:hover { background: var(--bs-border-color, #e9ecef); }
-        }
-    }
-    .o_vd_an_list_main {
-        flex: 1; min-width: 0;
-        display: flex; flex-direction: column;
-        line-height: 1.3;
-    }
-    .o_vd_an_list_name {
-        font-weight: 600;
-        color: var(--bs-body-color, inherit);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .o_vd_an_list_meta {
-        font-size: 0.74rem;
-        color: var(--bs-secondary-color, #6c757d);
-    }
-    .o_vd_an_list_tag {
-        font-size: 0.74rem;
-        font-weight: 700;
-        padding: 0.18rem 0.55rem;
-        border-radius: 12px;
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-    .o_vd_an_tag_red   { background: rgba(220,38,38,0.15); color: #dc2626; }
-    .o_vd_an_tag_amber { background: rgba(217,119,6,0.15); color: #b45309; }
-    .o_vd_an_tag_blue  { background: rgba(37,99,235,0.15); color: #2563eb; }
-    .o_vd_an_tag_green { background: rgba(22,163,74,0.15); color: #16a34a; }
-    .o_vd_an_tag_grey  { background: rgba(108,117,125,0.15); color: var(--bs-secondary-color, #6c757d); }
-
-    /* ===== Funnel ===== */
-    .o_vd_an_funnel {
-        display: flex; flex-direction: column;
-        gap: 0.35rem;
-        margin-bottom: 0.6rem;
-    }
-    .o_vd_an_funnel_row {
-        display: grid;
-        grid-template-columns: 1fr auto auto;
-        gap: 0.6rem;
-        align-items: center;
-        padding: 0.5rem 0.7rem;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border-left: 3px solid var(--f-color, #6c757d);
-        border-radius: 6px;
-        font-size: 0.85rem;
-    }
-    .o_vd_an_funnel_lbl { font-weight: 600; color: var(--bs-body-color, inherit); }
-    .o_vd_an_funnel_count {
-        font-weight: 700;
-        font-size: 1rem;
-        color: var(--f-color, #6c757d);
-    }
-    .o_vd_an_funnel_avg {
-        font-size: 0.72rem;
-        color: var(--bs-secondary-color, #6c757d);
-    }
-
-    /* ===== Conversion bars ===== */
-    .o_vd_an_subhead {
-        font-size: 0.78rem;
-        font-weight: 700;
-        color: var(--bs-secondary-color, #6c757d);
-        margin: 0.6rem 0 0.4rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
-    .o_vd_an_conv_row {
-        display: grid;
-        grid-template-columns: 1fr 2fr auto;
-        gap: 0.6rem;
-        align-items: center;
-        padding: 0.3rem 0;
-        font-size: 0.82rem;
-    }
-    .o_vd_an_conv_lbl { font-weight: 600; }
-    .o_vd_an_conv_bar_wrap {
-        height: 8px;
-        background: var(--bs-tertiary-bg, #e9ecef);
-        border-radius: 4px;
-        overflow: hidden;
-    }
-    .o_vd_an_conv_bar {
-        height: 100%;
-        border-radius: 4px;
-        transition: width 0.3s ease;
-    }
-    .o_vd_an_conv_pct {
-        font-size: 0.8rem;
-        text-align: right;
-        white-space: nowrap;
-    }
-    .o_vd_an_conv_raw {
-        color: var(--bs-secondary-color, #6c757d);
-        font-size: 0.72rem;
-        margin-left: 0.2rem;
-    }
-    .o_vd_an_bottleneck {
-        margin-top: 0.8rem;
-        padding: 0.55rem 0.7rem;
-        background: rgba(220,38,38,0.08);
-        border-left: 3px solid #dc2626;
-        border-radius: 6px;
-        font-size: 0.82rem;
-        color: var(--bs-body-color, inherit);
-        em { color: var(--bs-secondary-color, #6c757d); font-style: italic; }
-    }
-    .o_vd_an_section_divider {
-        height: 1px;
-        background: var(--bs-border-color, #dee2e6);
-        margin: 0.7rem 0;
-    }
-
-    /* ===== NV table rows ===== */
-    .o_vd_an_nvtable {
-        display: flex; flex-direction: column;
-        gap: 0.25rem;
-    }
-    .o_vd_an_nvrow {
-        display: grid;
-        grid-template-columns: auto 1fr auto 1fr;
-        gap: 0.5rem;
-        align-items: center;
-        padding: 0.4rem 0.6rem;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border-radius: 6px;
-        font-size: 0.82rem;
-        &.o_vd_an_nvrow_warn {
-            grid-template-columns: 1fr auto 1fr;
-            border-left: 3px solid #d97706;
-        }
-    }
-    .o_vd_an_nvrank {
-        font-weight: 700;
-        min-width: 24px;
-        text-align: center;
-    }
-    .o_vd_an_nvname {
-        font-weight: 600;
-        color: var(--bs-body-color, inherit);
-    }
-    .o_vd_an_nvteam {
-        font-size: 0.72rem;
-        color: var(--bs-secondary-color, #6c757d);
-        background: rgba(108,117,125,0.12);
-        padding: 0.1rem 0.45rem;
-        border-radius: 8px;
-    }
-    .o_vd_an_nvstats {
-        font-size: 0.8rem;
-        text-align: right;
-        white-space: nowrap;
-        color: var(--bs-body-color, inherit);
-    }
-
-    /* ===== Problems list with bar ===== */
-    .o_vd_an_problems { display: flex; flex-direction: column; gap: 0.3rem; }
-    .o_vd_an_prob_row {
-        display: grid;
-        grid-template-columns: auto 1fr 2fr auto;
-        gap: 0.5rem;
-        align-items: center;
-        padding: 0.35rem 0.5rem;
-        font-size: 0.82rem;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border-radius: 6px;
-    }
-    .o_vd_an_prob_icon { font-size: 1rem; }
-    .o_vd_an_prob_name {
-        font-weight: 600;
-        color: var(--bs-body-color, inherit);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .o_vd_an_prob_bar_wrap {
-        height: 6px;
-        background: var(--bs-border-color, #e9ecef);
-        border-radius: 3px;
-        overflow: hidden;
-    }
-    .o_vd_an_prob_bar {
-        height: 100%;
-        background: linear-gradient(90deg, #f59e0b 0%, #dc2626 100%);
-        border-radius: 3px;
-    }
-    .o_vd_an_prob_count {
-        font-size: 0.78rem;
-        text-align: right;
-        white-space: nowrap;
-    }
 }
 
 /* ============================================================
@@ -3296,9 +2167,7 @@
         overflow: visible;  /* để popover thoát khung box */
 
         &.o_vd_kh_box_new::before,
-        &.o_vd_kh_box_problem::before,
-        &.o_vd_kh_box_done_list::before,
-        &.o_vd_kh_box_kh::before {
+        &.o_vd_kh_box_problem::before {
             content: "";
             position: absolute;
             top: 0; left: 0; right: 0;
@@ -3307,19 +2176,6 @@
         }
         &.o_vd_kh_box_new::before     { background: linear-gradient(90deg, #2563eb 0%, #06b6d4 100%); }
         &.o_vd_kh_box_problem::before { background: linear-gradient(90deg, #dc2626 0%, #f59e0b 100%); }
-    }
-    .o_vd_kh_box_head {
-        margin-bottom: 0.9rem;
-        h4 {
-            color: var(--bs-body-color, inherit);
-            font-size: 1.15rem;
-            font-weight: 700;
-            margin: 0 0 0.3rem;
-        }
-        .o_vd_kh_box_sub {
-            font-size: 0.82rem;
-            color: var(--bs-secondary-color, #6c757d);
-        }
     }
     .o_vd_kh_empty {
         text-align: center;
@@ -4554,15 +3410,6 @@
         gap: 0.3rem;
         margin-top: 0.1rem;
     }
-    .o_vd_kh_prob_tag {
-        font-size: 0.72rem;
-        font-weight: 600;
-        padding: 0.12rem 0.5rem;
-        border-radius: 10px;
-        &.o_vd_kh_prob_open        { background: rgba(220,38,38,0.12); color: #dc2626; }
-        &.o_vd_kh_prob_in_progress { background: rgba(217,119,6,0.15); color: #b45309; }
-        &.o_vd_kh_prob_resolved    { background: rgba(22,163,74,0.15); color: #16a34a; }
-    }
 }
 
 /* ============================================================
@@ -4654,158 +3501,6 @@
     /* Đường phân tách 2 nhóm — viền phải đậm ở cuối nhóm Thông tin */
     .o_vd_kh_group_end {
         border-right: 4px double rgba(255, 255, 255, 0.55) !important;
-    }
-
-    /* Right column: 2 box stacked (Đang chốt trên, Vấn đề dưới) */
-    .o_vd_kh_right_col {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        min-width: 0;
-    }
-    .o_vd_kh_right_col > .o_vd_kh_box {
-        min-height: 200px;   /* mỗi box nhỏ hơn full box NV */
-    }
-    /* Box Đang chốt: gradient xanh lá */
-    .o_vd_kh_box_done_list::before {
-        background: linear-gradient(90deg, #16a34a 0%, #15803d 100%) !important;
-    }
-    /* Box Vấn đề: gradient cam-đỏ */
-    .o_vd_kh_box_kh::before {
-        background: linear-gradient(90deg, #d97706 0%, #dc2626 100%) !important;
-    }
-
-    /* ============================================================
-       ALL KH (user spec 2026-05-29) — flat table toàn cty
-       ============================================================ */
-    .o_vd_kh_all_col {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-    }
-    .o_vd_kh_box_all::before {
-        background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%) !important;
-    }
-    .o_vd_kh_all_count {
-        display: inline-block;
-        background: #4f46e5;
-        color: #fff;
-        font-size: 0.8rem;
-        font-weight: 700;
-        padding: 0.1rem 0.55rem;
-        border-radius: 10px;
-        margin-left: 0.4rem;
-    }
-    .o_vd_kh_all_table {
-        display: flex;
-        flex-direction: column;
-        padding: 0.5rem;
-    }
-    .o_vd_kh_all_header,
-    .o_vd_kh_all_row {
-        display: grid;
-        grid-template-columns: 110px 140px 1fr 130px 140px;
-        gap: 0.5rem;
-        align-items: center;
-        padding: 0.4rem 0.55rem;
-    }
-    .o_vd_kh_all_header {
-        background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 0.78rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #374151;
-        margin-bottom: 0.3rem;
-        position: sticky;
-        top: 0;
-        z-index: 2;
-    }
-    .o_vd_kh_all_row {
-        background: #fff;
-        border-bottom: 1px solid #f1f5f9;
-        cursor: pointer;
-        border-left: 3px solid var(--team-color, #94a3b8);
-        transition: background 0.12s ease;
-        font-size: 0.88rem;
-        &:hover {
-            background: #fef3c7;
-        }
-    }
-    .o_vd_kh_all_team_chip {
-        display: inline-block;
-        padding: 0.15rem 0.5rem;
-        background: var(--team-color, #94a3b8);
-        color: #fff;
-        border-radius: 10px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-    .o_vd_kh_all_td_nv { font-weight: 600; color: #1f2937; }
-    .o_vd_kh_all_td_phone { font-family: monospace; color: #475569; }
-    .o_vd_kh_all_bucket {
-        display: inline-block;
-        padding: 0.15rem 0.55rem;
-        border-radius: 10px;
-        font-size: 0.72rem;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-    .o_vd_kh_all_bucket_new          { background: #dbeafe; color: #1e40af; }
-    .o_vd_kh_all_bucket_no_problem   { background: #fef3c7; color: #92400e; }
-    .o_vd_kh_all_bucket_in_progress  { background: #fed7aa; color: #9a3412; }
-    .o_vd_kh_all_bucket_resolved     { background: #bbf7d0; color: #166534; }
-    .o_vd_kh_kh_list {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        padding: 0.5rem;
-        gap: 0.25rem;
-        min-width: 0;
-    }
-    .o_vd_kh_kh_row {
-        display: grid;
-        grid-template-columns: 1.6fr 1.2fr 1fr 2fr;
-        gap: 0.6rem;
-        align-items: center;
-        padding: 0.45rem 0.65rem;
-        border-radius: 6px;
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        font-size: 0.82rem;
-        cursor: pointer;
-        transition: background 0.12s ease;
-        &:hover {
-            background: var(--bs-secondary-bg, #e9ecef);
-            transform: translateX(2px);
-        }
-    }
-    .o_vd_kh_kh_name {
-        font-weight: 700;
-        color: var(--bs-body-color, inherit);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .o_vd_kh_kh_phone {
-        font-size: 0.78rem;
-        color: var(--bs-secondary-color, #6c757d);
-        white-space: nowrap;
-    }
-    .o_vd_kh_kh_nv {
-        font-size: 0.78rem;
-        color: var(--bs-secondary-color, #6c757d);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        strong { color: var(--bs-body-color, inherit); }
-    }
-    .o_vd_kh_kh_problems {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.3rem;
-        min-width: 0;
     }
 }
 
@@ -8612,39 +7307,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     }
 }
 
-/* 🗑️ Thùng rác công ty — nút trong sidebar trang "Tất cả NV" (admin) */
-.o_vd_admin_trash_btn {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    margin-top: 0.6rem;
-    padding: 0.55rem 0.7rem;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #c92a2a;
-    background: #fff5f5;
-    border: 1px dashed #fa5252;
-    border-radius: 9px;
-    cursor: pointer;
-    &:hover { background: #ffe3e3; border-style: solid; }
-    i.fa { font-size: 1rem; }
-}
-.o_vd_admin_trash_lbl { flex: 1 1 auto; text-align: left; }
-.o_vd_admin_trash_count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 0.4rem;
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #fff;
-    background: #fa5252;
-    border-radius: 999px;
-}
-
 /* ====================================================================
    BẢNG CUỘC GỌI HÔM NAY (hover nút "Cuộc gọi" ô HÔM NAY) — to rộng, fixed.
    ==================================================================== */
@@ -9114,38 +7776,6 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     85% { transform: rotate(12deg); }
     90% { transform: rotate(-12deg); }
     95% { transform: rotate(6deg); }
-}
-/* Nút CUỘC GỌI ĐẾN — mở lịch sử khách gọi vào (user spec 2026-06-20) */
-.o_vd_inbound_btn {
-    margin-top: 0.6rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    padding: 0.85rem 1rem;
-    border-radius: 14px;
-    cursor: pointer;
-    color: #fff;
-    font-weight: 900;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    background: linear-gradient(135deg, #1c7ed6, #1864ab 60%, #0b4a86);
-    border: 2px solid #d0ebff;
-    -webkit-user-select: none;
-    user-select: none;
-    transition: filter 0.12s ease, transform 0.12s ease;
-
-    .o_vd_inbound_ico { font-size: 1.4rem; flex: 0 0 auto; }
-    .o_vd_inbound_txt { font-size: 1.08rem; line-height: 1.1; }
-    .o_vd_inbound_arrow { font-size: 1.05rem; flex: 0 0 auto; opacity: 0.85; }
-    &:hover { filter: brightness(1.07); transform: translateY(-1px); }
-}
-/* Biến thể trong sidebar admin (là <button>) — full width, reset mặc định */
-.o_vd_inbound_btn_admin {
-    width: 100%;
-    margin-top: 0.6rem;
-    font-family: inherit;
-    appearance: none;
 }
 
 /* ===== KHÓA HỌC: nút HỌC CÙNG VINADUY + báo cáo tổng/đã/chưa học
@@ -10309,13 +8939,6 @@ $vd-gold-ln:   #ead9ae;
 $vd-rose:      #b06a6a;
 
 .o_vd_crm_dashboard {
-
-    /* Nút "Thêm mới": xanh lá chói -> teal mint */
-    .o_vd_add_lead_btn {
-        background: linear-gradient(135deg, #3bb7a6 0%, $vd-teal-d 100%) !important;
-        box-shadow: 0 1px 3px rgba(46, 158, 146, 0.22) !important;
-        &:hover { box-shadow: 0 3px 8px rgba(46, 158, 146, 0.34) !important; }
-    }
 
     /* THƯỞNG THÁNG: thẻ đỏ -> champagne */
     .o_vd_side_perf_bonus {
@@ -11501,4 +10124,626 @@ body.o_vd_dragselecting { user-select: none !important; }
 @media (max-width: 720px) {
     .o_vd_crm_dashboard .o_vd_nvs_body { grid-template-columns: 1fr; margin-right: 0; }
     .o_vd_crm_dashboard .o_vd_icon_panel { position: static; flex-flow: row wrap; }
+}
+
+/* =====================================================================
+   TRANG ADMIN "TỔNG QUAN KINH DOANH" (ảnh mẫu user 28/12/2026)
+   Gốc dashboard zoom 0.7 → khung bù 1/0.7 cho đúng cỡ ảnh mẫu; trang cũ nhúng
+   bên trong (Nhân viên, Chia số) thu lại 0.7 như trước. Menu trái cố định, chỉ
+   cột phải cuộn. Không đặt tên lớp bắt đầu o_vd_dash / o_vd_kh (dính luật cỡ chữ chung).
+   ===================================================================== */
+$ov-blue: #1d5fe0;
+$ov-navy: #0f1f3d;
+$ov-text: #1f2a44;
+$ov-muted: #7b8799;
+$ov-line: #e6ebf2;
+$ov-soft: #e6eefc;
+
+.o_vd_crm_dashboard:has(.o_vd_ov) {
+    padding: 0;
+    overflow: hidden;
+    background: #eef2f8;
+    > .o_vd_dash_container { height: 100%; }
+}
+.o_vd_ov {
+    zoom: 1.4285714;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    color: $ov-text;
+    font-size: 15px;
+    button { font-family: inherit; }
+    .o_vd_ic { width: 20px; height: 20px; vertical-align: middle; }
+}
+.o_vd_ov_legacy { zoom: 0.7; }
+
+/* ---------- menu trái ---------- */
+.o_vd_ov_side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 14px 14px;
+    background: #fff;
+    border-right: 1px solid $ov-line;
+}
+.o_vd_ov_logo { display: block; width: 168px; margin: 2px auto 18px; }
+.o_vd_ov_add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    margin-bottom: 16px;
+    border: 0;
+    border-radius: 12px;
+    background: $ov-blue;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(29, 95, 224, 0.28);
+    cursor: pointer;
+    &:hover { background: #174fc0; }
+}
+.o_vd_ov_nav { display: flex; flex-direction: column; gap: 2px; }
+.o_vd_ov_nav_it {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: $ov-text;
+    font-size: 15.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    &:hover { background: #f2f5fa; }
+    &.o_active { background: #e1eafc; color: $ov-blue; font-weight: 700; }
+}
+.o_vd_ov_nav_badge {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #ffe3e3;
+    color: #c92a2a;
+    font-size: 11.5px;
+}
+.o_vd_ov_nav_sep { margin: 12px 6px; border: 0; border-top: 1px solid $ov-line; opacity: 1; }
+.o_vd_ov_nav_sec {
+    margin: 2px 12px 6px;
+    color: $ov-muted;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.o_vd_ov_me {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid $ov-line;
+}
+.o_vd_ov_me_av {
+    flex: 0 0 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #13306b;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+}
+.o_vd_ov_me_txt {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    b { color: $ov-navy; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    small { color: $ov-muted; font-size: 12.5px; }
+}
+.o_vd_ov_me_gear { flex: 0 0 34px; width: 34px !important; height: 34px !important; border: 0 !important; }
+
+/* ---------- cột phải + thanh trên ---------- */
+.o_vd_ov_main {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 60px 28px 24px;   /* phải chừa cột nút thư viện nổi */
+}
+.o_vd_ov_top { display: flex; align-items: center; gap: 12px; }
+.o_vd_ov_title {
+    margin-right: auto;
+    color: $ov-navy;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+.o_vd_ov_sel {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid #dfe5ee;
+    border-radius: 10px;
+    background: #fff;
+    select {
+        appearance: none;
+        -webkit-appearance: none;
+        min-width: 130px;
+        padding: 0 26px 0 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: $ov-text;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .o_vd_ic_chevd { position: absolute; right: 10px; width: 18px; height: 18px; pointer-events: none; }
+}
+.o_vd_ov_ib {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #dfe5ee;
+    border-radius: 10px;
+    background: #fff;
+    color: $ov-text;
+    cursor: pointer;
+    &:hover { color: $ov-blue; border-color: #c9d6ec; }
+}
+.o_vd_ov_ib_sm { width: 34px; height: 34px; border-radius: 9px; .o_vd_ic { width: 18px; height: 18px; } }
+.o_vd_ov_dot {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #ef4444;
+}
+.o_vd_ov_search, .o_vd_ov_bell { position: relative; }
+.o_vd_ov_search_box {
+    justify-content: flex-start;
+    padding-left: 10px;
+    overflow: hidden;
+    transition: width 0.18s ease;
+    cursor: text;
+    input {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-left: 8px;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: $ov-text;
+        font-size: 14.5px;
+    }
+    &:focus-within, &.o_has { width: 300px; border-color: $ov-blue; }
+}
+.o_vd_ov_dd {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    width: 380px;
+    max-height: 440px;
+    overflow-y: auto;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #e3e8f0;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+    /* cầu nối khe 6px → rê chuột từ nút xuống không bị đóng (mouseleave) */
+    &::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+}
+.o_vd_ov_dd_head {
+    padding: 6px 10px 8px;
+    color: $ov-muted;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.o_vd_ov_dd_note { padding: 16px; color: $ov-muted; font-size: 14px; text-align: center; }
+.o_vd_ov_dd_it {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    &:hover { background: #f3f6fb; }
+}
+.o_vd_ov_dd_main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    b { color: $ov-navy; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    small { color: $ov-muted; font-size: 12.5px; }
+}
+.o_vd_ov_tag {
+    flex: 0 0 auto;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: $ov-soft;
+    color: $ov-blue;
+    font-size: 11.5px;
+    font-weight: 700;
+    &.o_warn { background: #fff0e6; color: #d9480f; }
+}
+
+/* ---------- banner hợp đồng ---------- */
+.o_vd_ov_hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 168px;
+    padding: 24px 30px;
+    overflow: hidden;
+    border-radius: 18px;
+    color: #fff;
+    background-color: #0b2f80;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(100deg, #071f5c 0%, #0b2f80 45%, #0d47b5 100%);
+    background-size: 28px 28px, 28px 28px, auto;
+    box-shadow: 0 10px 28px rgba(11, 47, 128, 0.25);
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 46%;
+        background: url("/vd_crm_lead/static/src/img/vd_ov_house.jpg") right center / cover no-repeat;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 40%);
+        pointer-events: none;
+    }
+    > div { position: relative; z-index: 1; }
+}
+.o_vd_ov_hero_lbl { color: rgba(255, 255, 255, 0.92); font-size: 16px; font-weight: 600; }
+.o_vd_ov_hero_main { padding-right: 32px; .o_vd_ov_hero_lbl { font-size: 19px; } }
+.o_vd_ov_hero_big { display: flex; align-items: center; gap: 18px; margin-top: 6px; }
+.o_vd_ov_hero_val { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.o_vd_ov_hero_cmp {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    small { color: rgba(255, 255, 255, 0.82); font-size: 13.5px; }
+}
+.o_vd_ov_growth {
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: #d3f9d8;
+    color: #0f7a3a;
+    font-size: 15px;
+    font-weight: 800;
+    i { margin-right: 3px; font-size: 13px; }
+    &.o_down { background: #ffe3e3; color: #c92a2a; }
+}
+.o_vd_ov_hero_stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 92px;
+    padding: 0 30px;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    small { color: rgba(255, 255, 255, 0.85); font-size: 13.5px; }
+}
+.o_vd_ov_hero_num { font-size: 34px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.o_vd_ov_hero_prog {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    .o_vd_ov_bar { width: 116px; flex: 0 0 auto; background: rgba(255, 255, 255, 0.25); }
+    .o_vd_ov_bar i { background: linear-gradient(90deg, #5eead4, #22d3ee); }
+}
+
+/* ---------- dải số ---------- */
+.o_vd_ov_kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px 0; }
+.o_vd_ov_kpi {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: $ov-text;
+    font-size: 15.5px;
+    white-space: nowrap;
+    .o_vd_ic { width: 24px; height: 24px; color: $ov-blue; }
+    b { margin-left: 6px; color: $ov-navy; font-size: 19px; font-weight: 800; }
+    & + .o_vd_ov_kpi { border-left: 1px solid #d3dae6; }
+    &.o_link { cursor: pointer; &:hover b { color: $ov-blue; } }
+}
+
+/* ---------- thẻ ---------- */
+.o_vd_ov_row2 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
+.o_vd_ov_card {
+    padding: 18px 20px;
+    background: #fff;
+    border: 1px solid $ov-line;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.05);
+}
+.o_vd_ov_card_head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.o_vd_ov_card_tt { color: $ov-navy; font-size: 21px; font-weight: 800; }
+.o_vd_ov_pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: $ov-soft;
+    color: $ov-blue;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.o_vd_ov_chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.o_vd_ov_chip {
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid #dfe5ee;
+    border-radius: 9px;
+    background: #fff;
+    color: $ov-text;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { border-color: #b9cbef; }
+    &.o_active { background: $ov-blue; border-color: $ov-blue; color: #fff; }
+}
+.o_vd_ov_find {
+    width: 240px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #dfe5ee;
+    border-radius: 9px;
+    outline: 0;
+    font-size: 14px;
+    &:focus { border-color: $ov-blue; }
+}
+.o_vd_ov_loading, .o_vd_ov_empty { padding: 40px 16px; color: $ov-muted; font-size: 15px; text-align: center; }
+.o_vd_ov_foot { margin-top: 10px; color: #8a94a6; font-size: 12.5px; font-style: italic; text-align: right; }
+
+/* phễu: 5 cột số + dải thon dần (SVG) */
+.o_vd_ov_fn_cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; }
+.o_vd_ov_fn_col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    span { color: #33415c; font-size: 15px; }
+    b { color: $ov-navy; font-size: 40px; font-weight: 800; line-height: 1.15; }
+    & + .o_vd_ov_fn_col { border-left: 1px solid $ov-line; }
+}
+.o_vd_ov_fn_svg {
+    display: block;
+    width: 100%;
+    height: 84px;
+    margin: 10px 0 12px;
+    path { stroke: #fff; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+}
+.o_vd_ov_fn_alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #fdeee6;
+    color: #e8590c;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    &:hover { background: #fde2d3; }
+}
+
+/* cần xử lý hôm nay */
+.o_vd_ov_todo { display: flex; flex-direction: column; }
+.o_vd_ov_todo_it {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 9px 4px;
+    border: 0;
+    border-bottom: 1px solid #eef1f6;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    b { color: $ov-navy; font-size: 24px; font-weight: 800; }
+    > .o_vd_ic { width: 18px; height: 18px; color: #6b7a90; }
+    &:hover .o_vd_ov_todo_lbl { color: $ov-blue; }
+    &.o_red .o_vd_ov_todo_ic { background: #fde4e4; color: #e03131; }
+    &.o_amber .o_vd_ov_todo_ic { background: #fff1d6; color: #f08c00; }
+    &.o_blue .o_vd_ov_todo_ic { background: #e3ecfd; color: $ov-blue; }
+}
+.o_vd_ov_todo_ic {
+    flex: 0 0 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    .o_vd_ic { width: 22px; height: 22px; }
+}
+.o_vd_ov_todo_lbl { flex: 1 1 auto; color: $ov-text; font-size: 15.5px; }
+.o_vd_ov_todo_more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: auto;
+    padding: 14px 0 2px;
+    border: 0;
+    background: transparent;
+    color: $ov-blue;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    .o_vd_ic { width: 18px; height: 18px; }
+}
+
+/* bảng */
+.o_vd_ov_tbl {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    th {
+        padding: 10px 12px;
+        background: #eef2f8;
+        color: #33415c;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+        &:first-child { text-align: left; border-radius: 10px 0 0 10px; }
+        &:last-child { border-radius: 0 10px 10px 0; }
+    }
+    td {
+        padding: 7px 12px;
+        border-bottom: 1px solid #eef1f6;
+        color: $ov-navy;
+        font-size: 16px;
+        font-weight: 600;
+        text-align: center;
+        &:first-child { text-align: left; }
+    }
+    .o_r { text-align: right !important; }
+    tr.o_link { cursor: pointer; }
+    tr.o_link:hover td { background: #f6f9fe; }
+}
+.o_vd_ov_tbl_l {
+    th, td { text-align: left; }
+    td { font-size: 15px; font-weight: 500; }
+}
+.o_vd_ov_rate_th { width: 26%; text-align: left !important; }
+.o_vd_ov_rate {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    > span:first-child { min-width: 56px; text-align: left; }
+}
+.o_vd_ov_bar {
+    flex: 1 1 auto;
+    display: block;
+    height: 9px;
+    min-width: 80px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: $ov-line;
+    i { display: block; height: 100%; border-radius: inherit; background: $ov-blue; }
+}
+.o_vd_ov_who {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    b { font-size: 15.5px; font-weight: 700; }
+}
+.o_vd_ov_av {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e9eef7;
+    &.o_ini {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e3ecfd;
+        color: $ov-blue;
+        font-size: 13px;
+        font-weight: 700;
+    }
+}
+.o_vd_ov_srcdot {
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #94a3b8;
+    &.o_zalo { background: #0068ff; }
+    &.o_facebook { background: #1877f2; }
+    &.o_tiktok { background: #111827; }
+    &.o_quet { background: #f08c00; }
+}
+.o_vd_ov_sub { display: block; color: $ov-muted; font-size: 12px; font-weight: 500; }
+.o_vd_ov_no { width: 44px; color: $ov-muted !important; font-size: 13px !important; }
+.o_vd_ov_stage {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    &.o_new { background: #eef2f8; color: #33415c; }
+    &.o_conn { background: #e3ecfd; color: $ov-blue; }
+    &.o_quote { background: #fff1d6; color: #b35c00; }
+    &.o_survey { background: #e3fafc; color: #0c8599; }
+    &.o_signed { background: #d3f9d8; color: #0f7a3a; }
+    &.o_lost { background: #ffe3e3; color: #c92a2a; }
+}
+.o_vd_ov_steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.o_vd_ov_step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f5f8fd;
+    span { color: #33415c; font-size: 14.5px; font-weight: 600; }
+    b { color: $ov-navy; font-size: 32px; font-weight: 800; line-height: 1.1; }
+    small { color: #6b7a90; font-size: 12.5px; }
+}
+
+/* danh sách trang Tổng quan trong bảng giữa màn hình (append body) */
+.o_vd_tilepop_ov_quote48 { --tp: #e03131; --tp2: #ff6b6b; --tps: #fff5f5; }
+.o_vd_tilepop_ov_not_called { --tp: #e8590c; --tp2: #ff922b; --tps: #fff4e6; }
+.o_vd_tilepop_ov_survey { --tp: #1d5fe0; --tp2: #4d8df7; --tps: #e6eefc; }
+.o_vd_tilepop_ov_no_survey { --tp: #d9480f; --tp2: #ff8a4c; --tps: #fff1e8; }
+.o_vd_tilepop_ov_todo { --tp: #13306b; --tp2: #3b5bdb; --tps: #edf2ff; }
+
+@media (max-width: 1480px) {
+    .o_vd_ov_hero::after {
+        width: 34%;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
+    }
+    .o_vd_ov_hero_stat { padding: 0 22px; }
+    .o_vd_ov_hero_val { font-size: 48px; }
+}
+@media (max-width: 1180px) {
+    .o_vd_ov_row2 { grid-template-columns: minmax(0, 1fr); }
+    .o_vd_ov_hero { flex-wrap: wrap; row-gap: 16px; }
+    .o_vd_ov_hero::after { display: none; }
 }

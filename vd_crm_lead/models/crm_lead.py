@@ -29,6 +29,18 @@ _VD_PENDING_CANCEL_BLOCK = 300
 # Quá số này phải nhờ Trưởng nhóm/Giám đốc/Admin (không giới hạn). User spec 2026-08-09.
 _VD_CALLBACK_RESCHEDULE_MAX = 3
 
+# Kênh nguồn của lead `l` trong SQL (Chia số + Tổng quan): nguồn đã chọn → Excel =
+# quét → Pancake theo tiền tố conversation (pzl_ Zalo, ttm_ TikTok, còn lại FB).
+_VD_CHANNEL_SQL = """(CASE
+      WHEN l.vd_lead_channel IS NOT NULL AND l.vd_lead_channel <> '' THEN l.vd_lead_channel
+      WHEN l.vd_from_excel THEN 'quet'
+      WHEN l.vd_pancake_conversation_id LIKE 'pzl!_%%' ESCAPE '!' THEN 'zalo'
+      WHEN l.vd_pancake_conversation_id LIKE 'ttm!_%%' ESCAPE '!' THEN 'tiktok'
+      WHEN l.vd_pancake_page_id IS NOT NULL THEN 'facebook'
+      ELSE 'other' END)"""
+_VD_CHANNEL_LABEL = {'zalo': 'Zalo', 'facebook': 'Facebook', 'tiktok': 'TikTok',
+                     'quet': 'Quét số', 'other': 'Khác'}
+
 
 class CrmLead(models.Model):
     _inherit = 'crm.lead'
@@ -7004,6 +7016,225 @@ class CrmLead(models.Model):
             'avg_cost': round(tot_spend / tot_data) if tot_data else 0,
         }
 
+    # ============================================================
+    # 📊 TRANG "TỔNG QUAN KINH DOANH" — admin (ảnh mẫu user 28/12/2026)
+    # ============================================================
+    _VD_OV_TEAM_ORDER = ['HN', 'HN2', 'HCM1', 'HCM2', 'HCM3', 'Lọc số', 'CTV', 'VINADUY']
+    _VD_OV_KEYS = ('recv', 'conn', 'quote', 'survey', 'signed', 'value')
+
+    def _vd_ov_scope(self, month, team):
+        """Phạm vi trang Tổng quan: tháng 'YYYY-MM' (mặc định tháng này, tháng này chỉ
+        tính tới hôm nay) + phòng ban ('' = toàn công ty)."""
+        if not self._dashboard_is_manager():
+            raise AccessError(_('Chỉ quản lý mới xem được trang Tổng quan.'))
+        import pytz
+        from datetime import date as _date, datetime as _dt, time as _time
+        vn = pytz.timezone('Asia/Ho_Chi_Minh')
+        today = pytz.utc.localize(fields.Datetime.now()).astimezone(vn).date()
+        try:
+            y, m = (int(x) for x in str(month or '').split('-'))
+            first = _date(y, m, 1)
+        except ValueError:
+            first = today.replace(day=1)
+        nxt = first + relativedelta(months=1)
+        users = self.env['res.users'].sudo().with_context(active_test=False).search([
+            ('share', '=', False),
+            ('groups_id', 'in', self.env.ref('sales_team.group_sale_salesman').id),
+            ('vd_hide_from_dashboard', '=', False),
+        ])
+        team_of = {u.id: self._vd_team_label_for(u) for u in users}
+        order = self._VD_OV_TEAM_ORDER
+        teams = sorted({team_of[u.id] for u in users if u.active} - {'KHÁC'},
+                       key=lambda t: (order.index(t) if t in order else len(order), t))
+        if team:
+            users = users.filtered(lambda u: team_of[u.id] == team)
+
+        def utc(d):
+            return vn.localize(_dt.combine(d, _time(0, 0))).astimezone(
+                pytz.utc).replace(tzinfo=None)
+        last = min(today, nxt - timedelta(days=1))
+        return {
+            'today': today, 'first': first, 'last': last, 'is_current': first <= today < nxt,
+            'f_utc': utc(first), 'l_utc': utc(last + timedelta(days=1)), 'utc': utc,
+            'users': users, 'uids': users.ids or [0], 'team_of': team_of, 'teams': teams,
+        }
+
+    @staticmethod
+    def _vd_ov_short(name):
+        import re
+        return re.sub(r'^[A-ZĐ]+\d*\s*[-–—]\s*', '', name or '') or (name or '')
+
+    @api.model
+    def vd_overview_report(self, month=None, team=None):
+        """Trang "Tổng quan kinh doanh" — 1 RPC cho mọi khối. Chỉ đếm lead ACTIVE.
+        - Hợp đồng = ký trong tháng (vd_contract_sign_date), giá trị vd_quote_price; so
+          cùng kỳ tháng trước (cùng số ngày); chỉ tiêu = Σ chỉ tiêu NV có nhận khách.
+        - Phễu = khách NHẬN trong tháng đã kết nối (có cuộc nghe máy) / báo giá / hẹn
+          gặp (= khảo sát); Ký HĐ = HĐ ký trong tháng → tổng bảng NV khớp phễu + banner.
+        - Cần xử lý hôm nay, hiệu suất NV + cuộc gọi, nguồn khách, danh sách HĐ, KH NV
+          xin hỗ trợ (chuông)."""
+        sc = self._vd_ov_scope(month, team)
+        first, last, today, uids = sc['first'], sc['last'], sc['today'], sc['uids']
+        cr = self.env.cr
+        self.flush_model()
+        self.env['stringee.call'].flush_model(['lead_id', 'vd_answered', 'create_date'])
+        cr.execute("""
+            SELECT l.user_id, """ + _VD_CHANNEL_SQL + """, COUNT(*),
+                   COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM stringee_call c
+                                                  WHERE c.lead_id = l.id AND c.vd_answered)),
+                   COUNT(*) FILTER (WHERE l.vd_quote_created_date IS NOT NULL),
+                   COUNT(*) FILTER (WHERE l.vd_has_appointment)
+              FROM crm_lead l
+             WHERE l.active AND l.user_id = ANY(%s)
+               AND l.create_date >= %s AND l.create_date < %s
+             GROUP BY 1, 2""", (uids, sc['f_utc'], sc['l_utc']))
+        by_user, by_ch = {}, {}
+
+        def bump(key_user, key_ch, vals):
+            for bucket, key in ((by_user, key_user), (by_ch, key_ch)):
+                row = bucket.setdefault(key, dict.fromkeys(self._VD_OV_KEYS, 0))
+                for k, v in vals.items():
+                    row[k] += v
+        for uid, ch, recv, conn, quote, survey in cr.fetchall():
+            bump(uid, ch, {'recv': recv, 'conn': conn, 'quote': quote, 'survey': survey})
+
+        signed = self.search([
+            ('active', '=', True), ('vd_contract_signed', '=', True), ('user_id', 'in', uids),
+            ('vd_contract_sign_date', '>=', first), ('vd_contract_sign_date', '<=', last),
+        ], order='vd_contract_sign_date desc, id desc')
+        contracts = []
+        for l in signed:
+            ch = l._vd_lead_channel()
+            bump(l.user_id.id, ch, {'signed': 1, 'value': l.vd_quote_price or 0})
+            contracts.append({
+                'id': l.id, 'name': l.name or l.partner_name or '', 'phone': l.phone or '',
+                'nv': self._vd_ov_short(l.user_id.name),
+                'date': l.vd_contract_sign_date.strftime('%d/%m/%Y'),
+                'value': l.vd_quote_price or 0, 'deposit': l.vd_contract_deposit or 0,
+                'channel': _VD_CHANNEL_LABEL.get(ch, 'Khác'),
+            })
+        prev_first = first - relativedelta(months=1)
+        prev_last = min(prev_first + timedelta(days=(last - first).days), first - timedelta(days=1))
+        cr.execute("""SELECT COALESCE(SUM(vd_quote_price), 0) FROM crm_lead
+                       WHERE active AND vd_contract_signed AND user_id = ANY(%s)
+                         AND vd_contract_sign_date BETWEEN %s AND %s""",
+                   (uids, prev_first, prev_last))
+        prev_value = cr.fetchone()[0]
+
+        def with_rate(row):
+            return dict(row, rate=round(row['signed'] * 100.0 / row['recv'], 2) if row['recv'] else 0)
+        tot = dict.fromkeys(self._VD_OV_KEYS, 0)
+        for row in by_user.values():
+            for k in tot:
+                tot[k] += row[k]
+
+        calls = self._vd_call_report(sc['users'].ids, today=last)
+        tokens = sc['users']._vd_avatar_tokens()
+        nvs, target = [], 0
+        for u in sc['users']:
+            r, c = by_user.get(u.id), calls.get(u.id) or {}
+            if not (r or c.get('calls_month_total')):
+                continue
+            r = r or dict.fromkeys(self._VD_OV_KEYS, 0)
+            if r['recv']:
+                target += u.vd_target_month or 2
+            nvs.append(dict(with_rate(r), id=u.id, name=self._vd_ov_short(u.name),
+                            team=sc['team_of'][u.id], avatar=tokens.get(u.id) or '',
+                            calls_today=c.get('calls_today_total', 0),
+                            calls_today_ok=c.get('calls_today_success', 0),
+                            calls_month=c.get('calls_month_total', 0),
+                            calls_month_ok=c.get('calls_month_success', 0)))
+        nvs.sort(key=lambda x: (-x['value'], -x['signed'], -x['recv'], -x['calls_month']))
+
+        def rows(leads):
+            return [{'id': l.id, 'name': l.name or l.partner_name or '',
+                     'phone': l.phone or l.mobile or '',
+                     'nv': self._vd_ov_short(l.user_id.name)} for l in leads[:300]]
+        now = fields.Datetime.now()
+        cut = now - timedelta(hours=48)
+        base = [('active', '=', True), ('user_id', 'in', uids)]
+        open_quote = base + [('vd_contract_signed', '=', False), ('stage_is_won', '=', False),
+                             ('stage_is_lost', '=', False)]
+        quote48 = self.search(open_quote + [
+            ('vd_quote_created_date', '!=', False), ('vd_quote_created_date', '<=', cut),
+            ('vd_no_quote_state', '!=', 'pending'),
+            '|', ('last_call_date', '=', False), ('last_call_date', '<=', cut),
+            '|', ('vd_callback_manual', '=', False), ('callback_date', '<=', now),
+        ], order='last_call_date asc nulls first')
+        not_called = self.search(self._dashboard_new_bucket_domain(
+            [('user_id', 'in', uids)]) + [('call_count', '=', 0)], order='create_date desc')
+        survey_today = self.search(base + [
+            ('vd_has_appointment', '=', True), ('vd_appointment_date', '=', today),
+            ('vd_contract_signed', '=', False)])
+        no_survey = self.search(open_quote + [
+            ('create_date', '>=', sc['f_utc']), ('create_date', '<', sc['l_utc']),
+            ('vd_quote_created_date', '!=', False), ('vd_has_appointment', '=', False),
+        ], order='vd_quote_created_date desc')
+        helps = self.search(open_quote + [('vd_need_help', '=', True)],
+                            order='vd_need_help_at asc').filtered(
+            lambda l: l._vd_need_help_active(today))
+
+        calls_today = sum(c.get('calls_today_total', 0) for c in calls.values())
+        return {
+            'month': first.strftime('%Y-%m'), 'is_current': sc['is_current'],
+            'teams': sc['teams'],
+            'hero': {
+                'value': tot['value'], 'prev_value': prev_value,
+                'growth': round((tot['value'] - prev_value) * 100.0 / prev_value, 1)
+                if prev_value else None,
+                'signed': tot['signed'], 'target': target, 'recv': tot['recv'],
+                'rate': with_rate(tot)['rate'],
+                'avg': tot['value'] / tot['signed'] if tot['signed'] else 0,
+            },
+            'kpi': {
+                'total': self.search_count(base),
+                'recv_today': self.search_count(base + [
+                    ('create_date', '>=', sc['utc'](today)),
+                    ('create_date', '<', sc['utc'](today + timedelta(days=1)))]),
+                'calls_today': calls_today if sc['is_current'] else None,
+                'not_called': len(not_called),
+            },
+            'funnel': dict(tot, no_survey=len(no_survey)),
+            'todo': {'quote48': rows(quote48), 'quote48_n': len(quote48),
+                     'not_called': rows(not_called), 'not_called_n': len(not_called),
+                     'survey_today': rows(survey_today), 'survey_today_n': len(survey_today),
+                     'no_survey': rows(no_survey)},
+            'nvs': nvs,
+            'sources': [dict(with_rate(by_ch[ch]), key=ch, label=_VD_CHANNEL_LABEL[ch])
+                        for ch in _VD_CHANNEL_LABEL if ch in by_ch],
+            'contracts': contracts,
+            'helps': [dict(r, waiting=(l.vd_help_status or 'waiting') == 'waiting')
+                      for r, l in zip(rows(helps), helps)],
+        }
+
+    @api.model
+    def vd_overview_leads(self, month=None, team=None):
+        """Trang "Khách hàng" của Tổng quan: khách NHẬN trong tháng + giai đoạn xa nhất
+        đã tới (Mới nhận → Kết nối → Báo giá → Khảo sát → Ký HĐ)."""
+        sc = self._vd_ov_scope(month, team)
+        leads = self.search([
+            ('active', '=', True), ('user_id', 'in', sc['uids']),
+            ('create_date', '>=', sc['f_utc']), ('create_date', '<', sc['l_utc']),
+        ], order='create_date desc', limit=3000)
+        self.env['stringee.call'].flush_model(['lead_id', 'vd_answered'])
+        self.env.cr.execute("""SELECT DISTINCT lead_id FROM stringee_call
+                                WHERE lead_id = ANY(%s) AND vd_answered""", (leads.ids or [0],))
+        connected = {r[0] for r in self.env.cr.fetchall()}
+        out = []
+        for l in leads:
+            stage = ('signed' if l.vd_contract_signed else 'survey' if l.vd_has_appointment
+                     else 'quote' if l.vd_quote_created_date
+                     else 'conn' if l.id in connected else 'new')
+            out.append({
+                'id': l.id, 'name': l.name or l.partner_name or '', 'phone': l.phone or l.mobile or '',
+                'nv': self._vd_ov_short(l.user_id.name), 'team': sc['team_of'].get(l.user_id.id, ''),
+                'channel': _VD_CHANNEL_LABEL.get(l._vd_lead_channel(), 'Khác'),
+                'date': fields.Datetime.context_timestamp(
+                    self.with_context(tz='Asia/Ho_Chi_Minh'), l.create_date).strftime('%d/%m %H:%M'),
+                'stage': stage, 'lost': bool(l.stage_is_lost),
+            })
+        return out
+
     @api.model
     def vd_dist_report(self, period='week', date_from=None, date_to=None):
         """Tab CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23).
@@ -7044,18 +7275,7 @@ class CrmLead(models.Model):
         self.env.cr.execute("""
             SELECT (l.create_date AT TIME ZONE 'UTC'
                         AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d,
-                   l.user_id,
-                   (CASE
-                      WHEN l.vd_lead_channel IS NOT NULL
-                           AND l.vd_lead_channel <> '' THEN l.vd_lead_channel
-                      WHEN l.vd_from_excel THEN 'quet'
-                      WHEN l.vd_pancake_conversation_id LIKE 'pzl!_%%' ESCAPE '!'
-                           THEN 'zalo'
-                      WHEN l.vd_pancake_conversation_id LIKE 'ttm!_%%' ESCAPE '!'
-                           THEN 'tiktok'
-                      WHEN l.vd_pancake_page_id IS NOT NULL THEN 'facebook'
-                      ELSE 'other'
-                    END) AS kenh,
+                   l.user_id, """ + _VD_CHANNEL_SQL + """ AS kenh,
                    COUNT(*) AS n
               FROM crm_lead l
              WHERE l.active AND l.user_id IS NOT NULL
@@ -7450,13 +7670,6 @@ class CrmLead(models.Model):
 
         today = fields.Date.context_today(self)
         now = fields.Datetime.now()
-        # FIX 2026-06-25: create_date/callback_date lưu UTC → mốc 0h NGÀY VN (UTC+7)
-        # phải quy về UTC, nếu không cửa sổ "hôm nay" lệch 7h → đếm SAI.
-        _now_vn = now + timedelta(hours=7)
-        today_start = _now_vn.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=7)
-        today_end = today_start + timedelta(days=1)
-        stale_threshold = now - timedelta(days=14)
-        active_only = [('stage_is_won', '=', False), ('stage_is_lost', '=', False)]
 
         kpi = {
             'total': self.search_count(domain_user),
@@ -7467,28 +7680,6 @@ class CrmLead(models.Model):
         # (Thay ô "Nghe" cũ tính bằng duration>0 — sai vì duration hay = 0.)
         if scope_user:
             kpi.update(self._vd_call_report([scope_user.id], today=today)[scope_user.id])
-
-        errors = {
-            'overdue_callback': self.search_count(domain_user + active_only + [
-                ('callback_date', '<', now),
-            ]),
-            'new_not_called': self.search_count(domain_user + [
-                ('stage_id.code', '=', 'new'),
-                ('call_count', '=', 0),
-            ]),
-            'potential_no_quote': self.search_count(domain_user + [
-                ('stage_id.code', '=', 'potential'),
-            ]),
-            'stale': (
-                self.search_count(domain_user + active_only + [
-                    ('last_call_date', '<', stale_threshold),
-                ])
-                + self.search_count(domain_user + active_only + [
-                    ('last_call_date', '=', False),
-                    ('create_date', '<', stale_threshold),
-                ])
-            ),
-        }
 
         # Block status — NV này có đang bị tạm dừng nhận lead mới không
         block_status = {'is_blocked': False, 'overdue_count': 0, 'threshold': 15}
@@ -7699,7 +7890,6 @@ class CrmLead(models.Model):
             ),
             'can_see_company_trash': self._can_see_company_trash(),
             'kpi': kpi,
-            'errors': errors,
             'stages': stage_payload,
             'block_status': block_status,
             'problem_find': problem_find,
@@ -7943,42 +8133,6 @@ class CrmLead(models.Model):
         from datetime import datetime as _dt
         leads = leads.sorted(
             key=lambda l: (l.last_call_date or _dt.min, l.create_date or _dt.min)
-        )
-        return self._dashboard_serialize_leads(leads)
-
-    @api.model
-    def dashboard_leads_by_alert(self, kind, user_id=None, limit=80):
-        """Trả lead theo loại cảnh báo (overdue_callback / new_not_called /
-        potential_no_quote / stale). Domain match _compute_errors trong
-        dashboard_data để consistent số đếm vs danh sách."""
-        scope_user, _label, domain_user, _call_dom = self._dashboard_resolve_scope(user_id)
-        now = fields.Datetime.now()
-        stale_threshold = now - timedelta(days=14)
-        active_only = [('stage_is_won', '=', False), ('stage_is_lost', '=', False)]
-
-        DOMAINS = {
-            'overdue_callback': domain_user + active_only + [
-                ('callback_date', '<', now),
-            ],
-            'new_not_called': domain_user + [
-                ('stage_id.code', '=', 'new'),
-                ('call_count', '=', 0),
-            ],
-            'potential_no_quote': domain_user + [
-                ('stage_id.code', '=', 'potential'),
-            ],
-            'stale': domain_user + active_only + [
-                '|',
-                ('last_call_date', '<', stale_threshold),
-                '&', ('last_call_date', '=', False), ('create_date', '<', stale_threshold),
-            ],
-        }
-        domain = DOMAINS.get(kind)
-        if not domain:
-            return []
-        leads = self.search(
-            domain, limit=limit,
-            order='callback_date asc, create_date desc',
         )
         return self._dashboard_serialize_leads(leads)
 
