@@ -55,7 +55,7 @@
                     <div t-att-class="'o_vd_qa_drop' + (state.drag ? ' o_drag' : '') + (state.busy ? ' o_busy' : '')"
                          t-on-click="() => this.triggerFile()"
                          t-on-dragover.prevent="() => this.state.drag = true"
-                         t-on-dragleave="() => this.state.drag = false"
+                         t-on-dragleave="onDragLeave"
                          t-on-drop.prevent="onDrop">
                         <i t-if="state.busy" class="fa fa-spinner fa-spin"/>
                         <i t-else="" class="o_vd_ic o_vd_ic_upload"/>
@@ -63,7 +63,7 @@
                         <small>Cần cột SĐT · thêm Tên, Nguồn, Thông tin nếu có</small>
                         <input type="file" class="d-none" t-ref="fileInput" accept=".xlsx,.xls,.csv" t-on-change="onFile"/>
                     </div>
-                    <div t-if="state.summary" class="o_vd_qa_note"><t t-esc="state.summary"/></div>
+                    <div t-if="state.summary" t-att-class="'o_vd_qa_note' + (state.summaryErr ? ' o_err' : '')"><t t-esc="state.summary"/></div>
 
                     <div class="o_vd_qa_listhead">
                         <span>Danh sách chờ chia<b t-if="state.rows.length"> · <t t-esc="state.rows.length"/> khách</b></span>

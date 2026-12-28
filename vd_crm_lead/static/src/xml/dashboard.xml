@@ -2579,19 +2579,19 @@
                         <t t-esc="st.l"/><em t-if="state.ovInbound" class="o_vd_ov_chip_n"><t t-esc="st.n"/></em>
                     </button>
                     <input type="text" class="o_vd_ov_find" placeholder="Lọc số, tên khách, nhân viên..."
-                           t-on-input="(ev) => this.onOvInQ(ev)"/>
+                           t-att-value="state.ovInQ" t-on-input="(ev) => this.onOvInQ(ev)"/>
                 </div>
             </div>
             <div t-if="!state.ovInbound" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải cuộc gọi...</div>
             <div t-elif="!ovInRows.length" class="o_vd_ov_empty">
                 <t t-esc="state.ovInbound.rows.length ? 'Không có cuộc gọi khớp bộ lọc.' : 'Chưa có khách gọi đến trong thời gian này.'"/>
             </div>
-            <table t-else="" class="o_vd_ov_tbl o_vd_ov_tbl_l">
+            <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_ov_tbl_l">
                 <thead>
                     <tr><th>Lúc gọi</th><th>Số khách gọi</th><th>Khách hàng</th><th>NV phụ trách</th><th>Kết quả</th><th>Ghi âm</th><th class="o_r">Xử lý</th></tr>
                 </thead>
                 <tbody>
-                    <tr t-foreach="ovInRows" t-as="r" t-key="r.id" t-att-class="r.handled ? 'o_done' : ''">
+                    <tr t-foreach="ovInRows.slice(0, 500)" t-as="r" t-key="r.id" t-att-class="r.handled ? 'o_done' : ''">
                         <td class="o_vd_ov_nowrap"><t t-esc="r.time"/></td>
                         <td><b><t t-esc="r.phone or '—'"/></b></td>
                         <td>
@@ -2612,13 +2612,14 @@
                             <button type="button" t-att-class="'o_vd_ov_hdl' + (r.handled ? ' o_on' : '')" t-att-disabled="r.busy"
                                     t-att-title="r.handled ? 'Bấm để bỏ đánh dấu' : 'Đã gọi lại / đã chăm khách này'"
                                     t-on-click="() => this.toggleOvInHandled(r)">
-                                <i class="o_vd_ic o_vd_ic_okc"/><t t-esc="r.handled ? 'Đã xử lý' : 'Đánh dấu đã xử lý'"/>
+                                <i class="o_vd_ic o_vd_ic_okc"/><t t-esc="r.handled ? 'Đã xử lý' : 'Xử lý xong'"/>
                             </button>
                             <small t-if="r.handled and r.handler" class="o_vd_ov_sub"><t t-esc="r.handler"/> · <t t-esc="r.handled_at"/></small>
                         </td>
                     </tr>
                 </tbody>
-            </table>
+            </table></div>
+            <div t-if="ovInRows.length &gt; 500" class="o_vd_ov_foot">Hiện 500 / <t t-esc="fmtInt(ovInRows.length)"/> cuộc — lọc để thu hẹp</div>
             <div t-if="state.ovInbound and state.ovInbound.more" class="o_vd_ov_foot">Chỉ hiện 3.000 cuộc gần nhất — chọn thời gian ngắn hơn để xem đủ</div>
         </section>
     </t>
@@ -2632,12 +2633,12 @@
                 <span t-if="tr" class="o_vd_ov_pill"><t t-esc="fmtInt(tr.total)"/> khách</span>
                 <div class="o_vd_ov_chips">
                     <input type="text" class="o_vd_ov_find" placeholder="Tìm tên, SĐT, nhân viên..."
-                           t-on-input="(ev) => this.onOvTrashQ(ev)"/>
+                           t-att-value="state.ovTrashQ" t-on-input="(ev) => this.onOvTrashQ(ev)"/>
                 </div>
             </div>
             <div t-if="!tr" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải thùng rác...</div>
             <div t-elif="!tr.rows.length" class="o_vd_ov_empty"><t t-esc="state.ovTrashQ ? 'Không có khách khớp ô tìm.' : 'Thùng rác trống.'"/></div>
-            <table t-else="" class="o_vd_ov_tbl o_vd_ov_tbl_l">
+            <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_ov_tbl_l">
                 <thead>
                     <tr><th>#</th><th>Khách hàng</th><th>NV phụ trách</th><th>Lý do huỷ</th><th>Người duyệt</th><th>Ngày duyệt</th><th class="o_r">Thao tác</th></tr>
                 </thead>
@@ -2663,7 +2664,7 @@
                         </td>
                     </tr>
                 </tbody>
-            </table>
+            </table></div>
             <div t-if="tr and ovTrashPages &gt; 1" class="o_vd_ov_pager">
                 <span><t t-esc="fmtInt(ovTrashFrom + 1)"/>–<t t-esc="fmtInt(ovTrashFrom + tr.rows.length)"/> / <t t-esc="fmtInt(tr.total)"/></span>
                 <button type="button" class="o_vd_ov_ib o_vd_ov_ib_sm" title="Trang trước" t-att-disabled="!state.ovTrashPage"

@@ -7237,15 +7237,13 @@ class CrmLead(models.Model):
         return out
 
     def _vd_ov_inbound_row(self, c):
-        import re
         ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
         lead = c.lead_id
-        digits = re.sub(r'\D', '', c.caller_number or '')
         return {
             'id': c.id,
             'time': fields.Datetime.context_timestamp(ctx, c.start_time).strftime('%d/%m %H:%M')
                     if c.start_time else '',
-            'phone': ('0' + digits[-9:]) if len(digits) >= 9 else (c.caller_number or ''),
+            'phone': self._vd_phone_to_local(c.caller_number) or '',
             'lead_id': lead.id,
             'lead': (lead.name or lead.partner_name or '') if lead else '',
             'nv': self._vd_ov_short(c.user_id.name),
@@ -7304,7 +7302,7 @@ class CrmLead(models.Model):
             domain += ['|', '|', '|', ('name', 'ilike', q), ('partner_name', 'ilike', q),
                        ('user_id.name', 'ilike', q), ('vd_cancel_prev_user_id.name', 'ilike', q)]
         leads = Lead.search(domain, offset=offset, limit=limit,
-                            order='vd_cancel_approved_date desc, write_date desc')
+                            order='vd_cancel_approved_date desc, write_date desc, id desc')
         topics = dict(self._fields['vd_cancel_category'].selection)
         ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
         return {

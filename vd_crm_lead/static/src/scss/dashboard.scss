@@ -10672,7 +10672,8 @@ $ov-soft: #e6eefc;
     cursor: pointer;
     &:hover { color: #174fc0; text-decoration: underline; }
 }
-.o_vd_ov_audio { display: block; width: 230px; height: 32px; }
+.o_vd_ov_tblwrap { overflow-x: auto; }
+.o_vd_ov_audio { display: block; width: 100%; min-width: 150px; max-width: 220px; height: 32px; }
 .o_vd_ov_hdl {
     display: inline-flex;
     align-items: center;

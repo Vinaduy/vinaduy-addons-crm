@@ -34,6 +34,7 @@ export class VdQuickAddDialog extends Component {
             pickMode: false,                // false = chia đều mọi NV đang nhận số
             selected: {},                   // {nvId: true} khi tự chọn NV
             summary: "",                    // kết quả nạp Excel
+            summaryErr: false,
             drag: false,                    // đang kéo file vào ô Excel
             busy: false,
         });
@@ -125,6 +126,10 @@ export class VdQuickAddDialog extends Component {
         this.state.rows = [];
         this.state.summary = "";
     }
+    onDragLeave(ev) {
+        // bỏ qua dragleave nổi lên từ phần tử con trong ô (đỡ nháy viền)
+        if (!ev.currentTarget.contains(ev.relatedTarget)) this.state.drag = false;
+    }
 
     // ---- Nạp Excel (bấm chọn hoặc kéo thả): báo trùng, chỉ nạp số KHÔNG trùng ----
     triggerFile() {
@@ -152,10 +157,12 @@ export class VdQuickAddDialog extends Component {
             if (r.enriched) parts.push(`${r.enriched} khách cũ được bổ sung thông tin`);
             if (r.bad) parts.push(`bỏ ${r.bad} số sai`);
             this.state.summary = parts.join(" · ");
+            this.state.summaryErr = false;
             this.notification.add(this.state.summary, { type: rows.length ? "success" : "warning" });
         } catch (e) {
             const msg = (e && e.data && e.data.message) || "Đọc file lỗi.";
             this.state.summary = msg;
+            this.state.summaryErr = true;
             this.notification.add(msg, { type: "danger" });
         } finally {
             this.state.busy = false;

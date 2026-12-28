@@ -590,6 +590,7 @@ export class VdCrmDashboard extends Component {
             document.removeEventListener('contextmenu', this._onSelContextMenu, true);
             if (this._pillHoverTimer) { clearTimeout(this._pillHoverTimer); this._pillHoverTimer = null; }
             if (this._pillTipEl) { try { this._pillTipEl.remove(); } catch (_e) {} this._pillTipEl = null; }
+            clearTimeout(this._ovTrashDeb);
             if (this._khShowTimer) { clearTimeout(this._khShowTimer); this._khShowTimer = null; }
             if (this._khHideTimer) { clearTimeout(this._khHideTimer); this._khHideTimer = null; }
             if (this._khInfoEl) { try { this._khInfoEl.remove(); } catch (_e) {} this._khInfoEl = null; }
@@ -1436,6 +1437,7 @@ export class VdCrmDashboard extends Component {
     async loadOvTrash() {
         const s = this.state;
         const req = (this._ovTrashReq = (this._ovTrashReq || 0) + 1);
+        s.ovTrash = null;
         try {
             const r = await this.orm.call("crm.lead", "vd_overview_trash",
                 [s.ovTrashQ, s.ovTrashPage * VD_OV_TRASH_PAGE, VD_OV_TRASH_PAGE]);
@@ -1538,7 +1540,10 @@ export class VdCrmDashboard extends Component {
     get ovInCounts() {
         const rows = (this.state.ovInbound && this.state.ovInbound.rows) || [];
         const ans = rows.filter((r) => r.answered).length;
-        return { total: rows.length, answered: ans, missed: rows.length - ans, pending: rows.filter((r) => !r.handled).length };
+        return {
+            total: rows.length, answered: ans, pending: rows.filter((r) => !r.handled).length,
+            missed: rows.filter((r) => !r.answered && !r.live).length,
+        };
     }
     _ovInMatch(r, k) {
         if (k === "callback") return !r.answered && !r.live && !r.handled;
@@ -1568,8 +1573,6 @@ export class VdCrmDashboard extends Component {
             row.busy = false;
         }
     }
-    // Giây → "2:05"
-    fmtDur(sec) { return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
     // ----- trang Thùng rác -----
     onOvTrashQ(ev) {
         this.state.ovTrashQ = ev.target.value;
