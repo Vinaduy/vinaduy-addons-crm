@@ -7187,7 +7187,8 @@ class CrmLead(models.Model):
                 'avg': tot['value'] / tot['signed'] if tot['signed'] else 0,
             },
             'kpi': {
-                'total': self.search_count(base),
+                # toàn công ty = mọi khách đã giao (khớp số "Tổng khách hàng công ty" cũ)
+                'total': self.search_count(base if team else [('user_id', '!=', False)]),
                 'recv_today': self.search_count(base + [
                     ('create_date', '>=', sc['utc'](today)),
                     ('create_date', '<', sc['utc'](today + timedelta(days=1)))]),
@@ -7231,7 +7232,7 @@ class CrmLead(models.Model):
                 'channel': _VD_CHANNEL_LABEL.get(l._vd_lead_channel(), 'Khác'),
                 'date': fields.Datetime.context_timestamp(
                     self.with_context(tz='Asia/Ho_Chi_Minh'), l.create_date).strftime('%d/%m %H:%M'),
-                'stage': stage, 'lost': bool(l.stage_is_lost),
+                'stage': stage, 'lost': bool(l.stage_is_lost) and not l.vd_contract_signed,
             })
         return out
 
