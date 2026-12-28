@@ -136,11 +136,19 @@ const TILE_REST_MS = 180;   // popup đang mở: chuột phải ĐỨNG YÊN tr�
 // Nhớ trang admin đang xem qua F5 (Chia số mở lại LUÔN ở trang báo cáo, không giữ
 // ⚙️/Chi phí — user 2026-12-23). Vào lại qua menu → về Tổng quan.
 const VD_DASH_SUB_KEY = "vd_dash_subview";
-const VD_OV_PAGES = ["overview", "customers", "nv", "dist", "conv", "source", "calls", "contracts"];
+const VD_OV_PAGES = ["overview", "customers", "nv", "dist", "inbound", "conv", "source", "calls", "contracts", "trash"];
 const VD_OV_TITLES = {
     overview: "Tổng quan kinh doanh", customers: "Khách hàng", nv: "Nhân viên", dist: "Chia số",
-    conv: "Chuyển đổi", source: "Nguồn khách", calls: "Hiệu suất gọi", contracts: "Hợp đồng",
+    inbound: "Cuộc gọi đến", conv: "Chuyển đổi", source: "Nguồn khách", calls: "Hiệu suất gọi",
+    contracts: "Hợp đồng", trash: "Thùng rác",
 };
+// Trang Cuộc gọi đến: kỳ xem + lọc trạng thái (mặc định như list cũ: hôm nay · chưa xử lý).
+const VD_OV_IN_PERIODS = [{ k: "today", l: "Hôm nay" }, { k: "7d", l: "7 ngày" }, { k: "month", l: "Cả tháng" }];
+const VD_OV_IN_STATUS = [
+    { k: "callback", l: "Nhỡ, chưa gọi lại" }, { k: "pending", l: "Chưa xử lý" },
+    { k: "handled", l: "Đã xử lý" }, { k: "", l: "Tất cả" },
+];
+const VD_OV_TRASH_PAGE = 100;
 // Giai đoạn xa nhất khách đã tới (vd_overview_leads.stage).
 const VD_OV_STAGES = [
     { k: "", l: "Tất cả" }, { k: "new", l: "Mới nhận" }, { k: "conn", l: "Kết nối" },
@@ -295,6 +303,14 @@ export class VdCrmDashboard extends Component {
             ovCustQ: "",
             ovCustStage: "",
             ovBellOpen: false,
+            ovInbound: null,        // vd_overview_inbound (trang Cuộc gọi đến)
+            ovInPeriod: "today",
+            ovInStatus: "pending",
+            ovInQ: "",
+            ovTrash: null,          // vd_overview_trash (trang Thùng rác)
+            ovTrashQ: "",
+            ovTrashPage: 0,
+            ovTrashBusy: false,
             // GIÁM ĐỐC: 2 filter to "CÁ NHÂN" / "NHÂN VIÊN" (user spec 2026-06-20).
             // dirTeamMode=true → GĐ xem dashboard CỦA MÌNH + bảng NV phòng mình.
             dirTeamMode: false,
@@ -354,8 +370,6 @@ export class VdCrmDashboard extends Component {
             // Thùng rác CÔNG TY — tổng KH ĐÃ DUYỆT hủy (chỉ Admin + Giám đốc).
             company_trash_count: 0,
             can_see_company_trash: false,
-            // Popup thùng rác công ty (full màn hình): danh sách KH đã duyệt hủy.
-            companyTrash: { open: false, loading: false, leads: [] },
             // ===== KHOÁ "CHỐT BÁO GIÁ" — > 3 KH báo giá chưa chốt =====
             // Coachmark hướng dẫn ẩn trong phiên khi NV bấm "Đã hiểu" (reset
             // mỗi lần loadDashboard → hiện lại nếu vẫn đang khoá).
@@ -1338,7 +1352,7 @@ export class VdCrmDashboard extends Component {
     }
 
     // ===== TRANG ADMIN "TỔNG QUAN KINH DOANH" (ảnh mẫu user 28/12/2026) =====
-    // Menu trái: trang con (adminPage) + 2 lối tắt (Cuộc gọi đến, Thùng rác).
+    // Menu trái: mỗi mục = 1 trang con (state.adminPage).
     get ovNav() {
         const s = this.state;
         const nav = [
@@ -1364,8 +1378,7 @@ export class VdCrmDashboard extends Component {
     get ovTitle() { return VD_OV_TITLES[this.state.adminPage]; }
     get meName() { return user.name || ""; }
     setAdminPage(key) {
-        if (key === "inbound") return this.openInboundCalls();
-        if (key === "trash") return this.openCompanyTrash();
+        if (key === "trash" && !this.state.can_see_company_trash) key = "overview";
         this.state.adminPage = key;
         try {
             if (key === "overview") browser.sessionStorage.removeItem(VD_DASH_SUB_KEY);
@@ -1379,6 +1392,13 @@ export class VdCrmDashboard extends Component {
         } else if (key === "customers") {
             this.state.ovCustQ = "";   // ô lọc vẽ lại rỗng
             this.loadOvCustomers();
+        } else if (key === "inbound") {
+            this.state.ovInQ = "";
+            this.loadOvInbound();
+        } else if (key === "trash") {
+            this.state.ovTrashQ = "";
+            this.state.ovTrashPage = 0;
+            this.loadOvTrash();
         }
     }
     async loadOverview() {
@@ -1402,9 +1422,32 @@ export class VdCrmDashboard extends Component {
             this.notification.add(e.message || "Lỗi tải danh sách khách", { type: "danger" });
         }
     }
+    async loadOvInbound() {
+        const s = this.state;
+        const req = (this._ovInReq = (this._ovInReq || 0) + 1);
+        s.ovInbound = null;
+        try {
+            const r = await this.orm.call("crm.lead", "vd_overview_inbound", [s.ovInPeriod, s.ovMonth || null, s.ovTeam || null]);
+            if (req === this._ovInReq) s.ovInbound = r;
+        } catch (e) {
+            this.notification.add(e.message || "Lỗi tải cuộc gọi đến", { type: "danger" });
+        }
+    }
+    async loadOvTrash() {
+        const s = this.state;
+        const req = (this._ovTrashReq = (this._ovTrashReq || 0) + 1);
+        try {
+            const r = await this.orm.call("crm.lead", "vd_overview_trash",
+                [s.ovTrashQ, s.ovTrashPage * VD_OV_TRASH_PAGE, VD_OV_TRASH_PAGE]);
+            if (req === this._ovTrashReq) s.ovTrash = r;
+        } catch (e) {
+            this.notification.add(e.message || "Lỗi tải thùng rác", { type: "danger" });
+        }
+    }
     _reloadOv() {
         this.loadOverview();
         if (this.state.adminPage === "customers") this.loadOvCustomers();
+        if (this.state.adminPage === "inbound") this.loadOvInbound();
     }
     // Ô phạm vi: '' = toàn công ty · mã phòng · 'nv:<id>' = mở trang NV đó.
     onOvScope(ev) {
@@ -1419,6 +1462,7 @@ export class VdCrmDashboard extends Component {
     }
     onOvMonth(ev) {
         this.state.ovMonth = ev.target.value;
+        if (this.state.adminPage === "inbound") this.state.ovInPeriod = "month";
         this._reloadOv();
     }
     get ovMonths() {
@@ -1481,6 +1525,92 @@ export class VdCrmDashboard extends Component {
         const q = this.state.ovCustQ.trim().toLowerCase(), st = this.state.ovCustStage;
         return (this.state.ovCustomers || []).filter((c) => (!st || c.stage === st)
             && (!q || (c.name + " " + c.phone + " " + c.nv).toLowerCase().includes(q)));
+    }
+    // ----- trang Cuộc gọi đến -----
+    get ovInPeriods() {
+        const m = this.ovMonths.find((x) => x.v === this.ovMonth);
+        return VD_OV_IN_PERIODS.map((p) => (p.k === "month" && m ? { k: p.k, l: m.l } : p));
+    }
+    get ovInStatuses() {
+        const rows = (this.state.ovInbound && this.state.ovInbound.rows) || [];
+        return VD_OV_IN_STATUS.map((st) => ({ ...st, n: rows.filter((r) => this._ovInMatch(r, st.k)).length }));
+    }
+    get ovInCounts() {
+        const rows = (this.state.ovInbound && this.state.ovInbound.rows) || [];
+        const ans = rows.filter((r) => r.answered).length;
+        return { total: rows.length, answered: ans, missed: rows.length - ans, pending: rows.filter((r) => !r.handled).length };
+    }
+    _ovInMatch(r, k) {
+        if (k === "callback") return !r.answered && !r.live && !r.handled;
+        if (k === "pending") return !r.handled;
+        if (k === "handled") return r.handled;
+        return true;
+    }
+    get ovInRows() {
+        const q = this.state.ovInQ.trim().toLowerCase(), k = this.state.ovInStatus;
+        return ((this.state.ovInbound && this.state.ovInbound.rows) || []).filter((r) => this._ovInMatch(r, k)
+            && (!q || (r.phone + " " + r.lead + " " + r.nv).toLowerCase().includes(q)));
+    }
+    setOvInPeriod(k) {
+        this.state.ovInPeriod = k;
+        this.loadOvInbound();
+    }
+    setOvInStatus(k) { this.state.ovInStatus = k; }
+    onOvInQ(ev) { this.state.ovInQ = ev.target.value; }
+    async toggleOvInHandled(row) {
+        if (row.busy) return;
+        row.busy = true;
+        try {
+            Object.assign(row, await this.orm.call("crm.lead", "vd_overview_inbound_handled", [row.id, !row.handled]));
+        } catch (e) {
+            this.notification.add(e.message || "Không cập nhật được cuộc gọi", { type: "danger" });
+        } finally {
+            row.busy = false;
+        }
+    }
+    // Giây → "2:05"
+    fmtDur(sec) { return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+    // ----- trang Thùng rác -----
+    onOvTrashQ(ev) {
+        this.state.ovTrashQ = ev.target.value;
+        clearTimeout(this._ovTrashDeb);
+        this._ovTrashDeb = setTimeout(() => {
+            this.state.ovTrashPage = 0;
+            this.loadOvTrash();
+        }, 300);
+    }
+    get ovTrashPages() { return Math.max(1, Math.ceil(((this.state.ovTrash && this.state.ovTrash.total) || 0) / VD_OV_TRASH_PAGE)); }
+    get ovTrashFrom() { return this.state.ovTrashPage * VD_OV_TRASH_PAGE; }
+    ovTrashGo(step) {
+        const p = this.state.ovTrashPage + step;
+        if (p < 0 || p >= this.ovTrashPages) return;
+        this.state.ovTrashPage = p;
+        this.loadOvTrash();
+    }
+    async _ovTrashAct(method, lead) {
+        const s = this.state;
+        if (s.ovTrashBusy) return;
+        s.ovTrashBusy = true;
+        try {
+            const res = await this.orm.call("crm.lead", method, [[lead.id]]);
+            this.notification.add(res.message, { type: res.ok ? "success" : "warning" });
+            if (res.ok) {
+                s.company_trash_count = Math.max(0, s.company_trash_count - 1);
+                // trang cuối chỉ còn 1 dòng → lùi 1 trang
+                if (s.ovTrash.rows.length === 1 && s.ovTrashPage) s.ovTrashPage -= 1;
+                await this.loadOvTrash();
+            }
+        } catch (e) {
+            this.notification.add(e.message || "Không thao tác được", { type: "danger" });
+        } finally {
+            s.ovTrashBusy = false;
+        }
+    }
+    trashRestore(lead) { return this._ovTrashAct("dashboard_trash_restore", lead); }
+    trashDelete(lead) {
+        if (window.confirm(`Xoá VĨNH VIỄN khách "${lead.name}"? Không khôi phục được.`)) {
+            return this._ovTrashAct("dashboard_trash_delete", lead);
+        }
     }
     setOvNvTeam(t) { this.state.ovNvTeam = t; }
     setOvCustStage(k) { this.state.ovCustStage = k; }
@@ -3140,61 +3270,6 @@ export class VdCrmDashboard extends Component {
         }
     }
 
-    // 🗑️ Thùng rác CÔNG TY — popup FULL màn hình, danh sách KH đã DUYỆT hủy.
-    async openCompanyTrash() {
-        this.state.companyTrash = { open: true, loading: true, leads: [] };
-        this._lockScroll();
-        try {
-            const leads = await this.orm.call("crm.lead", "dashboard_company_trash", []);
-            this.state.companyTrash.leads = leads || [];
-            this.state.companyTrash.loading = false;
-        } catch (e) {
-            this.state.companyTrash.loading = false;
-            const msg = e?.data?.message || e?.message || "Lỗi không xác định.";
-            this.notification.add(msg, { type: "danger", title: "Thùng rác công ty" });
-        }
-    }
-    closeCompanyTrash() {
-        this.state.companyTrash = { open: false, loading: false, leads: [] };
-        this._unlockScroll();
-    }
-    async trashRestore(lead) {
-        if (this.state.companyTrash.loading) return;
-        this.state.companyTrash.loading = true;
-        try {
-            const res = await this.orm.call(
-                "crm.lead", "dashboard_trash_restore", [[lead.id]]);
-            this.notification.add(res.message || "Đã khôi phục",
-                { type: res.ok ? "success" : "warning" });
-            if (res.ok) {
-                this.state.companyTrash.leads =
-                    this.state.companyTrash.leads.filter((l) => l.id !== lead.id);
-                if (this.state.company_trash_count > 0) this.state.company_trash_count -= 1;
-            }
-        } finally {
-            this.state.companyTrash.loading = false;
-        }
-    }
-    async trashDelete(lead) {
-        if (this.state.companyTrash.loading) return;
-        const ok = window.confirm(
-            `Xoá VĨNH VIỄN khách "${lead.name || ""}"? Không khôi phục được.`);
-        if (!ok) return;
-        this.state.companyTrash.loading = true;
-        try {
-            const res = await this.orm.call(
-                "crm.lead", "dashboard_trash_delete", [[lead.id]]);
-            this.notification.add(res.message || "Đã xoá",
-                { type: res.ok ? "success" : "warning" });
-            if (res.ok) {
-                this.state.companyTrash.leads =
-                    this.state.companyTrash.leads.filter((l) => l.id !== lead.id);
-                if (this.state.company_trash_count > 0) this.state.company_trash_count -= 1;
-            }
-        } finally {
-            this.state.companyTrash.loading = false;
-        }
-    }
     get selectedLeadIdList() {
         return Object.keys(this.state.selectedLeadIds)
             .filter((k) => this.state.selectedLeadIds[k])
@@ -4381,11 +4456,6 @@ export class VdCrmDashboard extends Component {
         this.dialog.add(VdQuickAddDialog, {
             onDone: () => this.loadDashboard(),
         });
-    }
-
-    // Mở màn "Cuộc gọi đến" (lịch sử khách gọi vào tổng đài).
-    openInboundCalls() {
-        this.action.doAction("vd_crm_lead.action_stringee_inbound");
     }
 
     // ============ SEARCH KH LIVE (topbar) ============

@@ -7236,6 +7236,91 @@ class CrmLead(models.Model):
             })
         return out
 
+    def _vd_ov_inbound_row(self, c):
+        import re
+        ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
+        lead = c.lead_id
+        digits = re.sub(r'\D', '', c.caller_number or '')
+        return {
+            'id': c.id,
+            'time': fields.Datetime.context_timestamp(ctx, c.start_time).strftime('%d/%m %H:%M')
+                    if c.start_time else '',
+            'phone': ('0' + digits[-9:]) if len(digits) >= 9 else (c.caller_number or ''),
+            'lead_id': lead.id,
+            'lead': (lead.name or lead.partner_name or '') if lead else '',
+            'nv': self._vd_ov_short(c.user_id.name),
+            'answered': c.vd_answered,
+            'live': c.state in ('draft', 'initiated', 'ringing'),
+            'duration': (c.duration or 0) if c.vd_answered else 0,
+            'rec': c.recording_player_url or '',
+            'handled': c.vd_handled,
+            'handler': self._vd_ov_short(c.vd_handled_uid.name),
+            'handled_at': fields.Datetime.context_timestamp(ctx, c.vd_handled_at).strftime('%H:%M %d/%m')
+                          if c.vd_handled_at else '',
+        }
+
+    @api.model
+    def vd_overview_inbound(self, period='today', month=None, team=None):
+        """Trang "Cuộc gọi đến" (thay list gốc Odoo): khách gọi vào tổng đài trong kỳ
+        hôm nay / 7 ngày / cả tháng đang chọn. Nghe máy = vd_answered."""
+        sc = self._vd_ov_scope(month, team)
+        today = sc['today']
+        if period == 'month':
+            start, end = sc['f_utc'], sc['l_utc']
+        else:
+            start = sc['utc'](today - timedelta(days=6 if period == '7d' else 0))
+            end = sc['utc'](today + timedelta(days=1))
+        domain = [('direction', '=', 'inbound'), ('start_time', '>=', start), ('start_time', '<', end)]
+        if team:
+            domain.append(('user_id', 'in', sc['uids']))
+        calls = self.env['stringee.call'].sudo().search(domain, order='start_time desc', limit=3000)
+        return {'rows': [self._vd_ov_inbound_row(c) for c in calls], 'more': len(calls) == 3000}
+
+    @api.model
+    def vd_overview_inbound_handled(self, call_id, handled):
+        """Bật/tắt "Đã xử lý" 1 cuộc gọi đến (write() tự đóng dấu người/lúc xử lý)."""
+        if not self._dashboard_is_manager():
+            raise AccessError(_('Chỉ quản lý mới xử lý được cuộc gọi đến.'))
+        call = self.env['stringee.call'].sudo().browse(int(call_id)).exists()
+        if not call or call.direction != 'inbound':
+            raise UserError(_('Không tìm thấy cuộc gọi này.'))
+        call.write({'vd_handled': bool(handled)})
+        return self._vd_ov_inbound_row(call)
+
+    @api.model
+    def vd_overview_trash(self, q='', offset=0, limit=100):
+        """Trang "Thùng rác": KH đã DUYỆT huỷ của mọi NV (bị archive → active_test=False),
+        tìm theo tên / SĐT / NV, phân trang. CHỈ Admin + Giám đốc."""
+        import re
+        if not self._can_see_company_trash():
+            raise AccessError(_('Chỉ Admin và Giám đốc xem được thùng rác công ty.'))
+        Lead = self.with_context(active_test=False)
+        domain = [('stage_is_lost', '=', True), ('vd_cancel_state', '=', 'approved')]
+        q = (q or '').strip()
+        digits = re.sub(r'\D', '', q)
+        if len(digits) >= 3:
+            domain += ['|', ('phone', 'like', digits[-9:]), ('mobile', 'like', digits[-9:])]
+        elif q:
+            domain += ['|', '|', '|', ('name', 'ilike', q), ('partner_name', 'ilike', q),
+                       ('user_id.name', 'ilike', q), ('vd_cancel_prev_user_id.name', 'ilike', q)]
+        leads = Lead.search(domain, offset=offset, limit=limit,
+                            order='vd_cancel_approved_date desc, write_date desc')
+        topics = dict(self._fields['vd_cancel_category'].selection)
+        ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
+        return {
+            'total': Lead.search_count(domain),
+            'rows': [{
+                'id': l.id, 'name': l.name or l.partner_name or '', 'phone': l.phone or l.mobile or '',
+                # duyệt huỷ gỡ user_id → NV cũ nằm ở vd_cancel_prev_user_id
+                'nv': self._vd_ov_short((l.user_id or l.vd_cancel_prev_user_id).name),
+                'topic': topics.get(l.vd_cancel_category, ''),
+                'reason': re.sub(r'^\[[^\]]*\]\s*[•·]\s*', '', (l.vd_lost_reason or '').strip())[:160],
+                'by': self._vd_ov_short(l.vd_cancel_approved_by_id.name),
+                'date': fields.Datetime.context_timestamp(ctx, l.vd_cancel_approved_date).strftime('%d/%m/%Y')
+                        if l.vd_cancel_approved_date else '',
+            } for l in leads],
+        }
+
     @api.model
     def vd_dist_report(self, period='week', date_from=None, date_to=None):
         """Tab CHIA SỐ "Quảng cáo & chia số" (user 2026-12-23).
@@ -8835,22 +8920,6 @@ class CrmLead(models.Model):
         for p in agg:
             p['pct'] = round(p['cancelled'] * 100.0 / p['created'], 1) if p['created'] else 0.0
         return agg
-
-    @api.model
-    def dashboard_company_trash(self, limit=1000):
-        """Thùng rác CÔNG TY — KH đã được admin DUYỆT hủy (vd_cancel_state=
-        'approved') của MỌI NV. CHỈ Admin + Giám đốc xem.
-
-        Dùng active_test=False vì KH huỷ bị archive (active=False).
-        """
-        if not self._can_see_company_trash():
-            return []
-        leads = self.with_context(active_test=False).search(
-            [('stage_is_lost', '=', True), ('vd_cancel_state', '=', 'approved')],
-            limit=limit,
-            order='vd_cancel_approved_date desc, write_date desc',
-        )
-        return self._dashboard_serialize_leads(leads)
 
     @api.model
     def dashboard_trash_restore(self, lead_ids):

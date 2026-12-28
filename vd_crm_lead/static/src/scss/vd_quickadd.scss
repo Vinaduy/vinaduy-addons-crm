@@ -1,174 +1,322 @@
-// THÊM KHÁCH HÀNG MỚI — popup OWL (user 2026-10-06)
+// THÊM KHÁCH HÀNG MỚI — popup 1 màn hình theo giao diện mới (28/12/2026).
+// Gỡ khung chung của dialog VD (đầu gradient tím, nền gradient — lead_form.scss) cho popup này.
+$qa-blue: #1d5fe0;
+$qa-navy: #0f1f3d;
+$qa-text: #1f2a44;
+$qa-muted: #7b8799;
+$qa-line: #e6ebf2;
+
+.modal-dialog.modal-lg:has(.o_vd_qa_modal) { max-width: 880px !important; }
+.modal .modal-content.o_vd_qa_modal {
+    background: #fff !important;
+    border-radius: 16px !important;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24) !important;
+    animation: none;
+    .modal-body {
+        padding: 0 !important;
+        background: #fff;
+        color: $qa-text !important;
+        font-size: 14px !important;
+        line-height: 1.45 !important;
+    }
+}
+
 .o_vd_qa {
     display: flex;
     flex-direction: column;
+    max-height: calc(100vh - 64px);
+    button { font-family: inherit; }
+}
+
+// ---- đầu popup ----
+.o_vd_qa_head {
+    display: flex;
+    align-items: center;
     gap: 12px;
-    min-height: 260px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid $qa-line;
+}
+.o_vd_qa_head_ic {
+    flex: 0 0 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #e6eefc;
+    color: $qa-blue;
+    .o_vd_ic { width: 22px; height: 22px; }
+}
+.o_vd_qa_head_txt {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    b { color: $qa-navy; font-size: 19px; font-weight: 800; line-height: 1.25; }
+    small { color: $qa-muted; font-size: 13px; }
+}
+.o_vd_qa_x {
+    flex: 0 0 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: $qa-muted;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover { background: #f2f5fa; color: $qa-navy; }
+}
 
-    .o_vd_qa_load { padding: 40px; text-align: center; color: #888; }
+// ---- thân ----
+.o_vd_qa_body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 22px;
+}
+.o_vd_qa_field { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.o_vd_qa_lbl {
+    color: $qa-muted;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.o_vd_qa_srcs { display: flex; flex-wrap: wrap; gap: 6px; }
+.o_vd_qa_src {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #dfe5ee;
+    border-radius: 9px;
+    background: #fff;
+    color: $qa-text;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { border-color: #b9cbef; }
+    &.o_on { background: #e6eefc; border-color: $qa-blue; color: $qa-blue; }
+}
+.o_vd_qa_ic {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+.o_vd_qa_ic_fb { color: #1877f2; }
+.o_vd_qa_ic_tt { color: #111827; }
+.o_vd_qa_ic_img { object-fit: contain; border-radius: 3px; }
+.o_vd_qa_ic_quet { color: #e8590c; }
+.o_vd_qa_ic_gen { color: #5c6b82; }
 
-    // ---- Form nhập 1 khách ----
-    .o_vd_qa_form {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
+.o_vd_qa_form { display: flex; gap: 8px; }
+.o_vd_qa_in {
+    height: 42px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid #dfe5ee;
+    border-radius: 10px;
+    background: #fff;
+    color: $qa-text;
+    font-size: 14.5px;
+    outline: 0;
+    &::placeholder { color: #a0aabb; }
+    &:focus { border-color: $qa-blue; box-shadow: 0 0 0 3px rgba(29, 95, 224, 0.12); }
+}
+.o_vd_qa_phone { flex: 0 0 170px; font-weight: 600; }
+.o_vd_qa_name { flex: 1 1 170px; }
+.o_vd_qa_info { flex: 2 1 230px; }
+.o_vd_qa_add {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: $qa-navy;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover { background: #1c3364; }
+    .o_vd_ic { width: 18px; height: 18px; }
+}
 
-        .o_vd_qa_in {
-            height: 36px;
-            border: 1px solid #d4d4d8;
-            border-radius: 8px;
-            padding: 0 10px;
-            font-size: 14px;
-            &:focus { border-color: #714B67; outline: none; box-shadow: 0 0 0 2px rgba(113,75,103,.15); }
-        }
-        .o_vd_qa_phone { width: 130px; }
-        .o_vd_qa_name  { flex: 1 1 160px; }
-        .o_vd_qa_info  { flex: 2 1 240px; }
-        .o_vd_qa_add   { height: 36px; padding: 0 14px; }
-        .o_vd_qa_xls   { height: 36px; margin-left: auto; }
-    }
+.o_vd_qa_drop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1.5px dashed #c9d6ec;
+    border-radius: 12px;
+    background: #f7f9fd;
+    color: $qa-text;
+    font-size: 14px;
+    cursor: pointer;
+    > .o_vd_ic, > .fa { flex: 0 0 auto; width: 22px; height: 22px; color: $qa-blue; font-size: 18px; }
+    b { color: $qa-blue; }
+    small { margin-left: auto; color: $qa-muted; font-size: 12.5px; }
+    &:hover, &.o_drag { border-color: $qa-blue; background: #eef4ff; }
+    &.o_busy { cursor: progress; opacity: 0.7; }
+}
+.o_vd_qa_note {
+    margin-top: -6px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #ebfbee;
+    color: #2b8a3e;
+    font-size: 13px;
+    font-weight: 600;
+}
 
-    // ---- Dropdown Nguồn (icon thật, mũi tên trong button) ----
-    .o_vd_qa_srcdd {
-        position: relative;
-        width: 150px;
-        flex: 0 0 150px;
+.o_vd_qa_listhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: $qa-navy;
+    font-size: 14.5px;
+    font-weight: 700;
+    b { color: $qa-blue; }
+}
+.o_vd_qa_link {
+    border: 0;
+    background: transparent;
+    color: #c92a2a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+}
+.o_vd_qa_list {
+    max-height: 34vh;
+    overflow-y: auto;
+    border: 1px solid $qa-line;
+    border-radius: 12px;
+}
+.o_vd_qa_empty { padding: 26px 16px; color: #a0aabb; text-align: center; }
+.o_vd_qa_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    td { padding: 8px 10px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tr:hover td { background: #f8faff; }
+}
+.o_vd_qa_c_no { width: 36px; color: #a0aabb; text-align: center; }
+.o_vd_qa_c_phone { width: 120px; color: $qa-navy; font-weight: 700; white-space: nowrap; }
+.o_vd_qa_c_name { width: 170px; }
+.o_vd_qa_c_src {
+    width: 120px;
+    white-space: nowrap;
+    .o_vd_qa_ic { margin-right: 5px; vertical-align: -2px; }
+}
+.o_vd_qa_c_info { max-width: 0; color: #5c6b82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o_vd_qa_c_x { width: 36px; text-align: center; }
+.o_vd_qa_del {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #a0aabb;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover { background: #fff0f0; color: #c92a2a; }
+}
 
-        .o_vd_qa_srcbtn {
-            display: flex; align-items: center; gap: 6px;
-            width: 100%; height: 36px;
-            padding: 0 10px;
-            border: 1px solid #d4d4d8; border-radius: 8px;
-            background: #fff; cursor: pointer; font-size: 14px;
-            &:hover { border-color: #b9b9c0; }
-        }
-        &.o_open .o_vd_qa_srcbtn { border-color: #714B67; box-shadow: 0 0 0 2px rgba(113,75,103,.15); }
+// ---- chân: chia cho + nút ----
+.o_vd_qa_foot {
+    flex: 0 0 auto;
+    padding: 14px 22px 18px;
+    border-top: 1px solid $qa-line;
+    background: #fafbfd;
+}
+.o_vd_qa_to { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.o_vd_qa_seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #eef2f8; }
+.o_vd_qa_seg_it {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #4a5a75;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    &.o_on { background: #fff; color: $qa-blue; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12); }
+}
+.o_vd_qa_sp { flex: 1 1 auto; }
+.o_vd_qa_ghost {
+    height: 40px;
+    padding: 0 18px;
+    border: 1px solid #dfe5ee;
+    border-radius: 10px;
+    background: #fff;
+    color: $qa-text;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { border-color: #b9cbef; }
+}
+.o_vd_qa_go {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 10px;
+    background: $qa-blue;
+    color: #fff;
+    font-size: 14.5px;
+    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(29, 95, 224, 0.25);
+    cursor: pointer;
+    .o_vd_ic { width: 18px; height: 18px; }
+    &:hover { background: #174fc0; }
+    &:disabled { background: #a9c0ee; box-shadow: none; cursor: default; }
+}
+.o_vd_qa_nvs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+    margin-top: 12px;
+}
+.o_vd_qa_nv {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid #dfe5ee;
+    border-radius: 999px;
+    background: #fff;
+    color: #4a5a75;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    .o_vd_ic { width: 16px; height: 16px; color: #c3ccda; }
+    &:hover { border-color: #b9cbef; }
+    &.o_on { background: #e6eefc; border-color: $qa-blue; color: $qa-blue; .o_vd_ic { color: $qa-blue; } }
+}
 
-        .o_vd_qa_srcval {
-            display: flex; align-items: center; gap: 7px;
-            flex: 1 1 auto; min-width: 0;
-        }
-        .o_vd_qa_srctxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .o_vd_qa_srccaret { flex: 0 0 auto; color: #888; font-size: 12px; }
-
-        .o_vd_qa_srcback {
-            position: fixed; inset: 0; z-index: 10;
-        }
-        .o_vd_qa_srcmenu {
-            position: absolute; top: calc(100% + 4px); left: 0;
-            min-width: 100%; z-index: 11;
-            background: #fff; border: 1px solid #e0e0e4; border-radius: 9px;
-            box-shadow: 0 6px 20px rgba(0,0,0,.14);
-            padding: 4px; overflow: hidden;
-        }
-        .o_vd_qa_srcopt {
-            display: flex; align-items: center; gap: 8px;
-            padding: 7px 10px; border-radius: 6px; cursor: pointer;
-            white-space: nowrap;
-            &:hover { background: #f4f3f6; }
-            &.o_sel { background: #f3eef1; font-weight: 600; }
-        }
-    }
-
-    // ---- Icon nguồn dùng chung ----
-    .o_vd_qa_ic {
-        flex: 0 0 auto; width: 16px; height: 16px;
-        display: inline-flex; align-items: center; justify-content: center;
-        font-size: 16px;
-    }
-    .o_vd_qa_ic_fb   { color: #1877F2; }
-    .o_vd_qa_ic_tt   { color: #010101; }
-    .o_vd_qa_ic_img  { object-fit: contain; border-radius: 3px; }
-    .o_vd_qa_ic_quet { color: #c0392b; }
-    .o_vd_qa_ic_gen  { color: #714B67; }
-
-    .o_vd_qa_summary {
-        background: #e8f5e9;
-        border: 1px solid #a5d6a7;
-        color: #2e7d32;
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-weight: 600;
-        font-size: 13px;
-    }
-
-    // ---- Danh sách KH ----
-    .o_vd_qa_listwrap { flex: 1 1 auto; }
-    .o_vd_qa_empty {
-        padding: 28px;
-        text-align: center;
-        color: #999;
-        border: 1px dashed #ddd;
-        border-radius: 10px;
-    }
-    .o_vd_qa_table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-
-        th {
-            background: #f4f3f6;
-            color: #555;
-            font-weight: 600;
-            text-align: left;
-            padding: 7px 9px;
-            border-bottom: 2px solid #e5e3ea;
-            position: sticky;
-            top: 0;
-        }
-        td { padding: 6px 9px; border-bottom: 1px solid #efeff2; vertical-align: top; }
-        tr:hover td { background: #faf9fb; }
-
-        .o_vd_qa_c_no   { width: 34px; color: #aaa; }
-        .o_vd_qa_c_phone{ width: 116px; white-space: nowrap; }
-        .o_vd_qa_c_name { width: 160px; }
-        .o_vd_qa_c_src  {
-            width: 120px; white-space: nowrap;
-            .o_vd_qa_ic { vertical-align: middle; margin-right: 5px; }
-        }
-        .o_vd_qa_c_info { color: #666; }
-        .o_vd_qa_c_x    { width: 32px; text-align: center; }
-
-        tr.o_vd_qa_fromxls .o_vd_qa_c_no::after { content: " 📄"; }
-
-        .o_vd_qa_del {
-            border: none; background: transparent; color: #c62828;
-            cursor: pointer; padding: 2px 6px; border-radius: 6px;
-            &:hover { background: #ffebee; }
-        }
-    }
-    .o_vd_qa_count { margin-top: 6px; font-size: 13px; color: #555; }
-
-    // ---- Chọn nhân viên ----
-    .o_vd_qa_pick_head {
-        display: flex; justify-content: space-between; align-items: center;
-        gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
-        .o_vd_qa_nvsearch {
-            height: 34px; border: 1px solid #d4d4d8; border-radius: 8px;
-            padding: 0 10px; width: 220px;
-        }
-    }
-    .o_vd_qa_nvgrid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-        gap: 8px;
-        max-height: 340px;
-        overflow-y: auto;
-
-        .o_vd_qa_nv {
-            display: flex; align-items: center; gap: 8px;
-            border: 1px solid #e0e0e4; border-radius: 9px;
-            padding: 8px 11px; cursor: pointer; margin: 0;
-            transition: all .12s;
-            &:hover { border-color: #714B67; }
-            &.o_sel { background: #f3eef1; border-color: #714B67; }
-
-            input { flex: 0 0 auto; }
-            .o_vd_qa_nv_name {
-                font-weight: 600; font-size: 13px; line-height: 1.25;
-                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-            }
-        }
-    }
+@media (max-width: 720px) {
+    .o_vd_qa_form { flex-wrap: wrap; }
+    .o_vd_qa_phone, .o_vd_qa_name, .o_vd_qa_info { flex: 1 1 100%; }
+    .o_vd_qa_drop small { display: none; }
 }

@@ -1,17 +1,17 @@
 /** @odoo-module **/
 /**
- * THÊM KHÁCH HÀNG MỚI — popup OWL viết mới (user 2026-10-06).
+ * THÊM KHÁCH HÀNG MỚI — popup 1 màn hình (giao diện mới 28/12/2026).
  *
- * Luồng: gõ SĐT · Tên · Nguồn · Thông tin → "+" thêm vào danh sách dưới
- *   (hoặc 📤 nạp Excel → báo số trùng, chỉ hiện số KHÔNG trùng) → 💰 Chia số:
- *   chọn NV → tạo lead + chia theo danh sách. Cột Thông tin tự trỏ về trường
+ * Luồng: chọn Nguồn → gõ SĐT · Tên · Thông tin → Enter/"Thêm" vào danh sách (hoặc
+ *   tải / kéo thả Excel: báo số trùng, chỉ nạp số KHÔNG trùng) → chọn chia cho tất cả
+ *   NV đang nhận số hoặc NV tự chọn → "Chia N khách". Cột Thông tin tự trỏ về trường
  *   khai thác (diện tích / số tầng T1·T2 / mẫu nhà / ngân sách) ở backend.
  *
  * Backend sạch, độc lập: crm.lead.vd_quickadd_meta / _parse_excel / _submit.
  */
 import { Component, onWillStart, useState, useRef } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
-import { useService } from "@web/core/utils/hooks";
+import { useAutofocus, useService } from "@web/core/utils/hooks";
 
 export class VdQuickAddDialog extends Component {
     static template = "vd_crm_lead.QuickAddDialog";
@@ -25,17 +25,16 @@ export class VdQuickAddDialog extends Component {
         this.orm = useService("orm");
         this.notification = useService("notification");
         this.fileInput = useRef("fileInput");
+        this.phoneInput = useAutofocus({ refName: "phone" });
         this.state = useState({
-            loading: true,
             sources: [],
             nvs: [],
             rows: [],                       // {phone,name,source,info,excel}
             form: { phone: "", name: "", source: "quet", info: "" },
-            srcOpen: false,                 // dropdown Nguồn đang mở
-            picking: false,                 // đang chọn NV để chia
-            selected: {},                   // {nvId: true}
-            nvSearch: "",
-            summary: "",                    // banner sau khi nạp Excel
+            pickMode: false,                // false = chia đều mọi NV đang nhận số
+            selected: {},                   // {nvId: true} khi tự chọn NV
+            summary: "",                    // kết quả nạp Excel
+            drag: false,                    // đang kéo file vào ô Excel
             busy: false,
         });
         onWillStart(async () => {
@@ -43,9 +42,7 @@ export class VdQuickAddDialog extends Component {
                 const meta = await this.orm.call("crm.lead", "vd_quickadd_meta", []);
                 this.state.sources = meta.sources || [];
                 this.state.nvs = meta.nvs || [];
-                // TÍCH SẴN TẤT CẢ NV đang nhận số (user 2026-10-21) → mặc định CHIA
-                // ĐỀU CHO HẾT, không bỏ sót ai (vd trưởng nhóm Hậu bị quên tích →
-                // 0 số quét). Ai không muốn chia thì tự bỏ tích.
+                // Tự chọn → mặc định tích sẵn hết NV đang nhận số, ai không chia thì bỏ.
                 for (const n of this.state.nvs) {
                     if (n.on) this.state.selected[n.id] = true;
                 }
@@ -55,29 +52,25 @@ export class VdQuickAddDialog extends Component {
             } catch (e) {
                 this.notification.add("Không tải được dữ liệu popup.", { type: "danger" });
             }
-            this.state.loading = false;
         });
     }
 
-    // ---- Chỉ NV đang NHẬN số, lọc thêm theo ô tìm ----
+    // NV đang NHẬN số (đích chia).
     get nvList() {
-        const q = (this.state.nvSearch || "").toLowerCase().trim();
-        return this.state.nvs.filter(
-            (n) => n.on && (!q || (n.name || "").toLowerCase().includes(q)));
+        return this.state.nvs.filter((n) => n.on);
     }
     get selectedCount() {
-        return Object.values(this.state.selected).filter(Boolean).length;
+        return this.nvList.filter((n) => this.state.selected[n.id]).length;
+    }
+    get canSubmit() {
+        return !this.state.busy && this.state.rows.length && (!this.state.pickMode || this.selectedCount);
     }
     sourceLabel(key) {
         const s = this.state.sources.find((x) => x.key === key);
         return s ? s.label : key;
     }
-    toggleSrc() {
-        this.state.srcOpen = !this.state.srcOpen;
-    }
     pickSource(key) {
         this.state.form.source = key;
-        this.state.srcOpen = false;
     }
 
     // "Core" SĐT để so trùng trong danh sách (bỏ đầu số 0 / 84).
@@ -103,8 +96,7 @@ export class VdQuickAddDialog extends Component {
         try {
             const r = await this.orm.call("crm.lead", "vd_quickadd_check_phone", [f.phone]);
             if (r.exists) {
-                this.notification.add(
-                    "⚠️ Số này ĐÃ CÓ trong hệ thống (trùng) — không thêm.", { type: "warning" });
+                this.notification.add("Số này ĐÃ CÓ trong hệ thống (trùng) — không thêm.", { type: "warning" });
                 return;
             }
         } catch (e) {
@@ -118,6 +110,7 @@ export class VdQuickAddDialog extends Component {
             excel: false,
         });
         this.state.form = { phone: "", name: "", source: f.source, info: "" };
+        if (this.phoneInput.el) this.phoneInput.el.focus();
     }
     onFormKey(ev) {
         if (ev.key === "Enter") {
@@ -128,35 +121,44 @@ export class VdQuickAddDialog extends Component {
     removeRow(i) {
         this.state.rows.splice(i, 1);
     }
+    clearRows() {
+        this.state.rows = [];
+        this.state.summary = "";
+    }
 
-    // ---- Nạp Excel: báo trùng, chỉ nạp số KHÔNG trùng ----
+    // ---- Nạp Excel (bấm chọn hoặc kéo thả): báo trùng, chỉ nạp số KHÔNG trùng ----
     triggerFile() {
-        if (this.fileInput.el) this.fileInput.el.click();
+        if (this.fileInput.el && !this.state.busy) this.fileInput.el.click();
     }
     async onFile(ev) {
         const file = ev.target.files && ev.target.files[0];
-        if (!file) return;
+        ev.target.value = "";
+        if (file) await this._loadFile(file);
+    }
+    async onDrop(ev) {
+        this.state.drag = false;
+        const file = ev.dataTransfer && ev.dataTransfer.files[0];
+        if (file && !this.state.busy) await this._loadFile(file);
+    }
+    async _loadFile(file) {
         this.state.busy = true;
         try {
             const b64 = await this._readB64(file);
-            const r = await this.orm.call(
-                "crm.lead", "vd_quickadd_parse_excel", [b64, file.name]);
+            const r = await this.orm.call("crm.lead", "vd_quickadd_parse_excel", [b64, file.name]);
             const rows = r.rows || [];
             for (const row of rows) this.state.rows.push(row);
-            const parts = [`✅ Nạp ${rows.length} số mới`];
-            if (r.dup) parts.push(`🔁 ${r.dup} số TRÙNG (đã bỏ)`);
-            if (r.enriched) parts.push(`📝 ${r.enriched} khách cũ được bổ sung thông tin`);
-            if (r.bad) parts.push(`⚠️ ${r.bad} số sai (đã bỏ)`);
+            const parts = [`Nạp ${rows.length} số mới`];
+            if (r.dup) parts.push(`bỏ ${r.dup} số trùng`);
+            if (r.enriched) parts.push(`${r.enriched} khách cũ được bổ sung thông tin`);
+            if (r.bad) parts.push(`bỏ ${r.bad} số sai`);
             this.state.summary = parts.join(" · ");
             this.notification.add(this.state.summary, { type: rows.length ? "success" : "warning" });
         } catch (e) {
             const msg = (e && e.data && e.data.message) || "Đọc file lỗi.";
-            // Xoá thông báo cũ (tránh '7 trùng' cũ còn sót gây hiểu nhầm) + hiện lỗi thật.
-            this.state.summary = "⚠️ " + msg;
+            this.state.summary = msg;
             this.notification.add(msg, { type: "danger" });
         } finally {
             this.state.busy = false;
-            ev.target.value = "";
         }
     }
     _readB64(file) {
@@ -169,36 +171,25 @@ export class VdQuickAddDialog extends Component {
     }
 
     // ---- Chia số ----
-    openPicker() {
-        if (!this.state.rows.length) {
-            this.notification.add("Chưa có khách nào trong danh sách.", { type: "warning" });
-            return;
-        }
-        this.state.picking = true;
-    }
     toggleNv(id) {
         this.state.selected[id] = !this.state.selected[id];
     }
-
-    // forceAll=true → chia đều cho TẤT CẢ NV đang nhận số (bỏ qua ô chọn).
-    async submit(forceAll) {
-        if (this.state.busy) return;
-        const ids = forceAll ? [] : Object.keys(this.state.selected)
-            .filter((k) => this.state.selected[k]).map((k) => parseInt(k, 10));
+    // Chia đều cho tất cả NV đang nhận số → gửi danh sách rỗng (backend tự lấy).
+    async submit() {
+        if (!this.canSubmit) return;
+        const ids = this.state.pickMode ? this.nvList.filter((n) => this.state.selected[n.id]).map((n) => n.id) : [];
         this.state.busy = true;
         try {
-            const r = await this.orm.call(
-                "crm.lead", "vd_quickadd_submit", [this.state.rows, ids]);
-            const msg = `✅ Đã tạo & chia ${r.created} khách` +
+            const r = await this.orm.call("crm.lead", "vd_quickadd_submit", [this.state.rows, ids]);
+            const msg = `Đã tạo & chia ${r.created} khách` +
                 (r.detail ? ` → ${r.detail}` : "") +
-                (r.enriched ? ` · 📝 ${r.enriched} khách cũ bổ sung TT` : "") +
+                (r.enriched ? ` · ${r.enriched} khách cũ bổ sung thông tin` : "") +
                 (r.dup ? ` · bỏ ${r.dup} trùng` : "");
             this.notification.add(msg, { type: "success" });
             if (this.props.onDone) this.props.onDone(r);
             this.props.close();
         } catch (e) {
-            this.notification.add(
-                (e && e.data && e.data.message) || "Chia số lỗi.", { type: "danger" });
+            this.notification.add((e && e.data && e.data.message) || "Chia số lỗi.", { type: "danger" });
         } finally {
             this.state.busy = false;
         }

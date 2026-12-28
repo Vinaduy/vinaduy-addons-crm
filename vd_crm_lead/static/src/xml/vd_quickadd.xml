@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- Icon nguồn — logo thật của hãng (dùng chung dropdown + bảng). -->
+    <!-- Icon nguồn — logo thật của hãng (dùng chung nút chọn nguồn + bảng). -->
     <t t-name="vd_crm_lead.QuickAddSrcIcon">
         <i t-if="skey === 'facebook'" class="fa fa-facebook o_vd_qa_ic o_vd_qa_ic_fb"/>
         <img t-elif="skey === 'zalo'" class="o_vd_qa_ic o_vd_qa_ic_img"
@@ -16,145 +16,112 @@
     </t>
 
     <t t-name="vd_crm_lead.QuickAddDialog">
-        <Dialog title="'➕ Thêm khách hàng mới'" size="'lg'">
+        <Dialog header="false" footer="false" withBodyPadding="false" size="'lg'" contentClass="'o_vd_qa_modal'">
             <div class="o_vd_qa">
-                <t t-if="state.loading">
-                    <div class="o_vd_qa_load">Đang tải…</div>
-                </t>
-                <t t-else="">
-                    <!-- ===== FORM NHẬP 1 KHÁCH + nút Excel ===== -->
-                    <div t-if="!state.picking" class="o_vd_qa_form">
-                        <input class="o_vd_qa_in o_vd_qa_phone" t-model="state.form.phone"
-                               placeholder="SĐT *" t-on-keydown="onFormKey"/>
+                <header class="o_vd_qa_head">
+                    <span class="o_vd_qa_head_ic"><i class="o_vd_ic o_vd_ic_uplus"/></span>
+                    <span class="o_vd_qa_head_txt">
+                        <b>Thêm khách hàng mới</b>
+                        <small>Nhập SĐT rồi Enter, hoặc tải file Excel — xong bấm Chia.</small>
+                    </span>
+                    <button type="button" class="o_vd_qa_x" title="Đóng" t-on-click="() => this.props.close()">×</button>
+                </header>
+
+                <div class="o_vd_qa_body">
+                    <div class="o_vd_qa_field">
+                        <span class="o_vd_qa_lbl">Nguồn khách</span>
+                        <div class="o_vd_qa_srcs">
+                            <button type="button" t-foreach="state.sources" t-as="s" t-key="s.key"
+                                    t-att-class="'o_vd_qa_src' + (state.form.source === s.key ? ' o_on' : '')"
+                                    t-on-click="() => this.pickSource(s.key)">
+                                <t t-call="vd_crm_lead.QuickAddSrcIcon"><t t-set="skey" t-value="s.key"/></t>
+                                <t t-esc="s.label"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="o_vd_qa_form">
+                        <input t-ref="phone" class="o_vd_qa_in o_vd_qa_phone" inputmode="tel" t-model="state.form.phone"
+                               placeholder="Số điện thoại *" t-on-keydown="onFormKey"/>
                         <input class="o_vd_qa_in o_vd_qa_name" t-model="state.form.name"
                                placeholder="Tên khách hàng" t-on-keydown="onFormKey"/>
-                        <div t-attf-class="o_vd_qa_srcdd {{state.srcOpen ? 'o_open' : ''}}">
-                            <button type="button" class="o_vd_qa_srcbtn"
-                                    t-on-click="() => this.toggleSrc()">
-                                <span class="o_vd_qa_srcval">
-                                    <t t-call="vd_crm_lead.QuickAddSrcIcon">
-                                        <t t-set="skey" t-value="state.form.source"/>
-                                    </t>
-                                    <span class="o_vd_qa_srctxt" t-esc="sourceLabel(state.form.source)"/>
-                                </span>
-                                <i class="fa fa-caret-down o_vd_qa_srccaret"/>
-                            </button>
-                            <div t-if="state.srcOpen" class="o_vd_qa_srcback"
-                                 t-on-click="() => this.state.srcOpen = false"/>
-                            <div t-if="state.srcOpen" class="o_vd_qa_srcmenu">
-                                <div t-foreach="state.sources" t-as="s" t-key="s.key"
-                                     t-attf-class="o_vd_qa_srcopt {{state.form.source === s.key ? 'o_sel' : ''}}"
-                                     t-on-click="() => this.pickSource(s.key)">
-                                    <t t-call="vd_crm_lead.QuickAddSrcIcon">
-                                        <t t-set="skey" t-value="s.key"/>
-                                    </t>
-                                    <span t-esc="s.label"/>
-                                </div>
-                            </div>
-                        </div>
                         <input class="o_vd_qa_in o_vd_qa_info" t-model="state.form.info"
-                               placeholder="Thông tin khách (mẫu nhà, DT, số tầng T1/T2…)"
-                               t-on-keydown="onFormKey"/>
-                        <button class="btn btn-primary o_vd_qa_add" t-on-click="() => this.addRow()"
-                                title="Thêm vào danh sách">
-                            <i class="fa fa-plus"/>
+                               placeholder="Thông tin: mẫu nhà, diện tích, số tầng…" t-on-keydown="onFormKey"/>
+                        <button type="button" class="o_vd_qa_add" t-on-click="() => this.addRow()">
+                            <i class="o_vd_ic o_vd_ic_plus"/>Thêm
                         </button>
-                        <button class="btn btn-outline-secondary o_vd_qa_xls"
-                                t-on-click="() => this.triggerFile()" t-att-disabled="state.busy">
-                            <i class="fa fa-file-excel-o me-1"/>Upload Excel
-                        </button>
-                        <input type="file" class="d-none" t-ref="fileInput"
-                               accept=".xlsx,.xls,.csv" t-on-change="onFile"/>
                     </div>
 
-                    <!-- Banner tóm tắt sau khi nạp Excel -->
-                    <div t-if="state.summary and !state.picking" class="o_vd_qa_summary">
-                        <t t-esc="state.summary"/>
+                    <div t-att-class="'o_vd_qa_drop' + (state.drag ? ' o_drag' : '') + (state.busy ? ' o_busy' : '')"
+                         t-on-click="() => this.triggerFile()"
+                         t-on-dragover.prevent="() => this.state.drag = true"
+                         t-on-dragleave="() => this.state.drag = false"
+                         t-on-drop.prevent="onDrop">
+                        <i t-if="state.busy" class="fa fa-spinner fa-spin"/>
+                        <i t-else="" class="o_vd_ic o_vd_ic_upload"/>
+                        <span><b>Tải file Excel</b> hoặc kéo thả file vào đây</span>
+                        <small>Cần cột SĐT · thêm Tên, Nguồn, Thông tin nếu có</small>
+                        <input type="file" class="d-none" t-ref="fileInput" accept=".xlsx,.xls,.csv" t-on-change="onFile"/>
                     </div>
+                    <div t-if="state.summary" class="o_vd_qa_note"><t t-esc="state.summary"/></div>
 
-                    <!-- ===== DANH SÁCH KH ĐÃ THÊM ===== -->
-                    <div t-if="!state.picking" class="o_vd_qa_listwrap">
-                        <div t-if="!state.rows.length" class="o_vd_qa_empty">
-                            Chưa có khách nào. Nhập SĐT rồi bấm <b>+</b>, hoặc <b>Upload Excel</b>.
-                        </div>
+                    <div class="o_vd_qa_listhead">
+                        <span>Danh sách chờ chia<b t-if="state.rows.length"> · <t t-esc="state.rows.length"/> khách</b></span>
+                        <button t-if="state.rows.length" type="button" class="o_vd_qa_link" t-on-click="() => this.clearRows()">Xoá hết</button>
+                    </div>
+                    <div class="o_vd_qa_list">
+                        <div t-if="!state.rows.length" class="o_vd_qa_empty">Chưa có khách nào trong danh sách.</div>
                         <table t-else="" class="o_vd_qa_table">
-                            <thead>
-                                <tr>
-                                    <th class="o_vd_qa_c_no">#</th>
-                                    <th class="o_vd_qa_c_phone">SĐT</th>
-                                    <th class="o_vd_qa_c_name">Tên khách hàng</th>
-                                    <th class="o_vd_qa_c_src">Nguồn</th>
-                                    <th class="o_vd_qa_c_info">Thông tin</th>
-                                    <th class="o_vd_qa_c_x"></th>
-                                </tr>
-                            </thead>
                             <tbody>
-                                <tr t-foreach="state.rows" t-as="r" t-key="r_index"
-                                    t-att-class="r.excel ? 'o_vd_qa_fromxls' : ''">
-                                    <td class="o_vd_qa_c_no" t-esc="r_index + 1"/>
-                                    <td class="o_vd_qa_c_phone"><b t-esc="r.phone"/></td>
-                                    <td class="o_vd_qa_c_name" t-esc="r.name"/>
+                                <tr t-foreach="state.rows" t-as="r" t-key="r_index">
+                                    <td class="o_vd_qa_c_no"><t t-esc="r_index + 1"/></td>
+                                    <td class="o_vd_qa_c_phone"><t t-esc="r.phone"/></td>
+                                    <td class="o_vd_qa_c_name"><t t-esc="r.name or '—'"/></td>
                                     <td class="o_vd_qa_c_src">
-                                        <t t-call="vd_crm_lead.QuickAddSrcIcon">
-                                            <t t-set="skey" t-value="r.source"/>
-                                        </t>
-                                        <span t-esc="sourceLabel(r.source)"/>
+                                        <t t-call="vd_crm_lead.QuickAddSrcIcon"><t t-set="skey" t-value="r.source"/></t>
+                                        <t t-esc="sourceLabel(r.source)"/>
                                     </td>
-                                    <td class="o_vd_qa_c_info" t-esc="r.info"/>
+                                    <td class="o_vd_qa_c_info" t-att-title="r.info"><t t-esc="r.info"/></td>
                                     <td class="o_vd_qa_c_x">
-                                        <button class="o_vd_qa_del" t-on-click="() => this.removeRow(r_index)"
-                                                title="Bỏ dòng này"><i class="fa fa-times"/></button>
+                                        <button type="button" class="o_vd_qa_del" title="Bỏ khách này"
+                                                t-on-click="() => this.removeRow(r_index)">×</button>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
-                        <div t-if="state.rows.length" class="o_vd_qa_count">
-                            Tổng: <b t-esc="state.rows.length"/> khách
-                        </div>
                     </div>
+                </div>
 
-                    <!-- ===== CHỌN NHÂN VIÊN ĐỂ CHIA ===== -->
-                    <div t-if="state.picking" class="o_vd_qa_pick">
-                        <div class="o_vd_qa_pick_head">
-                            <span>Chia <b t-esc="state.rows.length"/> khách — tích chọn nhân viên
-                                (<b t-esc="selectedCount"/> đã chọn):</span>
-                            <input class="o_vd_qa_nvsearch" t-model="state.nvSearch"
-                                   placeholder="🔍 Tìm nhân viên…"/>
+                <footer class="o_vd_qa_foot">
+                    <div class="o_vd_qa_to">
+                        <span class="o_vd_qa_lbl">Chia cho</span>
+                        <div class="o_vd_qa_seg">
+                            <button type="button" t-att-class="'o_vd_qa_seg_it' + (!state.pickMode ? ' o_on' : '')"
+                                    t-on-click="() => this.state.pickMode = false">
+                                Tất cả NV đang nhận số (<t t-esc="nvList.length"/>)
+                            </button>
+                            <button type="button" t-att-class="'o_vd_qa_seg_it' + (state.pickMode ? ' o_on' : '')"
+                                    t-on-click="() => this.state.pickMode = true">
+                                Chọn nhân viên<t t-if="state.pickMode"> (<t t-esc="selectedCount"/>)</t>
+                            </button>
                         </div>
-                        <div class="o_vd_qa_nvgrid">
-                            <label t-foreach="nvList" t-as="n" t-key="n.id"
-                                   t-attf-class="o_vd_qa_nv {{state.selected[n.id] ? 'o_sel' : ''}}">
-                                <input type="checkbox" t-att-checked="state.selected[n.id]"
-                                       t-on-change="() => this.toggleNv(n.id)"/>
-                                <span class="o_vd_qa_nv_name" t-esc="n.name"/>
-                            </label>
-                        </div>
+                        <span class="o_vd_qa_sp"/>
+                        <button type="button" class="o_vd_qa_ghost" t-on-click="() => this.props.close()">Đóng</button>
+                        <button type="button" class="o_vd_qa_go" t-att-disabled="!canSubmit" t-on-click="() => this.submit()">
+                            <i t-if="state.busy" class="fa fa-spinner fa-spin"/>
+                            <i t-else="" class="o_vd_ic o_vd_ic_share"/>
+                            Chia<t t-if="state.rows.length"> <t t-esc="state.rows.length"/></t> khách
+                        </button>
                     </div>
-                </t>
+                    <div t-if="state.pickMode" class="o_vd_qa_nvs">
+                        <button type="button" t-foreach="nvList" t-as="n" t-key="n.id"
+                                t-att-class="'o_vd_qa_nv' + (state.selected[n.id] ? ' o_on' : '')"
+                                t-on-click="() => this.toggleNv(n.id)">
+                            <i class="o_vd_ic o_vd_ic_okc"/><t t-esc="n.name"/>
+                        </button>
+                    </div>
+                </footer>
             </div>
-
-            <t t-set-slot="footer">
-                <t t-if="!state.picking">
-                    <button class="btn btn-primary" t-on-click="() => this.openPicker()"
-                            t-att-disabled="!state.rows.length">
-                        <i class="fa fa-random me-1"/>Chia số
-                    </button>
-                    <button class="btn btn-secondary" t-on-click="() => this.props.close()">Đóng</button>
-                </t>
-                <t t-else="">
-                    <button class="btn btn-primary" t-on-click="() => this.submit(true)"
-                            t-att-disabled="state.busy">
-                        <i class="fa fa-balance-scale me-1"/>Chia đều cho TẤT CẢ nhân viên
-                    </button>
-                    <button class="btn btn-success" t-on-click="() => this.submit(false)"
-                            t-att-disabled="state.busy or !selectedCount">
-                        <i class="fa fa-check me-1"/>Chia cho NV đã chọn
-                    </button>
-                    <button class="btn btn-secondary" t-on-click="() => this.state.picking = false">
-                        <i class="fa fa-arrow-left me-1"/>Quay lại
-                    </button>
-                </t>
-            </t>
         </Dialog>
     </t>
 

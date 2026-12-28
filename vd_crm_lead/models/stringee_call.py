@@ -22,17 +22,6 @@ class StringeeCall(models.Model):
     vd_handled_uid = fields.Many2one('res.users', string='Người xử lý', copy=False)
     vd_handled_at = fields.Datetime(string='Lúc xử lý', copy=False)
 
-    def write(self, vals):
-        # Tự đóng dấu người/lúc XỬ LÝ khi bật/tắt cờ vd_handled (nút bật-tắt trên list).
-        if 'vd_handled' in vals and 'vd_handled_uid' not in vals:
-            if vals['vd_handled']:
-                vals['vd_handled_uid'] = self.env.user.id
-                vals['vd_handled_at'] = fields.Datetime.now()
-            else:
-                vals['vd_handled_uid'] = False
-                vals['vd_handled_at'] = False
-        return super().write(vals)
-
     # ================= Tra số / định tuyến cuộc gọi đến =================
 
     @api.model
@@ -201,6 +190,11 @@ class StringeeCall(models.Model):
         return records
 
     def write(self, vals):
+        # Bật/tắt "Đã xử lý" (cuộc gọi đến) → tự đóng dấu người/lúc xử lý.
+        if 'vd_handled' in vals and 'vd_handled_uid' not in vals:
+            on = bool(vals['vd_handled'])
+            vals = dict(vals, vd_handled_uid=self.env.user.id if on else False,
+                        vd_handled_at=fields.Datetime.now() if on else False)
         old_states = {c.id: c.state for c in self} if 'state' in vals else {}
         result = super().write(vals)
         if {'state', 'duration', 'callee_number'} & vals.keys():

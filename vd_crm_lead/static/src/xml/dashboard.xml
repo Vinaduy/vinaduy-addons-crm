@@ -500,71 +500,6 @@
             </div>
 
 
-            <!-- 🗑️ POPUP THÙNG RÁC CÔNG TY (full màn hình) — KH đã duyệt hủy -->
-            <div t-if="state.companyTrash.open" class="o_vd_trashpop_overlay"
-                 t-on-click="() => this.closeCompanyTrash()">
-                <div class="o_vd_trashpop" t-on-click.stop="() => {}">
-                    <div class="o_vd_trashpop_head">
-                        <span><i class="fa fa-trash me-2"/>Thùng rác công ty — KH đã duyệt hủy
-                            <span class="o_vd_trashpop_cnt">(<t t-esc="state.companyTrash.leads.length"/>)</span>
-                        </span>
-                        <button type="button" class="o_vd_trashpop_close"
-                                t-on-click="() => this.closeCompanyTrash()">×</button>
-                    </div>
-                    <div class="o_vd_trashpop_body">
-                        <div t-if="state.companyTrash.loading" class="o_vd_trashpop_loading">
-                            <i class="fa fa-spinner fa-spin me-1"/>Đang tải...
-                        </div>
-                        <div t-elif="!state.companyTrash.leads.length" class="o_vd_trashpop_empty">
-                            Chưa có khách hàng nào đã duyệt hủy.
-                        </div>
-                        <table t-else="" class="o_vd_trashpop_tbl">
-                            <thead>
-                                <tr>
-                                    <th>Khách hàng</th>
-                                    <th>NV phụ trách</th>
-                                    <th>Chủ đề</th>
-                                    <th>Tóm tắt</th>
-                                    <th>Người duyệt</th>
-                                    <th class="text-end">Hành động</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr t-foreach="state.companyTrash.leads" t-as="ld" t-key="ld.id">
-                                    <td>
-                                        <div class="o_vd_trashpop_name"
-                                             t-on-click="() => this.openLead(ld.id)"><t t-esc="ld.name"/></div>
-                                        <div t-if="ld.phone" class="o_vd_trashpop_phone">📞 <t t-esc="ld.phone"/></div>
-                                    </td>
-                                    <td><t t-esc="ld.user_name or '—'"/></td>
-                                    <td>
-                                        <span t-if="ld.cancel_category_label" class="o_vd_trashpop_topic"><t t-esc="ld.cancel_category_label"/></span>
-                                        <span t-else="" class="text-muted">— (legacy)</span>
-                                    </td>
-                                    <td class="o_vd_trashpop_sum" t-att-title="ld.cancel_reason_short or ''">
-                                        <t t-esc="ld.cancel_reason_short or '—'"/>
-                                    </td>
-                                    <td><t t-esc="ld.cancel_approved_by_name or '—'"/></td>
-                                    <td class="text-end o_vd_trashpop_act">
-                                        <button type="button" class="o_vd_trash_restore"
-                                                t-att-disabled="state.companyTrash.loading"
-                                                t-on-click="() => this.trashRestore(ld)">
-                                            <i class="fa fa-undo me-1"/>Khôi phục
-                                        </button>
-                                        <button type="button" class="o_vd_trash_del"
-                                                t-att-disabled="state.companyTrash.loading"
-                                                t-on-click="() => this.trashDelete(ld)">
-                                            <i class="fa fa-times me-1"/>Xoá vĩnh viễn
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-
             <div t-if="state.loading" class="o_vd_dash_loader">
                 <i class="fa fa-spinner fa-spin fa-2x"/>
                 <div class="mt-2">Đang tải dashboard...</div>
@@ -623,7 +558,7 @@
                     <main class="o_vd_ov_main">
                         <header class="o_vd_ov_top">
                             <div class="o_vd_ov_title"><t t-esc="ovTitle"/></div>
-                            <label class="o_vd_ov_sel" title="Phạm vi số liệu">
+                            <label t-if="state.adminPage !== 'trash'" class="o_vd_ov_sel" title="Phạm vi số liệu">
                                 <select t-on-change="(ev) => this.onOvScope(ev)">
                                     <option value="" t-att-selected="!state.ovTeam">Toàn công ty</option>
                                     <option t-foreach="(state.ov and state.ov.teams) or []" t-as="tm" t-key="tm"
@@ -635,7 +570,7 @@
                                 </select>
                                 <i class="o_vd_ic o_vd_ic_chevd"/>
                             </label>
-                            <label class="o_vd_ov_sel" title="Tháng xem số liệu">
+                            <label t-if="state.adminPage !== 'trash'" class="o_vd_ov_sel" title="Tháng xem số liệu">
                                 <i class="o_vd_ic o_vd_ic_cal"/>
                                 <select t-on-change="(ev) => this.onOvMonth(ev)">
                                     <option t-foreach="ovMonths" t-as="m" t-key="m.v" t-att-value="m.v"
@@ -699,6 +634,8 @@
                             <div class="o_vd_kh_grid"><t t-call="vd_crm_lead.DistPage"/></div>
                         </div>
                         <t t-elif="state.adminPage === 'customers'" t-call="vd_crm_lead.OvCustomers"/>
+                        <t t-elif="state.adminPage === 'inbound'" t-call="vd_crm_lead.OvInbound"/>
+                        <t t-elif="state.adminPage === 'trash'" t-call="vd_crm_lead.OvTrash"/>
                         <div t-elif="!ov" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải số liệu...</div>
                         <t t-elif="state.adminPage === 'overview'" t-call="vd_crm_lead.OvHome"/>
                         <t t-elif="state.adminPage === 'conv'" t-call="vd_crm_lead.OvConv"/>
@@ -2615,6 +2552,125 @@
                     </tr>
                 </tbody>
             </table>
+        </section>
+    </t>
+
+    <!-- Cuộc gọi đến (thay list gốc Odoo): khách gọi vào tổng đài, đánh dấu đã xử lý -->
+    <t t-name="vd_crm_lead.OvInbound">
+        <t t-set="ic" t-value="ovInCounts"/>
+        <div class="o_vd_ov_kpis">
+            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_phone"/><span>Cuộc gọi đến</span><b><t t-esc="fmtInt(ic.total)"/></b></div>
+            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_okc"/><span>Nghe máy</span><b><t t-esc="fmtInt(ic.answered)"/></b>
+                <small t-if="ic.total" class="o_vd_ov_kpi_pct"><t t-esc="pctOf(ic.answered, ic.total)"/>%</small></div>
+            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_phonex"/><span>Gọi nhỡ</span><b><t t-esc="fmtInt(ic.missed)"/></b></div>
+            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_clock"/><span>Chưa xử lý</span><b><t t-esc="fmtInt(ic.pending)"/></b></div>
+        </div>
+        <section class="o_vd_ov_card">
+            <div class="o_vd_ov_card_head">
+                <div class="o_vd_ov_seg">
+                    <button type="button" t-foreach="ovInPeriods" t-as="p" t-key="p.k"
+                            t-att-class="'o_vd_ov_seg_it' + (state.ovInPeriod === p.k ? ' o_active' : '')"
+                            t-on-click="() => this.setOvInPeriod(p.k)"><t t-esc="p.l"/></button>
+                </div>
+                <div class="o_vd_ov_chips">
+                    <button type="button" t-foreach="ovInStatuses" t-as="st" t-key="st.k"
+                            t-att-class="'o_vd_ov_chip' + (state.ovInStatus === st.k ? ' o_active' : '')"
+                            t-on-click="() => this.setOvInStatus(st.k)">
+                        <t t-esc="st.l"/><em t-if="state.ovInbound" class="o_vd_ov_chip_n"><t t-esc="st.n"/></em>
+                    </button>
+                    <input type="text" class="o_vd_ov_find" placeholder="Lọc số, tên khách, nhân viên..."
+                           t-on-input="(ev) => this.onOvInQ(ev)"/>
+                </div>
+            </div>
+            <div t-if="!state.ovInbound" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải cuộc gọi...</div>
+            <div t-elif="!ovInRows.length" class="o_vd_ov_empty">
+                <t t-esc="state.ovInbound.rows.length ? 'Không có cuộc gọi khớp bộ lọc.' : 'Chưa có khách gọi đến trong thời gian này.'"/>
+            </div>
+            <table t-else="" class="o_vd_ov_tbl o_vd_ov_tbl_l">
+                <thead>
+                    <tr><th>Lúc gọi</th><th>Số khách gọi</th><th>Khách hàng</th><th>NV phụ trách</th><th>Kết quả</th><th>Ghi âm</th><th class="o_r">Xử lý</th></tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="ovInRows" t-as="r" t-key="r.id" t-att-class="r.handled ? 'o_done' : ''">
+                        <td class="o_vd_ov_nowrap"><t t-esc="r.time"/></td>
+                        <td><b><t t-esc="r.phone or '—'"/></b></td>
+                        <td>
+                            <a t-if="r.lead_id" href="#" class="o_vd_ov_lnk" t-on-click.prevent="() => this.openLead(r.lead_id)"><t t-esc="r.lead or 'Mở khách'"/></a>
+                            <span t-else="" class="o_vd_ov_mut">—</span>
+                        </td>
+                        <td><t t-esc="r.nv or '—'"/></td>
+                        <td>
+                            <span t-if="r.live" class="o_vd_ov_stage o_conn">Đang gọi</span>
+                            <span t-elif="r.answered" class="o_vd_ov_stage o_signed">Nghe máy · <t t-esc="fmtDur(r.duration)"/></span>
+                            <span t-else="" class="o_vd_ov_stage o_lost">Gọi nhỡ</span>
+                        </td>
+                        <td>
+                            <audio t-if="r.rec" class="o_vd_ov_audio" controls="controls" preload="none" t-att-src="r.rec"/>
+                            <span t-else="" class="o_vd_ov_mut">—</span>
+                        </td>
+                        <td class="o_r">
+                            <button type="button" t-att-class="'o_vd_ov_hdl' + (r.handled ? ' o_on' : '')" t-att-disabled="r.busy"
+                                    t-att-title="r.handled ? 'Bấm để bỏ đánh dấu' : 'Đã gọi lại / đã chăm khách này'"
+                                    t-on-click="() => this.toggleOvInHandled(r)">
+                                <i class="o_vd_ic o_vd_ic_okc"/><t t-esc="r.handled ? 'Đã xử lý' : 'Đánh dấu đã xử lý'"/>
+                            </button>
+                            <small t-if="r.handled and r.handler" class="o_vd_ov_sub"><t t-esc="r.handler"/> · <t t-esc="r.handled_at"/></small>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="state.ovInbound and state.ovInbound.more" class="o_vd_ov_foot">Chỉ hiện 3.000 cuộc gần nhất — chọn thời gian ngắn hơn để xem đủ</div>
+        </section>
+    </t>
+
+    <!-- Thùng rác: KH đã duyệt huỷ của mọi NV — tìm, khôi phục, xoá vĩnh viễn (100 dòng/trang) -->
+    <t t-name="vd_crm_lead.OvTrash">
+        <t t-set="tr" t-value="state.ovTrash"/>
+        <section class="o_vd_ov_card">
+            <div class="o_vd_ov_card_head">
+                <span class="o_vd_ov_card_tt">Khách đã duyệt huỷ</span>
+                <span t-if="tr" class="o_vd_ov_pill"><t t-esc="fmtInt(tr.total)"/> khách</span>
+                <div class="o_vd_ov_chips">
+                    <input type="text" class="o_vd_ov_find" placeholder="Tìm tên, SĐT, nhân viên..."
+                           t-on-input="(ev) => this.onOvTrashQ(ev)"/>
+                </div>
+            </div>
+            <div t-if="!tr" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải thùng rác...</div>
+            <div t-elif="!tr.rows.length" class="o_vd_ov_empty"><t t-esc="state.ovTrashQ ? 'Không có khách khớp ô tìm.' : 'Thùng rác trống.'"/></div>
+            <table t-else="" class="o_vd_ov_tbl o_vd_ov_tbl_l">
+                <thead>
+                    <tr><th>#</th><th>Khách hàng</th><th>NV phụ trách</th><th>Lý do huỷ</th><th>Người duyệt</th><th>Ngày duyệt</th><th class="o_r">Thao tác</th></tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="tr.rows" t-as="ld" t-key="ld.id">
+                        <td class="o_vd_ov_no"><t t-esc="ovTrashFrom + ld_index + 1"/></td>
+                        <td>
+                            <a href="#" class="o_vd_ov_lnk" t-on-click.prevent="() => this.openLead(ld.id)"><t t-esc="ld.name or 'Khách hàng'"/></a>
+                            <small class="o_vd_ov_sub"><t t-esc="ld.phone or '—'"/></small>
+                        </td>
+                        <td><t t-esc="ld.nv or '—'"/></td>
+                        <td class="o_vd_ov_reason">
+                            <span t-if="ld.topic" class="o_vd_ov_stage o_new"><t t-esc="ld.topic"/></span>
+                            <span t-att-title="ld.reason"><t t-esc="ld.reason or (ld.topic ? '' : '—')"/></span>
+                        </td>
+                        <td><t t-esc="ld.by or '—'"/></td>
+                        <td class="o_vd_ov_nowrap"><t t-esc="ld.date or '—'"/></td>
+                        <td class="o_r o_vd_ov_nowrap">
+                            <button type="button" class="o_vd_ov_act o_ok" t-att-disabled="state.ovTrashBusy"
+                                    t-on-click="() => this.trashRestore(ld)">Khôi phục</button>
+                            <button type="button" class="o_vd_ov_act o_del" t-att-disabled="state.ovTrashBusy"
+                                    t-on-click="() => this.trashDelete(ld)">Xoá vĩnh viễn</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="tr and ovTrashPages &gt; 1" class="o_vd_ov_pager">
+                <span><t t-esc="fmtInt(ovTrashFrom + 1)"/>–<t t-esc="fmtInt(ovTrashFrom + tr.rows.length)"/> / <t t-esc="fmtInt(tr.total)"/></span>
+                <button type="button" class="o_vd_ov_ib o_vd_ov_ib_sm" title="Trang trước" t-att-disabled="!state.ovTrashPage"
+                        t-on-click="() => this.ovTrashGo(-1)"><i class="o_vd_ic o_vd_ic_chev o_flip"/></button>
+                <button type="button" class="o_vd_ov_ib o_vd_ov_ib_sm" title="Trang sau" t-att-disabled="state.ovTrashPage + 1 &gt;= ovTrashPages"
+                        t-on-click="() => this.ovTrashGo(1)"><i class="o_vd_ic o_vd_ic_chev"/></button>
+            </div>
         </section>
     </t>
 </templates>
