@@ -2,15 +2,16 @@
 """THÊM KHÁCH HÀNG MỚI — popup OWL tự viết (user 2026-10-06).
 
 Backend sạch, độc lập: nhận danh sách KH (gõ tay hoặc nạp từ Excel) dưới dạng
-JSON từ frontend → chống trùng SĐT → parse cột "Thông tin" vào trường khai thác
-→ tạo lead + chia cho nhân viên. KHÔNG dùng lại wizard transient cũ.
+JSON từ frontend → chống trùng SĐT (số ĐÃ CÓ mà kèm ghi chú → thêm ghi chú cho
+khách cũ, không bỏ) → parse cột "Thông tin" vào trường khai thác → tạo lead + chia
+cho nhân viên. KHÔNG dùng lại wizard transient cũ.
 """
 import base64
 import io
 import logging
 import re
 
-from odoo import api, models, _
+from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -66,12 +67,14 @@ class VdQuickAddLead(models.Model):
 
     @api.model
     def vd_quickadd_check_phone(self, phone):
-        """Kiểm tra NGAY 1 SĐT (gõ tay) có TRÙNG trong hệ thống không — để báo
-        trùng ngay khi thêm, nhất quán với lúc nạp Excel."""
+        """Kiểm tra NGAY 1 SĐT gõ tay: sai / mới / ĐÃ CÓ. Đã có → trả nhãn khách cũ
+        để popup giữ dòng đó làm dòng THÊM GHI CHÚ (nhất quán với lúc nạp Excel)."""
         core = self._vd_qa_core(phone)
         if not core or not self._vd_qa_phone_ok('0' + core):
             return {'bad': True, 'exists': False}
-        return {'bad': False, 'exists': bool(self._vd_qa_existing_cores([core]))}
+        lead = self._vd_qa_leads_by_core([core]).get(core)
+        return {'bad': False, 'exists': bool(lead),
+                'old': self._vd_qa_old_label(lead) if lead else ''}
 
     # ============================================================ HELPERS
     def _vd_qa_core(self, phone):
@@ -82,28 +85,30 @@ class VdQuickAddLead(models.Model):
     def _vd_qa_phone_ok(cphone):
         return bool(re.match(r'^0[35789]\d{8}$', cphone or ''))
 
-    def _vd_qa_existing_cores(self, cores):
-        """Set core-phone ĐÃ CÓ trong hệ thống (kể cả archive)."""
-        if not cores:
-            return set()
-        variants = []
-        for c in cores:
-            variants += ['0' + c, c, '84' + c, '+84' + c]
-        out = set()
-        for r in self.with_context(active_test=False).sudo().search_read(
-                [('phone', 'in', variants)], ['phone']):
-            cc = self._vd_qa_core(r.get('phone'))
-            if cc:
-                out.add(cc)
+    def _vd_qa_leads_by_core(self, cores):
+        """{core SĐT: lead ĐÃ CÓ trong hệ thống (kể cả lưu trữ)} — mỗi số lấy lead
+        đang chăm (active) mới nhất."""
+        variants = [v for c in cores for v in ('0' + c, c, '84' + c, '+84' + c)]
+        out = {}
+        if variants:
+            for lead in self.with_context(active_test=False).sudo().search(
+                    [('phone', 'in', variants)], order='active desc, create_date desc, id desc'):
+                out.setdefault(self._vd_qa_core(lead.phone), lead)
         return out
 
+    def _vd_qa_old_label(self, lead):
+        """Nhãn khách cũ trong popup: 'Tên · NV' (+ 'đã lưu trữ')."""
+        nv = self._vd_ov_short(lead.user_id.name or lead.vd_cancel_prev_user_id.name) or 'chưa giao NV'
+        label = '%s · %s' % (lead.name or lead.partner_name or 'Khách cũ', nv)
+        return label if lead.active else label + ' · đã lưu trữ'
+
     def _vd_qa_dedup(self, rows):
-        """rows=[{phone,name,source,info,excel}] → (clean, dup, bad).
-        Loại SĐT sai, trùng trong lô, và trùng số đã có trong hệ thống."""
-        seen = set()
-        staged = []
-        dups = []
-        bad = 0
+        """rows=[{phone,name,source,info}] → (clean, olds, dup, bad).
+        clean = số MỚI · olds = số ĐÃ CÓ nhưng kèm ghi chú (→ thêm ghi chú cho khách
+        cũ, có 'lead') · dup = số bỏ: trùng KHÔNG ghi chú, hoặc lặp trong lô (ghi chú
+        dòng lặp gộp vào dòng đầu) · bad = SĐT sai."""
+        staged = {}
+        dup = bad = 0
         for r in rows:
             core = self._vd_qa_core(r.get('phone'))
             cphone = '0' + core if core else ''
@@ -111,46 +116,40 @@ class VdQuickAddLead(models.Model):
                 bad += 1
                 continue
             info = (r.get('info') or '').strip()
-            if core in seen:
-                dups.append({'core': core, 'info': info})
+            s = staged.get(core)
+            if s:
+                dup += 1
+                if info and info not in s['info']:
+                    s['info'] = (s['info'] + '\n' + info).strip()
                 continue
-            seen.add(core)
-            nm = (r.get('name') or '').strip() or ('Khách ' + cphone[-4:])
-            staged.append({'phone': cphone, 'core': core, 'name': nm,
-                           'source': r.get('source') or 'quet',
-                           'info': info, 'excel': bool(r.get('excel'))})
-        existing = self._vd_qa_existing_cores([s['core'] for s in staged])
-        clean = []
-        for s in staged:
-            if s['core'] in existing:
-                dups.append(s)
-            else:
+            staged[core] = {'phone': cphone, 'core': core,
+                            'name': (r.get('name') or '').strip() or ('Khách ' + cphone[-4:]),
+                            'source': r.get('source') or 'quet', 'info': info}
+        existing = self._vd_qa_leads_by_core(list(staged))
+        clean, olds = [], []
+        for core, s in staged.items():
+            if core not in existing:
                 clean.append(s)
-        return clean, dups, bad
+            elif s['info']:
+                olds.append(dict(s, lead=existing[core]))
+            else:
+                dup += 1
+        return clean, olds, dup, bad
 
-    def _vd_qa_find_lead_by_core(self, core):
-        """Lead đang có cho 1 core SĐT — ưu tiên ĐANG CHĂM (active), mới nhất."""
-        variants = ['0' + core, core, '84' + core, '+84' + core]
-        leads = self.with_context(active_test=False).sudo().search(
-            [('phone', 'in', variants)], order='active desc, create_date desc', limit=1)
-        return leads[:1]
-
-    def _vd_qa_enrich_existing(self, core, info):
-        """KH TRÙNG SĐT nhưng khách cũ CÒN THIẾU thông tin → điền nốt từ info file.
-        CHỈ điền trường đang TRỐNG (không ghi đè dữ liệu đã có). True nếu có cập nhật."""
-        if not info:
-            return False
-        vals = self._vd_qa_parse_info(info)
-        if not vals:
-            return False
-        lead = self._vd_qa_find_lead_by_core(core)
-        if not lead:
-            return False
-        write = {f: val for f, val in vals.items() if not lead[f]}
-        if not write:
-            return False
-        lead.write(write)
-        return True
+    def _vd_qa_note_existing(self, lead, info):
+        """Số TRÙNG kèm ghi chú → nối ghi chú vào ô "Ghi chú" của khách cũ (ghi ngày +
+        người thêm; cùng nội dung thì không nối lại) + điền nốt trường khai thác còn
+        TRỐNG parse từ ghi chú (không ghi đè dữ liệu đã có). Ghi chú KHÔNG vào
+        "Ghi chú công năng" (đi theo nội dung copy Zalo gửi khách)."""
+        vals = {f: v for f, v in self._vd_qa_parse_info(info).items()
+                if f != 'vd_intake_function_notes' and not lead[f]}
+        note = (lead.vd_problem_note or '').strip()
+        if info not in note:
+            day = fields.Date.context_today(self.with_context(tz='Asia/Ho_Chi_Minh'))
+            line = '%s · %s: %s' % (day.strftime('%d/%m'), self.env.user.name, info)
+            vals['vd_problem_note'] = note + '\n' + line if note else line
+        if vals:
+            lead.write(vals)
 
     # ========================================================= PARSE INFO
     def _vd_qa_parse_info(self, text):
@@ -226,42 +225,27 @@ class VdQuickAddLead(models.Model):
     # ========================================================= EXCEL PARSE
     @api.model
     def vd_quickadd_parse_excel(self, file_b64, filename):
-        """Đọc Excel/CSV → {rows (CHỈ số không trùng), dup, bad, total}.
-        File cần cột SĐT; nhận thêm Tên / Nguồn / Thông tin nếu có."""
+        """Đọc Excel/CSV → {rows, old, dup, bad, total}. rows = số MỚI + số ĐÃ CÓ kèm
+        ghi chú (dòng 'old' = nhãn khách cũ, bấm Chia mới thêm ghi chú); số trùng
+        không ghi chú / SĐT sai bị bỏ. File cần cột SĐT; nhận thêm Tên / Nguồn / Thông tin."""
         try:
             data = base64.b64decode(file_b64)
         except Exception:
             raise UserError(_('File không hợp lệ.'))
         raw = self._vd_qa_read_rows(data, filename or '')
-        _logger.info('[QUICKADD-DBG] file=%s | bytes=%d | raw_rows=%d | head=%s',
-                     filename, len(data), len(raw),
-                     [r[:6] for r in raw[:3]])
         if not raw:
             raise UserError(_('Không đọc được dòng nào. File cần có cột SĐT.'))
         rows = self._vd_qa_rows_to_dicts(raw)
-        _logger.info('[QUICKADD-DBG] sdt_parse=%d | phones=%s',
-                     len(rows), [r.get('phone') for r in rows])
         if not rows:
             raise UserError(_('Không tìm thấy SĐT nào trong file.'))
-        for r in rows:
-            r['excel'] = True
-        clean, dups, bad = self._vd_qa_dedup(rows)
-        _logger.info(
-            '[QUICKADD-DBG] file=%s | raw_rows=%d | sdt_parse=%d | clean=%d dup=%d bad=%d'
-            ' | phones=%s | dup_cores=%s',
-            filename, len(raw), len(rows), len(clean), len(dups), bad,
-            [r.get('phone') for r in rows], [d.get('core') for d in dups])
-        # KH TRÙNG SĐT nhưng khách cũ CÒN THIẾU thông tin → bổ sung nốt từ file.
-        enriched = 0
-        for d in dups:
-            if d.get('info') and self._vd_qa_enrich_existing(d['core'], d['info']):
-                enriched += 1
-        return {
-            'rows': [{'phone': c['phone'], 'name': c['name'],
-                      'source': c['source'], 'info': c['info'], 'excel': True}
-                     for c in clean],
-            'dup': len(dups), 'bad': bad, 'enriched': enriched, 'total': len(rows),
-        }
+        clean, olds, dup, bad = self._vd_qa_dedup(rows)
+        _logger.info('[QUICKADD] file=%s raw=%d sdt=%d new=%d old=%d dup=%d bad=%d',
+                     filename, len(raw), len(rows), len(clean), len(olds), dup, bad)
+        out = [{'phone': s['phone'], 'name': s['name'], 'source': s['source'],
+                'info': s['info'], 'old': ''} for s in clean]
+        out += [{'phone': s['phone'], 'name': s['name'], 'source': s['source'],
+                 'info': s['info'], 'old': self._vd_qa_old_label(s['lead'])} for s in olds]
+        return {'rows': out, 'old': len(olds), 'dup': dup, 'bad': bad, 'total': len(rows)}
 
     def _vd_qa_read_rows(self, data, filename):
         """bytes → list[list[str]]."""
@@ -452,23 +436,19 @@ class VdQuickAddLead(models.Model):
     # ============================================================== SUBMIT
     @api.model
     def vd_quickadd_submit(self, rows, nv_ids=None):
-        """Tạo lead từ rows + chia cho NV. rows=[{phone,name,source,info,excel}].
-        nv_ids rỗng → chia đều cho NV đang nhận số. Trả {created, dup, bad, detail}."""
+        """Tạo lead số MỚI + chia NV; số ĐÃ CÓ kèm ghi chú → thêm ghi chú cho khách cũ
+        (không tạo, không chia lại). rows=[{phone,name,source,info}]. nv_ids rỗng →
+        chia đều NV đang nhận số. Trả {created, noted, dup, bad, detail}."""
         rows = rows or []
-        if not rows:
-            raise UserError(_('Chưa có khách nào để tạo.'))
-        clean, dups, bad = self._vd_qa_dedup(rows)
-        dup = len(dups)
-        # KH trùng nhưng có info → bổ sung thông tin còn thiếu cho khách cũ.
-        enriched = 0
-        for d in dups:
-            if d.get('info') and self._vd_qa_enrich_existing(d['core'], d['info']):
-                enriched += 1
+        clean, olds, dup, bad = self._vd_qa_dedup(rows)
+        if not clean and not olds:
+            raise UserError(_('Tất cả %d số đều TRÙNG (không có ghi chú) hoặc SAI — không có gì để lưu.')
+                            % len(rows))
+        for s in olds:
+            self._vd_qa_note_existing(s['lead'], s['info'])
+        res = {'created': len(clean), 'noted': len(olds), 'dup': dup, 'bad': bad, 'detail': ''}
         if not clean:
-            if enriched:
-                return {'created': 0, 'dup': dup, 'bad': bad, 'enriched': enriched,
-                        'detail': '', 'only_enriched': True}
-            raise UserError(_('Tất cả %d số đều TRÙNG hoặc SAI — không có số mới.') % len(rows))
+            return res
 
         seq = self._vd_qa_assign_sequence(nv_ids, len(clean))
         new_stage = self.env.ref('vd_crm_lead.stage_new', raise_if_not_found=False)
@@ -477,7 +457,6 @@ class VdQuickAddLead(models.Model):
 
         from collections import Counter
         counts = Counter()
-        created = Lead.browse()
         for i, c in enumerate(clean):
             u = seq[i]
             channel = VD_QA_CHANNEL.get(c['source'], 'other')
@@ -494,12 +473,11 @@ class VdQuickAddLead(models.Model):
                 vals['stage_id'] = new_stage.id
             if c['info']:
                 vals.update(self._vd_qa_parse_info(c['info']))
-            lead = Lead.with_context(
+                vals['vd_problem_note'] = c['info']     # ô "Ghi chú" NV thấy trên popup KH
+            Lead.with_context(
                 vd_skip_reassign_check=True, vd_skip_assignment_balance=True,
             ).create(vals)
-            created |= lead
             counts[u.id] += 1
-        detail = ', '.join('%s (%d)' % (Users.browse(uid).name or '?', c)
-                           for uid, c in counts.most_common())
-        return {'created': len(created), 'dup': dup, 'bad': bad,
-                'enriched': enriched, 'detail': detail}
+        res['detail'] = ', '.join('%s (%d)' % (Users.browse(uid).name or '?', c)
+                                  for uid, c in counts.most_common())
+        return res

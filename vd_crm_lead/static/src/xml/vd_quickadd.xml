@@ -46,7 +46,7 @@
                         <input class="o_vd_qa_in o_vd_qa_name" t-model="state.form.name"
                                placeholder="Tên khách hàng" t-on-keydown="onFormKey"/>
                         <input class="o_vd_qa_in o_vd_qa_info" t-model="state.form.info"
-                               placeholder="Thông tin: mẫu nhà, diện tích, số tầng…" t-on-keydown="onFormKey"/>
+                               placeholder="Ghi chú: mẫu nhà, diện tích, số tầng…" t-on-keydown="onFormKey"/>
                         <button type="button" class="o_vd_qa_add" t-on-click="() => this.addRow()">
                             <i class="o_vd_ic o_vd_ic_plus"/>Thêm
                         </button>
@@ -60,23 +60,29 @@
                         <i t-if="state.busy" class="fa fa-spinner fa-spin"/>
                         <i t-else="" class="o_vd_ic o_vd_ic_upload"/>
                         <span><b>Tải file Excel</b> hoặc kéo thả file vào đây</span>
-                        <small>Cần cột SĐT · thêm Tên, Nguồn, Thông tin nếu có</small>
+                        <small>Cần cột SĐT · thêm Tên, Nguồn, Thông tin / Ghi chú nếu có</small>
                         <input type="file" class="d-none" t-ref="fileInput" accept=".xlsx,.xls,.csv" t-on-change="onFile"/>
                     </div>
                     <div t-if="state.summary" t-att-class="'o_vd_qa_note' + (state.summaryErr ? ' o_err' : '')"><t t-esc="state.summary"/></div>
 
                     <div class="o_vd_qa_listhead">
-                        <span>Danh sách chờ chia<b t-if="state.rows.length"> · <t t-esc="state.rows.length"/> khách</b></span>
+                        <span>Danh sách chờ chia<b t-if="newCount"> · <t t-esc="newCount"/> khách mới</b><b t-if="oldCount" class="o_vd_qa_oldcnt"> · <t t-esc="oldCount"/> khách cũ thêm ghi chú</b></span>
                         <button t-if="state.rows.length" type="button" class="o_vd_qa_link" t-on-click="() => this.clearRows()">Xoá hết</button>
                     </div>
                     <div class="o_vd_qa_list">
                         <div t-if="!state.rows.length" class="o_vd_qa_empty">Chưa có khách nào trong danh sách.</div>
                         <table t-else="" class="o_vd_qa_table">
                             <tbody>
-                                <tr t-foreach="state.rows" t-as="r" t-key="r_index">
+                                <tr t-foreach="state.rows" t-as="r" t-key="r_index" t-att-class="r.old ? 'o_old' : ''">
                                     <td class="o_vd_qa_c_no"><t t-esc="r_index + 1"/></td>
                                     <td class="o_vd_qa_c_phone"><t t-esc="r.phone"/></td>
-                                    <td class="o_vd_qa_c_name"><t t-esc="r.name or '—'"/></td>
+                                    <td class="o_vd_qa_c_name">
+                                        <t t-if="r.old">
+                                            <span class="o_vd_qa_oldtag">Khách cũ · thêm ghi chú</span>
+                                            <span class="o_vd_qa_oldlbl" t-att-title="r.old"><t t-esc="r.old"/></span>
+                                        </t>
+                                        <t t-else=""><t t-esc="r.name or '—'"/></t>
+                                    </td>
                                     <td class="o_vd_qa_c_src">
                                         <t t-call="vd_crm_lead.QuickAddSrcIcon"><t t-set="skey" t-value="r.source"/></t>
                                         <t t-esc="sourceLabel(r.source)"/>
@@ -110,7 +116,8 @@
                         <button type="button" class="o_vd_qa_go" t-att-disabled="!canSubmit" t-on-click="() => this.submit()">
                             <i t-if="state.busy" class="fa fa-spinner fa-spin"/>
                             <i t-else="" class="o_vd_ic o_vd_ic_share"/>
-                            Chia<t t-if="state.rows.length"> <t t-esc="state.rows.length"/></t> khách
+                            <t t-if="!newCount and oldCount">Lưu <t t-esc="oldCount"/> ghi chú</t>
+                            <t t-else="">Chia<t t-if="newCount"> <t t-esc="newCount"/></t> khách<t t-if="oldCount"> · <t t-esc="oldCount"/> ghi chú</t></t>
                         </button>
                     </div>
                     <div t-if="state.pickMode" class="o_vd_qa_nvs">

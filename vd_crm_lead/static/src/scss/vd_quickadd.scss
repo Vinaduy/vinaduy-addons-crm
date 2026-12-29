@@ -224,6 +224,29 @@ $qa-line: #e6ebf2;
     .o_vd_qa_ic { margin-right: 5px; vertical-align: -2px; }
 }
 .o_vd_qa_c_info { max-width: 0; color: #5c6b82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Số đã có + ghi chú → dòng "Khách cũ" (chỉ thêm ghi chú, không tạo/chia lại). */
+.o_vd_qa_table tr.o_old td { background: #fffaf0; }
+.o_vd_qa_oldtag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff0d6;
+    color: #b25e00;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.o_vd_qa_oldlbl {
+    display: block;
+    max-width: 170px;
+    margin-top: 2px;
+    overflow: hidden;
+    color: #5c6b82;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.o_vd_qa_listhead b.o_vd_qa_oldcnt { color: #b25e00; }
 .o_vd_qa_c_x { width: 36px; text-align: center; }
 .o_vd_qa_del {
     width: 26px;
