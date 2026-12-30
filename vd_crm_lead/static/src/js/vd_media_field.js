@@ -15,14 +15,22 @@ import { Component, useState, onWillStart } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { useService } from "@web/core/utils/hooks";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 export class VdMediaField extends Component {
     static template = "vd_crm_lead.VdMediaField";
-    static props = { ...standardFieldProps };
+    // campaignId: dùng ngoài form gốc (trang Cài đặt ▸ Chiến dịch Spam Zalo).
+    static props = {
+        ...standardFieldProps,
+        name: { type: String, optional: true },
+        record: { type: Object, optional: true },
+        campaignId: { type: Number, optional: true },
+    };
 
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
+        this.dialog = useService("dialog");
         // items: [{id,name,kind,url,src}], uploads: [{key,name,progress,error}]
         this.state = useState({ items: [], uploads: [], loading: true });
         this._uploadKey = 0;
@@ -32,7 +40,7 @@ export class VdMediaField extends Component {
     }
 
     get campaignId() {
-        return this.props.record.resId;
+        return this.props.campaignId || this.props.record?.resId;
     }
     get isSaved() {
         return !!this.campaignId;
@@ -114,16 +122,24 @@ export class VdMediaField extends Component {
         xhr.send(fd);
     }
 
-    async removeItem(item) {
+    removeItem(item) {
         if (!this.isSaved) return;
-        try {
-            const list = await this.orm.call(
-                "vd.broadcast.campaign", "vd_media_unlink",
-                [this.campaignId, item.id]);
-            this.state.items = list || [];
-        } catch (_e) {
-            this.notification.add("Xoá thất bại.", { type: "danger" });
-        }
+        this.dialog.add(ConfirmationDialog, {
+            title: "Xoá file",
+            body: `Xoá "${item.name}"? NV sẽ không tải được file này nữa.`,
+            confirmLabel: "Xoá",
+            confirm: async () => {
+                try {
+                    const list = await this.orm.call(
+                        "vd.broadcast.campaign", "vd_media_unlink",
+                        [this.campaignId, item.id]);
+                    this.state.items = list || [];
+                } catch (_e) {
+                    this.notification.add("Xoá thất bại.", { type: "danger" });
+                }
+            },
+            cancel: () => {},
+        });
     }
 }
 

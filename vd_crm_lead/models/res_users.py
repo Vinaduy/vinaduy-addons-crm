@@ -5,8 +5,8 @@ import binascii
 import re
 from datetime import date, timedelta
 
-from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo import SUPERUSER_ID, models, fields, api
+from odoo.exceptions import AccessError, UserError
 
 
 # Mặc định 3 — có thể đổi qua ir.config_parameter 'vd_crm_lead.overdue_block_threshold'
@@ -29,6 +29,7 @@ _VD_ROLE_GROUPS = [
     # THẤP NHẤT: chỉ chấm công (không có quyền CRM) — user spec 2026-09-21.
     ('attendance', 'vd_crm_lead.vd_crm_group_attendance'),
 ]
+_VD_ROLE_RANK = {code: len(_VD_ROLE_GROUPS) - i for i, (code, _x) in enumerate(_VD_ROLE_GROUPS)}
 
 
 class ResUsers(models.Model):
@@ -216,6 +217,12 @@ class ResUsers(models.Model):
         # NV vẫn thấy tất cả + bị loại khỏi bảng hiệu suất (user 2026-09-07).
         mgr_g = self.env.ref('sales_team.group_sale_manager', raise_if_not_found=False)
         salesman_g = self.env.ref('sales_team.group_sale_salesman', raise_if_not_found=False)
+        # Nhóm KÉO THEO (implied) được Odoo ghi thành liên kết thật, KHÔNG tự gỡ khi bỏ vai trò → hạ Admin
+        # vẫn còn quyền hệ thống, hạ Giám đốc vẫn "thấy tất cả KH". Gỡ tường minh; nhóm nào vai trò mới vẫn
+        # kéo theo thì Odoo tự gắn lại. Admin gốc không bao giờ bị gỡ quyền hệ thống.
+        sys_gs = self.env.ref('base.group_system') | self.env.ref('base.group_erp_manager')
+        all_leads_g = self.env.ref('sales_team.group_sale_salesman_all_leads', raise_if_not_found=False)
+        root_ids = {SUPERUSER_ID, self.env.ref('base.user_admin').id}
         for u in self:
             if not u.vd_crm_role:
                 continue
@@ -232,6 +239,10 @@ class ResUsers(models.Model):
             # → chỉ còn app Chấm công, KHÔNG thấy CRM.
             if salesman_g and u.vd_crm_role == 'attendance':
                 cmds.append((3, salesman_g.id))
+            if u.vd_crm_role != 'admin' and u.id not in root_ids:
+                cmds += [(3, g.id) for g in sys_gs]
+            if all_leads_g and u.vd_crm_role not in ('admin', 'director'):
+                cmds.append((3, all_leads_g.id))
             vals = {'groups_id': cmds}
             if u.vd_crm_role == 'admin':
                 vals['action_id'] = False
@@ -819,17 +830,15 @@ class ResUsers(models.Model):
             or caller.has_group('vd_crm_lead.vd_crm_group_team_leader')
         )
         if not allowed:
-            from odoo.exceptions import AccessError
             raise AccessError('Chỉ admin / quản lý mới được đổi trạng thái nhân viên.')
         target = self.sudo().with_context(active_test=False).browse(int(user_id))
         if not target.exists():
             return False
+        self._vd_board_check_target(target)
         want = bool(working)
         if not want:
             # Chặn archive admin gốc + chính mình → tránh tự khoá.
-            from odoo import SUPERUSER_ID
             if target.id in (SUPERUSER_ID, caller.id):
-                from odoo.exceptions import UserError
                 raise UserError('Không thể tạm dừng tài khoản admin gốc hoặc chính bạn.')
             # CHO NGHỈ VIỆC → TỰ CHIA LẠI khách ĐANG LÀM cho NV khác (user 2026-10-12).
             # Khách active, chưa chốt/chưa hủy → rải CÂN BẰNG (theo tải hiện tại) cho
@@ -892,8 +901,22 @@ class ResUsers(models.Model):
             or caller.has_group('vd_crm_lead.vd_crm_group_team_leader')
         )
         if not allowed:
-            from odoo.exceptions import AccessError
             raise AccessError('Chỉ admin / quản lý mới được sửa nhân viên.')
+
+    def _vd_board_check_target(self, target=None, role=None):
+        """Admin toàn quyền. Trưởng nhóm / Giám đốc chỉ quản NV DƯỚI mình: không tự đổi vai trò của mình,
+        không cấp vai trò ngang/trên mình, không mở/sửa tài khoản ngang/trên mình (mật khẩu admin...)."""
+        caller = self.env.user   # bản sudo → xét quyền bằng nhóm, không bằng env.su của nó
+        if self.env.su or caller._is_admin():
+            return
+        my = _VD_ROLE_RANK.get(caller.vd_crm_role, 0)
+        if target and role == target.vd_crm_role:
+            role = None   # popup gửi lại vai trò cũ = không đổi
+        bad = bool(role) and (_VD_ROLE_RANK.get(role, my) >= my or bool(target and target.id == caller.id))
+        if target and target.id != caller.id:
+            bad = bad or target._is_admin() or _VD_ROLE_RANK.get(target.vd_crm_role, 0) >= my
+        if bad:
+            raise AccessError('Chỉ được quản lý nhân viên cấp dưới mình.')
 
     @api.model
     def vd_board_load_user(self, user_id):
@@ -903,6 +926,7 @@ class ResUsers(models.Model):
         u = self.sudo().with_context(active_test=False).browse(int(user_id))
         if not u.exists():
             return {}
+        self._vd_board_check_target(u)
         role_opts, team_opts = self._vd_board_role_team_options()
         return {
             'id': u.id,
@@ -939,7 +963,7 @@ class ResUsers(models.Model):
         """Tạo NV mới từ popup đơn giản. vals:
         {name, login, email, role, team, new_password}."""
         self._vd_board_check_manager()
-        from odoo.exceptions import UserError
+        self._vd_board_check_target(role=vals.get('role') or 'employee')
         name = (vals.get('name') or '').strip()
         login = (vals.get('login') or '').strip()
         pw = (vals.get('new_password') or '').strip()
@@ -970,11 +994,10 @@ class ResUsers(models.Model):
         """XÓA HẲN 1 NV — chỉ tài khoản CHƯA có dữ liệu. Còn khách / admin gốc /
         chính mình → chặn, khuyên dùng 'Cho nghỉ việc'."""
         self._vd_board_check_manager()
-        from odoo.exceptions import UserError
-        from odoo import SUPERUSER_ID
         u = self.sudo().with_context(active_test=False).browse(int(user_id))
         if not u.exists():
             return True
+        self._vd_board_check_target(u)
         if u.id in (SUPERUSER_ID, self.env.uid):
             raise UserError('Không thể xóa tài khoản admin gốc hoặc chính bạn.')
         n = self.env['crm.lead'].sudo().with_context(active_test=False).search_count(
@@ -999,8 +1022,8 @@ class ResUsers(models.Model):
         self._vd_board_check_manager()
         u = self.sudo().with_context(active_test=False).browse(int(user_id))
         if not u.exists():
-            from odoo.exceptions import UserError
             raise UserError('Không tìm thấy nhân viên.')
+        self._vd_board_check_target(u, vals.get('role'))
         write_vals = {}
         if 'name' in vals:
             write_vals['name'] = (vals.get('name') or '').strip()
@@ -1017,7 +1040,6 @@ class ResUsers(models.Model):
         pw = (vals.get('new_password') or '').strip()
         if pw:
             if len(pw) < 6:
-                from odoo.exceptions import UserError
                 raise UserError('Mật khẩu mới tối thiểu 6 ký tự.')
             # Đặt mật khẩu + LƯU LẠI bản admin cấp để admin xem lại (user 2026-09-05).
             u.write({'password': pw, 'vd_admin_set_password': pw})

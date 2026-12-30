@@ -1,6 +1,6 @@
 {
     'name': 'VD CRM Lead',
-    'version': '18.0.9.363.0',
+    'version': '18.0.9.364.0',
     'category': 'Sales/CRM',
     'summary': 'Mở rộng Odoo CRM: 7 stages tuỳ chỉnh, dashboard NV, tỉ lệ chốt heuristic, Stringee click-to-call',
     'author': 'VINADUY',
@@ -138,6 +138,8 @@
             'vd_crm_lead/static/src/scss/vd_lead_card.scss',
             'vd_crm_lead/static/src/scss/responsive_overrides.scss',
             'vd_crm_lead/static/src/scss/fb_chat.scss',
+            # Trang "Cài đặt" (bánh răng) kiểu mới + các trang con (pages/)
+            'vd_crm_lead/static/src/vd_set/**/*',
         ],
     },
     'post_init_hook': '_post_init_hook',

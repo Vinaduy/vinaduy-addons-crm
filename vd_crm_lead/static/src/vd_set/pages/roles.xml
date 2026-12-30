@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="vd_crm_lead.VdSetRoles">
+        <section class="o_vd_ov_card">
+            <div t-if="!state.roles" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+            <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_set_roles">
+                <thead><tr>
+                    <th>Vị trí</th><th>Nhân viên</th><th>Phạm vi xem KH</th>
+                    <th t-foreach="FLAGS" t-as="fl" t-key="fl[0]"><t t-esc="fl[1]"/></th>
+                    <th class="o_vd_set_roles_key">Chuyển KH</th>
+                    <th>Ghi chú</th>
+                </tr></thead>
+                <tbody>
+                    <t t-foreach="state.roles" t-as="r" t-key="r.id">
+                        <tr>
+                            <td>
+                                <input type="text" class="o_vd_set_in o_vd_set_roles_name" t-att-value="r.name"
+                                       t-on-change="(ev) => this.onText(r, 'name', ev)"/>
+                                <small class="o_vd_ov_sub"><t t-esc="r.group_id and r.group_id[1]"/></small>
+                            </td>
+                            <td>
+                                <button type="button" t-att-class="'o_vd_set_tag' + (state.open[r.id] ? ' o_on' : '')"
+                                        t-on-click="() => this.toggleOpen(r)">
+                                    <t t-esc="members(r).length"/> người <i t-att-class="'o_vd_ic o_vd_ic_chevd' + (state.open[r.id] ? ' o_vd_set_up' : '')"/>
+                                </button>
+                            </td>
+                            <td>
+                                <div class="o_vd_ov_seg">
+                                    <button type="button" t-foreach="SCOPES" t-as="sc" t-key="sc[0]"
+                                            t-att-class="'o_vd_ov_seg_it' + (r.scope === sc[0] ? ' o_active' : '')"
+                                            t-on-click="() => this.setField(r, 'scope', sc[0])"><t t-esc="sc[1]"/></button>
+                                </div>
+                            </td>
+                            <td t-foreach="FLAGS" t-as="fl" t-key="fl[0]">
+                                <label class="o_vd_set_sw o_sm">
+                                    <input type="checkbox" t-att-checked="r[fl[0]]" t-on-change="(ev) => this.setField(r, fl[0], ev.target.checked)"/><i/>
+                                </label>
+                            </td>
+                            <td class="o_vd_set_roles_key">
+                                <label class="o_vd_set_sw" t-att-title="isAdminRow(r) ? 'Admin luôn được chuyển KH' : false">
+                                    <input type="checkbox" t-att-checked="isAdminRow(r) or r.can_reassign_lead" t-att-disabled="isAdminRow(r)"
+                                           t-on-change="(ev) => this.setField(r, 'can_reassign_lead', ev.target.checked)"/><i/>
+                                </label>
+                            </td>
+                            <td>
+                                <input type="text" class="o_vd_set_in" t-att-value="r.note or ''" placeholder="Ghi chú..."
+                                       t-att-title="r.note or false" t-on-change="(ev) => this.onText(r, 'note', ev)"/>
+                            </td>
+                        </tr>
+                        <tr t-if="state.open[r.id]" class="o_vd_set_roles_mem">
+                            <td t-att-colspan="FLAGS.length + 5">
+                                <div class="o_vd_set_roles_list">
+                                    <span t-if="!members(r).length" class="o_vd_set_help">Chưa có ai giữ vị trí này.</span>
+                                    <div t-foreach="members(r)" t-as="u" t-key="u.id" class="o_vd_set_roles_u">
+                                        <b><t t-esc="u.name"/></b>
+                                        <span t-if="u.vd_team" class="o_vd_ov_tag"><t t-esc="u.vd_team"/></span>
+                                        <select class="o_vd_set_in" t-att-disabled="locked(u) or state.busy"
+                                                t-att-title="locked(u) ? 'Không đổi vị trí của chính mình / admin gốc' : 'Đổi vị trí'"
+                                                t-on-change="(ev) => this.setRole(u, ev.target.value, ev)">
+                                            <option t-foreach="state.roleSel" t-as="o" t-key="o[0]" t-att-value="o[0]"
+                                                    t-att-selected="o[0] === u.vd_crm_role"><t t-esc="o[1]"/></option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <select class="o_vd_set_in o_vd_set_roles_add" t-att-disabled="state.busy" t-on-change="(ev) => this.onAdd(r, ev)">
+                                    <option value="">+ Thêm nhân viên vào vị trí này...</option>
+                                    <option t-foreach="others(r)" t-as="u" t-key="u.id" t-att-value="u.id"><t t-esc="u.name"/></option>
+                                </select>
+                            </td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table></div>
+            <p class="o_vd_set_hint o_vd_set_hint_b">
+                Chỉ <b>Chuyển KH</b> có tác dụng ngay khi bật/tắt. Xem / Thêm / Sửa / Xoá / Phạm vi là mô tả chính sách —
+                quyền thật do hệ thống cài sẵn theo vị trí. Admin và bộ phận Lọc số luôn được chuyển KH.
+                Người khác thấy thay đổi sau khi tải lại trang (F5).
+                <t t-if="outside.length"> Ngoài 4 vị trí (CTV / Chấm công): <t t-esc="outside.length"/> người.</t>
+            </p>
+        </section>
+    </t>
+</templates>

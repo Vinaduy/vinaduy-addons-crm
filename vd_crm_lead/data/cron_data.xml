@@ -158,7 +158,11 @@
             <field name="user_id" ref="base.user_root"/>
         </record>
 
-        <!-- Seed cấu hình HẠN XỬ LÝ (admin chỉnh sau qua menu Cài đặt) -->
+    </data>
+
+    <!-- Seed cấu hình: noupdate=1 → CHỈ chạy lúc cài module, -u không ghi đè giá trị admin chỉnh ở Cài đặt chung. -->
+    <data noupdate="1">
+        <!-- Seed cấu hình HẠN XỬ LÝ -->
         <function model="ir.config_parameter" name="set_param" eval="('vd_crm_lead.problem_deadline_days', '7')"/>
         <function model="ir.config_parameter" name="set_param" eval="('vd_crm_lead.problem_extension_days', '7')"/>
         <function model="ir.config_parameter" name="set_param" eval="('vd_crm_lead.problem_extension_max', '3')"/>
@@ -174,6 +178,9 @@
         <function model="ir.config_parameter" name="set_param"
                   eval="('vd_crm_lead.holidays', '2026-01-01,2026-02-15,2026-02-16,2026-02-17,2026-02-18,2026-02-19,2026-02-20,2026-02-21,2026-04-26,2026-04-30,2026-05-01,2026-09-02')"/>
 
+    </data>
+
+    <data noupdate="0">
         <!-- BOOTSTRAP 1 LẦN: ép đăng xuất toàn bộ NV + buộc đổi mật khẩu (user spec
              2026-06-18). Guard bằng param security_bootstrap_v1 nên chỉ chạy 1 lần. -->
         <function model="res.users" name="_vd_security_bootstrap"/>

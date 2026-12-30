@@ -35,7 +35,7 @@ class VdQuoteTemplateCategory(models.Model):
 
     @api.depends()
     def _compute_template_count(self):
-        Tpl = self.env['vd.quote.template']
+        Tpl = self.env['vd.quote.template'].with_context(active_test=True)   # chỉ mẫu đang dùng
         for rec in self:
             rec.template_count = Tpl.search_count([('category_id', '=', rec.id)])
 

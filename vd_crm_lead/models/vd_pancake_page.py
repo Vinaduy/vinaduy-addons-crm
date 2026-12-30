@@ -9,6 +9,7 @@ webhook_secret (UUID4). Khi Pancake gửi event 'messaging' tới URL có secret
 khớp, controller sẽ tạo crm.lead và auto-assign round-robin cho NV còn
 được nhận Pancake (vd_can_receive_pancake = True).
 """
+import base64
 import json
 import logging
 import re
@@ -59,31 +60,29 @@ class VdPancakePage(models.Model):
              'Instagram → (Instagram), Zalo → (Zalo), Khác → (Pancake).',
     )
 
+    @staticmethod
+    def _vd_jwt_page_id(token):
+        """page_id thật lấy từ JWT của token. Payload Pancake: {"id": "...", "timestamp": ...}.
+        id này là page_id để gọi REST API, có thể khác slug trong URL. Token không phải JWT → False."""
+        parts = (token or '').split('.')
+        if len(parts) < 2:
+            return False
+        try:
+            payload = json.loads(base64.urlsafe_b64decode(parts[1] + '=' * (-len(parts[1]) % 4)))
+            return str(payload.get('id') or '') or False
+        except Exception:
+            return False
+
     @api.onchange('page_access_token')
     def _onchange_token_extract_page_id(self):
-        """Auto-extract page_id thực từ JWT khi admin paste token.
-        Pancake JWT payload có format: {"id": "...", "timestamp": ...}
-        — id này là page_id để gọi REST API (có thể khác với slug trong URL).
-        """
-        if not self.page_access_token:
-            return
-        import base64
-        parts = self.page_access_token.split('.')
-        if len(parts) < 2:
-            return
-        try:
-            payload_b64 = parts[1] + '==' * (4 - len(parts[1]) % 4)
-            payload = json.loads(base64.urlsafe_b64decode(payload_b64))
-            jwt_id = payload.get('id')
-            if jwt_id and self.page_id != jwt_id:
-                self.page_id = jwt_id
-                return {'warning': {
-                    'title': 'Page ID đã tự cập nhật',
-                    'message': 'Page ID lấy từ JWT token: %s (khác với giá trị bạn nhập). '
-                               'Đây là page_id chính xác cho API Pancake.' % jwt_id,
-                }}
-        except Exception:
-            pass
+        jwt_id = self._vd_jwt_page_id(self.page_access_token)
+        if jwt_id and self.page_id != jwt_id:
+            self.page_id = jwt_id
+            return {'warning': {
+                'title': 'Page ID đã tự cập nhật',
+                'message': 'Page ID lấy từ JWT token: %s (khác với giá trị bạn nhập). '
+                           'Đây là page_id chính xác cho API Pancake.' % jwt_id,
+            }}
 
     @api.onchange('page_id')
     def _onchange_page_id_detect_platform(self):
@@ -145,7 +144,17 @@ class VdPancakePage(models.Model):
         for vals in vals_list:
             if not vals.get('webhook_secret'):
                 vals['webhook_secret'] = secrets.token_urlsafe(24)
+            # Ghi thẳng qua ORM (trang Cài đặt mới) không chạy onchange → tự sửa page_id theo token ở đây.
+            jwt_id = self._vd_jwt_page_id(vals.get('page_access_token'))
+            if jwt_id:
+                vals['page_id'] = jwt_id
         return super().create(vals_list)
+
+    def write(self, vals):
+        jwt_id = self._vd_jwt_page_id(vals.get('page_access_token'))
+        if jwt_id:
+            vals = dict(vals, page_id=jwt_id)
+        return super().write(vals)
 
     @api.depends('webhook_secret')
     def _compute_webhook_url(self):

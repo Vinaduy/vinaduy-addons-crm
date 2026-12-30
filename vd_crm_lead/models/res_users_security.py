@@ -148,7 +148,8 @@ class ResUsersSecurity(models.Model):
         return True
 
     def _vd_is_security_admin(self):
-        return bool(self.env.su or self._is_superuser()
+        # self = user cần kiểm. KHÔNG xét self.env.su: env.user luôn là bản sudo (ai gọi cũng su=True).
+        return bool(self._is_superuser() or self._is_system()
                     or self.has_group('vd_crm_lead.vd_crm_group_admin'))
 
     # ---- Mở wizard xem mật khẩu (cần re-auth) ----

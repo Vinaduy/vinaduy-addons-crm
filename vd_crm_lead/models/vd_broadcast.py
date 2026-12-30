@@ -70,9 +70,11 @@ class VdBroadcastCampaign(models.Model):
             c.vd_progress_pct = int(round(c.done_count * 100.0 / c.target_count)) \
                 if c.target_count else 0
 
-    def _vd_is_admin(self):
-        return (self.env.user.has_group('base.group_system')
-                or self.env.user.has_group('vd_crm_lead.vd_crm_group_admin'))
+    def _vd_can_manage(self):
+        # Cùng nhóm với menu + ACL + route tải media: admin và quản lý (Giám đốc).
+        u = self.env.user
+        return (u.has_group('base.group_system') or u.has_group('vd_crm_lead.vd_crm_group_admin')
+                or u.has_group('sales_team.group_sale_manager'))
 
     def _vd_target_users(self):
         """NV áp dụng chiến dịch. Trống -> toàn bộ NV nội bộ (trừ admin)."""
@@ -85,8 +87,8 @@ class VdBroadcastCampaign(models.Model):
 
     # ---- Nút BẮT ĐẦU CHIẾN DỊCH (bật ngay): đặt giờ bắt đầu = bây giờ ----
     def action_start_now(self):
-        if not self._vd_is_admin():
-            raise AccessError('Chỉ admin được bật chiến dịch.')
+        if not self._vd_can_manage():
+            raise AccessError('Chỉ admin / quản lý được bật chiến dịch.')
         for c in self:
             c.write({'active': True, 'start_datetime': fields.Datetime.now()})
             c.report_ids.unlink()
@@ -99,8 +101,8 @@ class VdBroadcastCampaign(models.Model):
         (kể cả đang giang dở, chưa báo cáo) được THẢ: popup tự đóng ở lần poll kế
         (≤60s), thoát vào CRM bình thường mà không cần tuân quy định nào.
         Đồng thời GHI NHẬN NV không thực hiện vào 'Báo cáo nhân viên'."""
-        if not self._vd_is_admin():
-            raise AccessError('Chỉ admin được kết thúc chiến dịch.')
+        if not self._vd_can_manage():
+            raise AccessError('Chỉ admin / quản lý được kết thúc chiến dịch.')
         self._vd_flag_missing_reports()
         self.write({'active': False})
         return True
@@ -210,12 +212,12 @@ class VdBroadcastCampaign(models.Model):
 
     @api.model
     def vd_media_unlink(self, campaign_id, attachment_id):
-        if not self._vd_is_admin() and not self.env.user.has_group(
-                'sales_team.group_sale_manager'):
+        if not self._vd_can_manage():
             raise AccessError('Không có quyền xoá.')
         camp = self.sudo().browse(int(campaign_id))
-        att = self.env['ir.attachment'].sudo().browse(int(attachment_id))
-        if camp.exists() and att.exists():
+        # Chỉ xoá file THUỘC chiến dịch này (sudo unlink không được chạm attachment khác).
+        att = camp.exists() and camp.attachment_ids.filtered(lambda a: a.id == int(attachment_id))
+        if att:
             camp.write({'attachment_ids': [(3, att.id)]})
             att.unlink()
         return camp._vd_att_dicts() if camp.exists() else []

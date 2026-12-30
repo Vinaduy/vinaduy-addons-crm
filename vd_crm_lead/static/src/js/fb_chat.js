@@ -24,6 +24,7 @@ const POLL_MS = 7000;
 export class VdFbChat extends Component {
     static template = "vd_crm_lead.FbChat";
     static props = ["*"];
+    kinds = [["", "Tất cả"], ["message", "Tin nhắn"], ["comment", "Bình luận"]];
 
     setup() {
         this.orm = useService("orm");
@@ -36,6 +37,7 @@ export class VdFbChat extends Component {
             loading: true,
             pages: [],
             pageFilter: null,        // id page đang lọc | null = tất cả
+            kind: "",                // "" tất cả | "message" tin nhắn | "comment" bình luận
             conversations: [],
             activeId: null,
             messages: [],
@@ -67,14 +69,20 @@ export class VdFbChat extends Component {
 
     // ---------- Tải dữ liệu ----------
     get convDomain() {
-        return this.state.pageFilter ? [["page_id", "=", this.state.pageFilter]] : [];
+        const dom = this.state.pageFilter ? [["page_id", "=", this.state.pageFilter]] : [];
+        if (this.state.kind) dom.push(["kind", "=", this.state.kind]);
+        return dom;
     }
 
     async loadConversations() {
-        this.state.conversations = await this.orm.searchRead(
+        // poll 7s cũ (lọc cũ) về SAU lần tải theo lọc mới → bỏ, không đè danh sách.
+        const req = (this._convReq = (this._convReq || 0) + 1);
+        const rows = await this.orm.searchRead(
             "vd.fb.conversation", this.convDomain, CONV_FIELDS,
             { order: "last_message_at desc, id desc", limit: 200 },
         );
+        if (req !== this._convReq) return;
+        this.state.conversations = rows;
         // giữ lựa chọn cũ nếu còn, nếu không chọn hội thoại đầu
         if (!this.state.conversations.some((c) => c.id === this.state.activeId)) {
             this.state.activeId = this.state.conversations.length
@@ -85,14 +93,17 @@ export class VdFbChat extends Component {
     }
 
     async loadMessages() {
-        if (!this.state.activeId) {
+        const id = this.state.activeId;
+        if (!id) {
             this.state.messages = [];
             return;
         }
-        this.state.messages = await this.orm.searchRead(
-            "vd.fb.message", [["conversation_id", "=", this.state.activeId]], MSG_FIELDS,
+        const msgs = await this.orm.searchRead(
+            "vd.fb.message", [["conversation_id", "=", id]], MSG_FIELDS,
             { order: "sent_at asc, id asc", limit: 500 },
         );
+        if (id !== this.state.activeId) return;   // đã chọn hội thoại khác trong lúc tải
+        this.state.messages = msgs;
         this._needScroll = true;
     }
 
@@ -124,6 +135,12 @@ export class VdFbChat extends Component {
 
     async setPageFilter(val) {
         this.state.pageFilter = val ? parseInt(val, 10) : null;
+        this.state.activeId = null;
+        await this.loadConversations();
+    }
+
+    async setKind(kind) {
+        this.state.kind = kind;
         this.state.activeId = null;
         await this.loadConversations();
     }

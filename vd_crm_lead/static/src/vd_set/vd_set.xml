@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Trang "Cài đặt" (bánh răng): lưới thẻ theo nhóm; trang con hiện ngay tại chỗ. -->
+    <t t-name="vd_crm_lead.VdSettings">
+        <div class="o_vd_set">
+            <t t-set="pg" t-value="page"/>
+            <t t-if="pg">
+                <nav class="o_vd_set_crumb">
+                    <button type="button" class="o_vd_set_crumb_back" t-on-click="() => this.open(null)">
+                        <i class="o_vd_ic o_vd_ic_chev o_flip"/>Cài đặt
+                    </button>
+                    <i class="o_vd_ic o_vd_ic_chev o_vd_set_crumb_sep"/>
+                    <span class="o_vd_set_crumb_cur"><t t-esc="pg.title"/></span>
+                </nav>
+                <t t-component="pg.component" t-props="pg.props or {}" t-key="pg.key"/>
+            </t>
+            <t t-else="">
+                <section t-foreach="groups" t-as="g" t-key="g.k" class="o_vd_set_grp">
+                    <div class="o_vd_set_grp_tt"><t t-esc="g.l"/></div>
+                    <div class="o_vd_set_cards">
+                        <button type="button" t-foreach="g.items" t-as="it" t-key="it.key"
+                                t-att-class="'o_vd_set_card' + (it.danger ? ' o_danger' : '')"
+                                t-on-click="() => this.open(it)">
+                            <span class="o_vd_set_card_ic"><i t-att-class="'o_vd_ic o_vd_ic_' + (it.icon or 'doc')"/></span>
+                            <span class="o_vd_set_card_tx">
+                                <b><t t-esc="it.title"/></b>
+                                <small t-if="it.desc"><t t-esc="it.desc"/></small>
+                            </span>
+                            <i class="o_vd_ic o_vd_ic_chev o_vd_set_card_go"/>
+                        </button>
+                    </div>
+                </section>
+            </t>
+        </div>
+    </t>
+
+    <!-- Trang tự viết có sẵn (client action) nhúng vào khung. -->
+    <t t-name="vd_crm_lead.VdSetClient">
+        <div t-att-class="'o_vd_set_client ' + (props.cls or '')">
+            <t t-if="Comp" t-component="Comp" action="fakeAction" actionId="0" className="''" updateActionState="() => {}"/>
+            <div t-else="" class="o_vd_ov_empty">Không mở được trang này.</div>
+        </div>
+    </t>
+
+    <!-- Bảng ma trận: dòng = hạng mục, cột = bản ghi cố định (vd 3 vùng) -->
+    <t t-name="vd_crm_lead.VdSetMatrix">
+        <section class="o_vd_ov_card o_vd_set_mx">
+            <div class="o_vd_ov_card_head">
+                <p t-if="props.hint" class="o_vd_set_hint o_vd_set_mx_hint"><t t-esc="props.hint"/></p>
+                <div t-if="state.canWrite" class="o_vd_ov_chips">
+                    <button type="button" class="o_vd_set_b" t-att-class="{o_dim: !nChanged}" t-att-disabled="state.busy" t-on-click="() => this.reset()">Huỷ thay đổi</button>
+                    <button type="button" class="o_vd_set_b o_pri" t-att-class="{o_dim: !nChanged}" t-att-disabled="state.busy" t-on-click="() => this.save()">
+                        <i class="o_vd_ic o_vd_ic_save"/>Lưu thay đổi<t t-if="nChanged"> (<t t-esc="nChanged"/>)</t>
+                    </button>
+                </div>
+                <span t-elif="state.recs" class="o_vd_ov_tag o_warn">Chỉ xem — bạn không có quyền sửa</span>
+            </div>
+            <div t-if="!state.recs" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+            <div t-elif="!state.recs.length" class="o_vd_ov_empty">Chưa có dữ liệu.</div>
+            <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_set_mxt">
+                <thead><tr>
+                    <th>Hạng mục</th>
+                    <th t-foreach="state.recs" t-as="rec" t-key="rec.id"><t t-esc="colLabel(rec)"/></th>
+                </tr></thead>
+                <tbody>
+                    <t t-foreach="props.sections" t-as="s" t-key="s_index">
+                        <tr class="o_vd_set_mx_sec">
+                            <td t-att-colspan="state.recs.length + 1"><b><t t-esc="s.t"/></b><small t-if="s.hint"><t t-esc="s.hint"/></small></td>
+                        </tr>
+                        <tr t-foreach="s.rows" t-as="row" t-key="row.f">
+                            <td class="o_vd_set_mx_lbl"><t t-esc="row.l"/></td>
+                            <td t-foreach="state.recs" t-as="rec" t-key="rec.id">
+                                <textarea t-if="row.fmt === 'text'" rows="3"
+                                          t-att-class="'o_vd_set_in' + (changed(rec, row.f) ? ' o_chg' : '')"
+                                          t-att-placeholder="row.ph or false" t-att-value="shown(rec, row, row.f)"
+                                          t-att-disabled="!state.canWrite" t-on-change="(ev) => this.onCell(rec, row, row.f, ev)"/>
+                                <span t-else="" class="o_vd_set_mx_cell">
+                                    <input type="text" inputmode="decimal" t-att-class="'o_vd_set_in o_num' + (changed(rec, row.f) ? ' o_chg' : '')"
+                                           t-att-value="shown(rec, row, row.f)" t-att-disabled="!state.canWrite"
+                                           t-on-change="(ev) => this.onCell(rec, row, row.f, ev)"/>
+                                    <t t-if="row.f2">
+                                        <i>–</i>
+                                        <input type="text" inputmode="decimal" t-att-class="'o_vd_set_in o_num' + (changed(rec, row.f2) ? ' o_chg' : '')"
+                                               t-att-value="shown(rec, row, row.f2)" t-att-disabled="!state.canWrite"
+                                               t-on-change="(ev) => this.onCell(rec, row, row.f2, ev)"/>
+                                    </t>
+                                    <em t-if="row.unit"><t t-esc="row.unit"/></em>
+                                </span>
+                            </td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table></div>
+            <p t-if="props.foot" class="o_vd_set_hint o_vd_set_hint_b"><t t-esc="props.foot"/></p>
+        </section>
+    </t>
+
+    <!-- Bảng + trang sửa dùng chung cho model cấu hình -->
+    <t t-name="vd_crm_lead.VdSetCrud">
+        <section class="o_vd_ov_card o_vd_set_crud">
+            <t t-if="state.rec" t-call="vd_crm_lead.VdSetForm"/>
+            <t t-else="" t-call="vd_crm_lead.VdSetList"/>
+        </section>
+    </t>
+
+    <t t-name="vd_crm_lead.VdSetList">
+        <div class="o_vd_ov_card_head">
+            <span t-if="state.rows" class="o_vd_ov_pill"><t t-esc="state.total"/> <t t-esc="props.unit or 'dòng'"/></span>
+            <div t-if="props.filters" class="o_vd_ov_seg">
+                <button type="button" t-foreach="props.filters" t-as="fl" t-key="fl.k"
+                        t-att-class="'o_vd_ov_seg_it' + (state.filter === fl.k ? ' o_active' : '')"
+                        t-on-click="() => this.setFilter(fl.k)"><t t-esc="fl.l"/></button>
+            </div>
+            <div class="o_vd_ov_chips">
+                <input t-if="props.search" type="text" class="o_vd_ov_find" t-att-placeholder="props.searchPh or 'Tìm...'"
+                       t-att-value="state.q" t-on-input="(ev) => this.onQ(ev)"/>
+                <button type="button" t-foreach="props.headActions or []" t-as="a" t-key="a_index"
+                        t-att-class="'o_vd_set_b' + (a.cls ? ' ' + a.cls : '')" t-att-disabled="state.busy"
+                        t-on-click="() => this.runAction(a)"><t t-esc="a.l"/></button>
+                <button t-if="canCreate" type="button" class="o_vd_set_b o_pri" t-on-click="() => this.openRec(null)">
+                    <i class="o_vd_ic o_vd_ic_plus"/><t t-esc="props.addLabel or 'Thêm mới'"/>
+                </button>
+            </div>
+        </div>
+        <p t-if="props.hint" class="o_vd_set_hint"><t t-esc="props.hint"/></p>
+        <div t-if="!state.rows" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+        <div t-elif="!shownRows.length" class="o_vd_ov_empty">
+            <t t-esc="state.q ? 'Không có dòng khớp ô tìm.' : (props.empty or 'Chưa có dữ liệu.')"/>
+        </div>
+        <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_ov_tbl_l o_vd_set_tbl">
+            <thead><tr>
+                <th t-foreach="cols" t-as="c" t-key="c.f" t-att-style="c.w ? 'width:' + c.w : false"
+                    t-att-class="c.r ? 'o_r' : false"><t t-esc="c.l"/></th>
+                <th t-if="hasRowBtns" class="o_r"/>
+            </tr></thead>
+            <tbody>
+                <tr t-foreach="shownRows" t-as="r" t-key="r.id"
+                    t-att-class="(props.form ? 'o_link' : '') + (r.active === false ? ' o_done' : '')"
+                    t-on-click="() => this.openRec(r)">
+                    <td t-foreach="cols" t-as="c" t-key="c.f" t-att-class="c.r ? 'o_r' : false">
+                        <span t-if="c.edit" class="o_vd_set_cell" t-on-click.stop="() => {}">
+                            <t t-call="vd_crm_lead.VdSetInput">
+                                <t t-set="fd" t-value="c"/><t t-set="v" t-value="r[c.f]"/><t t-set="row" t-value="r"/>
+                            </t>
+                        </span>
+                        <t t-elif="c.badge">
+                            <span t-if="txt(r, c)" t-att-class="'o_vd_ov_stage ' + c.badge(r[c.f], r)"><t t-esc="txt(r, c)"/></span>
+                        </t>
+                        <t t-else=""><t t-esc="txt(r, c)"/>
+                            <small t-if="c.sub and c.sub(r)" class="o_vd_ov_sub"><t t-esc="c.sub(r)"/></small>
+                        </t>
+                    </td>
+                    <td t-if="hasRowBtns" class="o_r o_vd_ov_nowrap" t-on-click.stop="() => {}">
+                        <button type="button" t-foreach="rowActs(r)" t-as="a" t-key="a_index"
+                                t-att-class="'o_vd_ov_act ' + (a.cls or 'o_ok')" t-att-disabled="state.busy"
+                                t-on-click="() => this.runAction(a, r)"><t t-esc="a.l"/></button>
+                        <button t-if="canDelete and props.delInList" type="button" class="o_vd_ov_act o_del"
+                                t-on-click="() => this.del(r)">Xoá</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table></div>
+        <div t-if="pages &gt; 1" class="o_vd_ov_pager">
+            <span><t t-esc="state.page * props.limit + 1"/>–<t t-esc="state.page * props.limit + state.rows.length"/> / <t t-esc="state.total"/></span>
+            <button type="button" class="o_vd_ov_ib o_vd_ov_ib_sm" title="Trang trước" t-att-disabled="!state.page"
+                    t-on-click="() => this.go(-1)"><i class="o_vd_ic o_vd_ic_chev o_flip"/></button>
+            <button type="button" class="o_vd_ov_ib o_vd_ov_ib_sm" title="Trang sau" t-att-disabled="state.page + 1 &gt;= pages"
+                    t-on-click="() => this.go(1)"><i class="o_vd_ic o_vd_ic_chev"/></button>
+        </div>
+    </t>
+
+    <t t-name="vd_crm_lead.VdSetForm">
+        <div class="o_vd_set_fhead">
+            <button t-if="!props.resId and !props.transient" type="button" class="o_vd_set_b" t-on-click="() => this.back()">
+                <i class="o_vd_ic o_vd_ic_chev o_flip"/>Danh sách
+            </button>
+            <span class="o_vd_set_ftt"><t t-esc="recTitle"/></span>
+            <div class="o_vd_ov_chips">
+                <t t-if="state.rec.id">
+                    <button type="button" t-foreach="rowActs(state.rec)" t-as="a" t-key="a_index"
+                            t-att-class="'o_vd_set_b' + (a.cls === 'o_del' ? ' o_del' : '')" t-att-disabled="state.busy or state.dirty"
+                            t-att-title="state.dirty ? 'Lưu thay đổi trước' : false"
+                            t-on-click="() => this.runAction(a, state.rec)"><t t-esc="a.l"/></button>
+                    <button t-if="canDelete and !props.resId" type="button" class="o_vd_set_b o_del" t-on-click="() => this.del(state.rec)">
+                        <i class="o_vd_ic o_vd_ic_trash"/>Xoá
+                    </button>
+                </t>
+                <button type="button" class="o_vd_set_b o_pri" t-att-disabled="state.busy" t-on-click="() => this.save()">
+                    <i class="o_vd_ic o_vd_ic_save"/>Lưu
+                </button>
+            </div>
+        </div>
+        <div t-foreach="sections" t-as="s" t-key="s.key" class="o_vd_set_sec">
+            <h4 t-if="s.t" class="o_vd_set_sec_tt"><t t-esc="s.t"/></h4>
+            <p t-if="s.hint" class="o_vd_set_hint"><t t-esc="s.hint"/></p>
+            <div t-if="s.fds.length" class="o_vd_set_grid">
+                <t t-foreach="s.fds" t-as="fd" t-key="fd.f">
+                    <div t-if="!fd.show_if or fd.show_if(state.draft)"
+                         t-att-class="'o_vd_set_fld' + (fd.wide or fd.type === 'text' or fd.type === 'html' or fd.type === 'many2many' or fd.type === 'binary' ? ' o_wide' : '')">
+                        <span class="o_vd_set_lbl"><t t-esc="fd.l"/><b t-if="fd.req and !fd.ro"> *</b></span>
+                        <t t-call="vd_crm_lead.VdSetInput"><t t-set="v" t-value="state.draft[fd.f]"/></t>
+                        <small t-if="fd.help" class="o_vd_set_help"><t t-esc="fd.help"/></small>
+                    </div>
+                </t>
+            </div>
+            <t t-if="s.comp">
+                <p t-if="!state.rec.id" class="o_vd_set_hint">Bấm Lưu trước, rồi mới thêm được phần này.</p>
+                <t t-else="" t-component="s.comp" t-props="s.compProps(state.rec)"/>
+            </t>
+            <t t-if="s.o2m">
+                <t t-set="o" t-value="s.o2m"/>
+                <p t-if="!state.rec.id" class="o_vd_set_hint">Bấm Lưu trước, rồi nhập bảng bên dưới.</p>
+                <t t-else="">
+                    <div t-if="(state.lines[o.f] or []).length" class="o_vd_ov_tblwrap">
+                        <table class="o_vd_ov_tbl o_vd_ov_tbl_l o_vd_set_tbl o_vd_set_lines">
+                            <thead><tr>
+                                <th t-foreach="o.cols" t-as="c" t-key="c.f" t-att-style="c.w ? 'width:' + c.w : false"><t t-esc="c.l"/></th>
+                                <th t-if="!o.ro and o.del !== false" class="o_r"/>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.lines[o.f]" t-as="ln" t-key="ln.id" t-att-class="o.rowCls ? o.rowCls(ln) : false">
+                                    <td t-foreach="o.cols" t-as="c" t-key="c.f">
+                                        <t t-if="o.ro"><t t-esc="txt(ln, c)"/></t>
+                                        <t t-else="" t-call="vd_crm_lead.VdSetInput">
+                                            <t t-set="fd" t-value="c"/><t t-set="v" t-value="lineVal(ln, c)"/>
+                                            <t t-set="line" t-value="{ o2m: o, row: ln }"/>
+                                        </t>
+                                    </td>
+                                    <td t-if="!o.ro and o.del !== false" class="o_r">
+                                        <button type="button" class="o_vd_set_x" title="Xoá dòng" t-on-click="() => this.lineDel(o, ln)">×</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p t-else="" class="o_vd_set_hint"><t t-esc="o.empty or 'Chưa có dòng nào.'"/></p>
+                    <button t-if="!o.ro and o.add !== false" type="button" class="o_vd_set_b" t-on-click="() => this.lineAdd(o)">
+                        <i class="o_vd_ic o_vd_ic_plus"/><t t-esc="o.addLabel or 'Thêm dòng'"/>
+                    </button>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <!-- 1 ô nhập. Biến: fd (mô tả trường), v (giá trị), row (dòng bảng — sửa trong bảng),
+         line ({o2m, row} — bảng dòng); không có row/line = trang sửa (draft). -->
+    <t t-name="vd_crm_lead.VdSetInput">
+        <t t-set="tp" t-value="fd.type"/>
+        <span t-if="fd.ro" class="o_vd_set_ro"><t t-esc="roTxt(fd, row, line)"/>
+            <button t-if="fd.copy and roTxt(fd, row, line)" type="button" class="o_vd_set_copy" title="Chép"
+                    t-on-click.stop="() => this.copy(roTxt(fd, row, line))"><i class="o_vd_ic o_vd_ic_copy"/></button>
+        </span>
+        <input t-elif="fd.secret" type="password" class="o_vd_set_in" autocomplete="new-password"
+               t-att-placeholder="state.rec and state.rec['__has_' + fd.f] ? '•••••• đã lưu — nhập để đổi' : 'Chưa nhập'"
+               t-att-value="v or ''" t-on-change="(ev) => this.onIn(fd, ev, row, line)"/>
+        <label t-elif="tp === 'boolean'" class="o_vd_set_sw">
+            <input type="checkbox" t-att-checked="v" t-on-change="(ev) => this.onIn(fd, ev, row, line)"/><i/>
+        </label>
+        <select t-elif="tp === 'selection'" class="o_vd_set_in" t-on-change="(ev) => this.onIn(fd, ev, row, line)">
+            <option t-if="!fd.req" value="" t-att-selected="!v"><t t-esc="fd.none or '—'"/></option>
+            <option t-foreach="fd.sel" t-as="o" t-key="o[0]" t-att-value="o[0]" t-att-selected="o[0] === v"><t t-esc="o[1]"/></option>
+        </select>
+        <select t-elif="tp === 'many2one'" class="o_vd_set_in" t-on-change="(ev) => this.onIn(fd, ev, row, line)">
+            <option value="" t-att-selected="!v">—</option>
+            <option t-foreach="m2oOpts(fd, v)" t-as="o" t-key="o[0]" t-att-value="o[0]" t-att-selected="o[0] === v"><t t-esc="o[1]"/></option>
+        </select>
+        <div t-elif="tp === 'many2many'" class="o_vd_set_tags">
+            <button type="button" t-foreach="state.opts[fd.rel] or []" t-as="o" t-key="o[0]"
+                    t-att-class="'o_vd_set_tag' + (tagOn(fd, v, o[0]) ? ' o_on' : '')"
+                    t-on-click="() => this.onTag(fd, o[0])"><t t-esc="o[1]"/></button>
+            <span t-if="!(state.opts[fd.rel] or []).length" class="o_vd_set_help">Chưa có lựa chọn nào.</span>
+        </div>
+        <textarea t-elif="tp === 'text' or tp === 'html'" class="o_vd_set_in" t-att-rows="fd.rows or 3"
+                  t-att-placeholder="fd.ph or false" t-att-value="inVal(fd, v)"
+                  t-on-change="(ev) => this.onIn(fd, ev, row, line)"/>
+        <div t-elif="tp === 'binary'" class="o_vd_set_file">
+            <img t-if="fd.img and imgSrc(fd, v)" class="o_vd_set_img" t-att-src="imgSrc(fd, v)" alt=""/>
+            <t t-if="v and !fd.img">
+                <a t-if="fileUrl(fd)" t-att-href="fileUrl(fd)" class="o_vd_ov_lnk" target="_blank">
+                    <i class="o_vd_ic o_vd_ic_down"/> <t t-esc="(fd.fn and state.draft[fd.fn]) or 'Tải file'"/>
+                </a>
+                <span t-else=""><i class="o_vd_ic o_vd_ic_doc"/> <t t-esc="(fd.fn and state.draft[fd.fn]) or 'File mới'"/> <small>(chưa lưu)</small></span>
+                <button type="button" class="o_vd_set_x" title="Bỏ file" t-on-click="() => this.clearFile(fd)">×</button>
+            </t>
+            <label class="o_vd_set_b o_up">
+                <i class="o_vd_ic o_vd_ic_upload"/><t t-esc="v ? 'Đổi file' : 'Chọn file'"/>
+                <input type="file" t-att-accept="fd.accept or false" t-on-change="(ev) => this.onFile(fd, ev)"/>
+            </label>
+        </div>
+        <input t-elif="tp === 'date'" type="date" class="o_vd_set_in" t-att-value="v or ''"
+               t-on-change="(ev) => this.onIn(fd, ev, row, line)"/>
+        <input t-elif="tp === 'datetime'" type="datetime-local" class="o_vd_set_in" t-att-value="inVal(fd, v)"
+               t-on-change="(ev) => this.onIn(fd, ev, row, line)"/>
+        <input t-else="" type="text" t-att-class="'o_vd_set_in' + (isNum(fd) ? ' o_num' : '')"
+               t-att-inputmode="isNum(fd) ? 'decimal' : false" t-att-value="inVal(fd, v)"
+               t-att-placeholder="fd.ph or false" t-on-change="(ev) => this.onIn(fd, ev, row, line)"/>
+    </t>
+</templates>

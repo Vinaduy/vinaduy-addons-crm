@@ -1,0 +1,362 @@
+/* =====================================================================
+   TRANG "CÀI ĐẶT" (bánh răng) — cùng bộ màu/khung với trang admin .o_vd_ov.
+   Tên lớp o_vd_set_*; nút KHÔNG dùng chữ "btn" trong tên (luật padding chung
+   button[class*="btn"]), không bắt đầu o_vd_dash / o_vd_kh (luật cỡ chữ 13px chung).
+   ===================================================================== */
+$vs-blue: #1d5fe0;
+$vs-navy: #0f1f3d;
+$vs-text: #1f2a44;
+$vs-muted: #7b8799;
+$vs-line: #e6ebf2;
+$vs-soft: #e6eefc;
+$vs-bd: #dfe5ee;
+
+.o_vd_set { display: flex; flex-direction: column; gap: 18px; min-width: 0; text-align: left; }
+.o_vd_crm_dashboard .o_vd_set .o_vd_ov_card, .o_vd_set_overlay .o_vd_ov_card { padding: 16px 18px; text-align: left; }
+
+/* ---------- lưới thẻ ---------- */
+.o_vd_set_grp { display: flex; flex-direction: column; gap: 10px; }
+.o_vd_set_grp_tt {
+    margin: 0 2px;
+    color: $vs-muted;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.o_vd_set_cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.o_vd_set_card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 78px;
+    padding: 14px 16px;
+    border: 1px solid $vs-line;
+    border-radius: 14px;
+    background: #fff;
+    color: $vs-text;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    &:hover {
+        border-color: #b9cbef;
+        box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
+        .o_vd_set_card_go { color: $vs-blue; transform: translateX(2px); }
+    }
+    &.o_danger .o_vd_set_card_ic { background: #ffe3e3; color: #c92a2a; }
+    &.o_danger b { color: #c92a2a; }
+}
+.o_vd_set_card_ic {
+    flex: 0 0 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: $vs-soft;
+    color: $vs-blue;
+    .o_vd_ic { width: 22px; height: 22px; }
+}
+.o_vd_set_card_tx {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    b { color: $vs-navy; font-size: 15.5px; font-weight: 700; }
+    small { color: $vs-muted; font-size: 12.5px; line-height: 1.35; }
+}
+.o_vd_set_card_go { flex: 0 0 auto; width: 18px; height: 18px; color: #b0bac9; transition: transform 0.15s; }
+
+/* ---------- đường dẫn Cài đặt › trang ---------- */
+.o_vd_set_crumb { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.o_vd_set_crumb_back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px 0 8px;
+    border: 1px solid $vs-bd;
+    border-radius: 9px;
+    background: #fff;
+    color: $vs-text;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    .o_vd_ic { width: 16px; height: 16px; }
+    &:hover { border-color: #b9cbef; color: $vs-blue; }
+}
+.o_vd_set_crumb_sep { width: 16px; height: 16px; color: #b0bac9; }
+.o_vd_set_crumb_cur { color: $vs-navy; font-size: 21px; font-weight: 800; }
+
+/* ---------- nút ---------- */
+.o_vd_set_b {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid $vs-bd;
+    border-radius: 9px;
+    background: #fff;
+    color: $vs-text;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    .o_vd_ic { width: 17px; height: 17px; }
+    &:hover { border-color: #b9cbef; color: $vs-blue; }
+    &:disabled, &.o_dim { opacity: 0.5; }
+    &:disabled { cursor: default; }
+    &.o_pri {
+        border-color: $vs-blue;
+        background: $vs-blue;
+        color: #fff;
+        &:hover { background: #174fc0; color: #fff; }
+    }
+    &.o_del { border-color: #ffc9c9; color: #c92a2a; &:hover { background: #fff5f5; } }
+    &.o_up { position: relative; overflow: hidden; input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } }
+}
+.o_vd_set_x {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #a0aabb;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover { border-color: #ffc9c9; background: #fff5f5; color: #c92a2a; }
+}
+.o_vd_set_hint { margin: -4px 0 12px; color: $vs-muted; font-size: 13.5px; line-height: 1.45; text-align: left; }
+.o_vd_set_hint_b { margin: 12px 0 0; }
+
+/* ---------- bảng ---------- */
+.o_vd_set_crud { min-width: 0; }
+.o_vd_set_tbl {
+    td { font-size: 14.5px; vertical-align: middle; }
+    .o_vd_set_cell { display: inline-block; min-width: 90px; }
+    .o_vd_set_in { height: 34px; font-size: 14px; }
+}
+.o_vd_set_lines { margin-bottom: 10px; td { padding: 5px 8px; } th { padding: 8px; } }
+
+/* ---------- bảng ma trận (Đơn giá, Hệ số tính nhẩm) ---------- */
+.o_vd_set_mx_hint { flex: 1 1 360px; margin: 0; }
+.o_vd_set_mxt {
+    th { text-align: center; &:first-child { width: 34%; } }
+    td { padding: 5px 10px; font-size: 14.5px; font-weight: 500; text-align: center; }
+    .o_vd_set_in { height: 34px; font-size: 14px; }
+    textarea.o_vd_set_in { min-height: 64px; font-size: 13px; text-align: left; }
+    .o_vd_set_in.o_chg { border-color: #fab005; background: #fff9db; }
+    .o_vd_set_in:disabled { background: #f6f8fb; color: $vs-text; }
+}
+.o_vd_set_mx_sec td {
+    padding: 14px 10px 6px !important;
+    border-bottom: 0 !important;
+    text-align: left !important;
+    b { color: $vs-navy; font-size: 14.5px; font-weight: 800; }
+    small { margin-left: 8px; color: $vs-muted; font-size: 12.5px; font-weight: 500; }
+}
+.o_vd_set_mx_lbl { color: #33415c !important; text-align: left !important; }
+.o_vd_set_mx_cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    input { width: 130px; }
+    i { color: $vs-muted; font-style: normal; }
+    em { min-width: 22px; color: $vs-muted; font-size: 12.5px; font-style: normal; text-align: left; }
+}
+
+/* ---------- Phân quyền ---------- */
+.o_vd_set_roles {
+    td { padding: 8px 10px; font-size: 14.5px; font-weight: 500; vertical-align: middle; }
+    .o_vd_set_in { height: 34px; font-size: 14px; }
+    .o_vd_set_roles_name { min-width: 150px; font-weight: 700; color: $vs-navy; }
+    .o_vd_set_roles_key { background: #f3f7ff; }
+    th.o_vd_set_roles_key { color: $vs-blue; }
+    .o_vd_set_tag { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; .o_vd_ic { width: 15px; height: 15px; } }
+}
+.o_vd_set_up { transform: rotate(180deg); }
+.o_vd_set_sw.o_sm { width: 38px; height: 21px; i::after { width: 15px; height: 15px; } input:checked + i::after { transform: translateX(17px); } }
+.o_vd_set_roles_mem td { background: #f8fafd; text-align: left !important; }
+.o_vd_set_roles_list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.o_vd_set_roles_u {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid $vs-line;
+    border-radius: 10px;
+    background: #fff;
+    b { color: $vs-navy; font-size: 14px; }
+    .o_vd_set_in { width: auto; height: 30px; font-size: 13px; }
+}
+.o_vd_set_roles_add { max-width: 340px; }
+
+/* ---------- trang sửa ---------- */
+.o_vd_set_fhead {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid $vs-line;
+}
+.o_vd_set_ftt { color: $vs-navy; font-size: 19px; font-weight: 800; }
+.o_vd_set_sec { & + & { margin-top: 20px; } }
+.o_vd_set_sec_tt { margin: 0 0 10px; color: $vs-navy; font-size: 16px; font-weight: 800; }
+.o_vd_set_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+.o_vd_set_fld {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    &.o_wide { grid-column: 1 / -1; }
+}
+.o_vd_set_lbl { color: #33415c; font-size: 13.5px; font-weight: 600; b { color: #e03131; } }
+.o_vd_set_help { color: $vs-muted; font-size: 12.5px; line-height: 1.4; }
+.o_vd_set_ro { min-height: 22px; color: $vs-navy; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.o_vd_set_copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: 6px;
+    padding: 0;
+    border: 1px solid $vs-line;
+    border-radius: 8px;
+    background: #fff;
+    color: $vs-muted;
+    vertical-align: middle;
+    cursor: pointer;
+    &:hover { border-color: #b9cbef; color: $vs-blue; }
+    .o_vd_ic { width: 14px; height: 14px; }
+}
+.o_vd_set_in {
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid $vs-bd;
+    border-radius: 9px;
+    outline: 0;
+    background: #fff;
+    color: $vs-text;
+    font-size: 14.5px;
+    &:focus { border-color: $vs-blue; box-shadow: 0 0 0 3px rgba(29, 95, 224, 0.12); }
+    &.o_num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+select.o_vd_set_in {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 32px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8799' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center / 16px no-repeat;
+    cursor: pointer;
+}
+textarea.o_vd_set_in { height: auto; min-height: 76px; padding: 9px 12px; line-height: 1.45; resize: vertical; }
+
+/* công tắc bật/tắt */
+.o_vd_set_sw {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    input { position: absolute; opacity: 0; width: 0; height: 0; }
+    i {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: #ced6e0;
+        transition: background 0.15s;
+        &::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            transition: transform 0.15s;
+        }
+    }
+    input:checked + i { background: #2f9e44; &::after { transform: translateX(20px); } }
+    input:focus-visible + i { box-shadow: 0 0 0 3px rgba(29, 95, 224, 0.25); }
+}
+
+/* chọn nhiều = chip bật/tắt */
+.o_vd_set_tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.o_vd_set_tag {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid $vs-bd;
+    border-radius: 999px;
+    background: #fff;
+    color: #4a5a75;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { border-color: #b9cbef; }
+    &.o_on { border-color: $vs-blue; background: $vs-soft; color: $vs-blue; }
+}
+.o_vd_set_file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px; }
+.o_vd_set_img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #e9eef7; }
+
+/* ---------- trang tự viết nhúng vào khung ---------- */
+.o_vd_set_client {
+    position: relative;
+    min-height: 560px;
+    overflow: hidden;
+    border: 1px solid $vs-line;
+    border-radius: 16px;
+    background: #fff;
+}
+// Trang nhúng tự cuộn từng cột (hộp thư, kho số) cần khung cao cố định.
+.o_vd_set_fill { height: calc(100vh - 190px); }
+.o_vd_set_lines {
+    tr.o_bad td { background: #fff5f5; }
+    tr.o_good td { background: #f4fcf6; }
+}
+
+/* ---------- trang NV: Cài đặt phủ toàn màn (gốc dashboard zoom 0.7 → bù 1/0.7) ---------- */
+// Cột nút thư viện nổi (z-index cao hơn) không được đè lên trang Cài đặt.
+.o_vd_crm_dashboard:has(.o_vd_set_overlay) .o_vd_lib_filter,
+.o_vd_crm_dashboard:has(.o_vd_set .o_vdnv_mask) .o_vd_lib_filter { display: none !important; }
+.o_vd_set_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    zoom: 1.4285714;
+    display: flex;
+    flex-direction: column;
+    background: #eef2f8;
+    color: $vs-text;
+    font-size: 15px;
+    button { font-family: inherit; }
+}
+.o_vd_set_ovh {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 24px;
+    border-bottom: 1px solid $vs-line;
+    background: #fff;
+    b { color: $vs-navy; font-size: 22px; font-weight: 800; }
+}
+.o_vd_set_ovb { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 24px 28px; }
+
+@media (max-width: 900px) {
+    .o_vd_set_grid { grid-template-columns: minmax(0, 1fr); }
+}

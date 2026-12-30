@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="vd_crm_lead.VdSetFbConnect">
+        <div t-if="state.appId === null" class="o_vd_ov_loading"><i class="fa fa-spinner fa-spin"/> Đang tải...</div>
+        <section t-elif="!state.appId" class="o_vd_ov_card">
+            <div class="o_vd_ov_empty">
+                <p>Chưa kết nối Facebook.</p>
+                <button type="button" class="o_vd_set_b o_pri" t-on-click="() => this.createApp()">
+                    <i class="o_vd_ic o_vd_ic_plus"/>Tạo kết nối
+                </button>
+            </div>
+        </section>
+        <t t-else="">
+            <VdSetCrud t-props="appCrud"/>
+            <VdSetCrud t-props="pageCrud"/>
+        </t>
+    </t>
+
+</templates>

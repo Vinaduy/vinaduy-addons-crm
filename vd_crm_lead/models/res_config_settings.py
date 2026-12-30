@@ -16,11 +16,34 @@ THI CÔNG GẤP + XỬ LÝ VẤN ĐỀ (quá hạn tìm vấn đề):
   - vd_crm_lead.problem_find_xlvd_grace     (int)
 (Giữ problem_find_pct / problem_find_grace_days cũ làm default fallback.)
 """
-from odoo import models, fields
+from odoo import api, models, fields
+
+# Cờ bật/tắt mà backend đọc theo chuỗi '0'/'1' (seed ghi '0' = TẮT). Odoo gốc đọc bool('0') = True
+# (trang Cài đặt hiện BẬT, lưu là ghi 'True' → vô tình BẬT khoá NV) và khi tắt thì XOÁ param
+# (record_calls thiếu param = bật → không tắt được ghi âm). → đọc + ghi tường minh '1' / '0'.
+_VD_BOOL_PARAMS = {
+    'vd_callwatch_enabled': ('vd_crm_lead.callwatch_enabled', '0'),
+    'vd_problem_find_enabled': ('vd_crm_lead.problem_find_enabled', '0'),
+    'stringee_record_calls': ('vd_stringee.record_calls', 'True'),
+}
 
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
+
+    @api.model
+    def get_values(self):
+        res = super().get_values()
+        ICP = self.env['ir.config_parameter'].sudo()
+        for fname, (key, default) in _VD_BOOL_PARAMS.items():
+            res[fname] = (ICP.get_param(key, default) or default) in ('1', 'True', 'true')
+        return res
+
+    def set_values(self):
+        super().set_values()
+        ICP = self.env['ir.config_parameter'].sudo()
+        for fname, (key, _default) in _VD_BOOL_PARAMS.items():
+            ICP.set_param(key, '1' if self[fname] else '0')
 
     # ===== KHÁCH MỚI (chưa gọi đủ) =====
     vd_callwatch_enabled = fields.Boolean(

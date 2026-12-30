@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="vd_crm_lead.VdSetAccount">
+        <div class="o_vd_set">
+            <VdSetCrud t-props="crud"/>
+            <section class="o_vd_ov_card">
+                <div class="o_vd_set_fhead">
+                    <span class="o_vd_set_ftt">Đổi mật khẩu</span>
+                    <div class="o_vd_ov_chips">
+                        <button type="button" class="o_vd_set_b o_pri" t-att-disabled="pw.busy" t-on-click="() => this.changePw()">
+                            <i class="o_vd_ic o_vd_ic_lock"/>Đổi mật khẩu
+                        </button>
+                    </div>
+                </div>
+                <div class="o_vd_set_grid">
+                    <div class="o_vd_set_fld">
+                        <span class="o_vd_set_lbl">Mật khẩu hiện tại</span>
+                        <input type="password" class="o_vd_set_in" autocomplete="current-password"
+                               t-on-input="(ev) => this.pw.old = ev.target.value"/>
+                    </div>
+                    <div class="o_vd_set_fld"/>
+                    <div class="o_vd_set_fld">
+                        <span class="o_vd_set_lbl">Mật khẩu mới</span>
+                        <input type="password" class="o_vd_set_in" autocomplete="new-password"
+                               t-on-input="(ev) => this.pw.n1 = ev.target.value"/>
+                    </div>
+                    <div class="o_vd_set_fld">
+                        <span class="o_vd_set_lbl">Nhập lại mật khẩu mới</span>
+                        <input type="password" class="o_vd_set_in" autocomplete="new-password"
+                               t-on-input="(ev) => this.pw.n2 = ev.target.value"/>
+                    </div>
+                </div>
+                <p class="o_vd_set_hint o_vd_set_hint_b">Đổi xong phải đăng nhập lại bằng mật khẩu mới.</p>
+            </section>
+        </div>
+    </t>
+</templates>

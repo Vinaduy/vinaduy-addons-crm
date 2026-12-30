@@ -14,6 +14,11 @@
                             <option t-att-value="p.id"><t t-esc="p.name"/></option>
                         </t>
                     </select>
+                    <div class="vd_fb_kinds">
+                        <button type="button" t-foreach="kinds" t-as="k" t-key="k[0]"
+                                t-att-class="state.kind === k[0] ? 'vd_fb_kind_on' : ''"
+                                t-on-click="() => this.setKind(k[0])"><t t-esc="k[1]"/></button>
+                    </div>
                 </div>
 
                 <div class="vd_fb_conv_list">

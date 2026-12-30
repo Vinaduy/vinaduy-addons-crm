@@ -14,6 +14,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { browser } from "@web/core/browser/browser";
 import { View } from "@web/views/view";
+import { useSetupAction } from "@web/search/action_hook";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { VdHouseLibDialog } from "./vd_house_lib";
 import { VdDriveLibDialog } from "./vd_nghiem_thu_lib";
@@ -22,6 +23,7 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { user } from "@web/core/user";
+import { VdSettings, vdSetPreselect } from "../vd_set/vd_set";
 
 // ============ SỐ OMI — popup thẻ khách OMI + nút gọi (user 2026-07-21) ============
 // Khách OMI KHÔNG tính vào số KH quản lý; gọi kết nối thành công thì server tự
@@ -138,11 +140,11 @@ const TILE_REST_MS = 180;   // popup đang mở: chuột phải ĐỨNG YÊN tr�
 // Nhớ trang admin đang xem qua F5 (Chia số mở lại LUÔN ở trang báo cáo, không giữ
 // ⚙️/Chi phí — user 2026-12-23). Vào lại qua menu → về Tổng quan.
 const VD_DASH_SUB_KEY = "vd_dash_subview";
-const VD_OV_PAGES = ["overview", "customers", "nv", "dist", "inbound", "conv", "source", "calls", "contracts", "trash"];
+const VD_OV_PAGES = ["overview", "customers", "nv", "dist", "inbound", "conv", "source", "calls", "contracts", "trash", "settings"];
 const VD_OV_TITLES = {
     overview: "Tổng quan kinh doanh", customers: "Khách hàng", nv: "Nhân viên", dist: "Chia số",
     inbound: "Cuộc gọi đến", conv: "Chuyển đổi", source: "Nguồn khách", calls: "Hiệu suất gọi",
-    contracts: "Hợp đồng", trash: "Thùng rác",
+    contracts: "Hợp đồng", trash: "Thùng rác", settings: "Cài đặt",
 };
 // Trang Cuộc gọi đến: kỳ xem (mặc định 7 ngày = cùng kỳ chip "Gọi đến / nhỡ") + lọc trạng thái.
 const VD_OV_IN_PERIODS = [{ k: "today", l: "Hôm nay" }, { k: "7d", l: "7 ngày" }, { k: "month", l: "Cả tháng" }];
@@ -151,8 +153,6 @@ const VD_OV_IN_STATUS = [
     { k: "called", l: "Đã gọi lại" }, { k: "answered", l: "Nghe máy" },
 ];
 const VD_OV_TRASH_PAGE = 100;
-// Bánh răng trang admin: bỏ menu Odoo đã có trang riêng trong khung (Cuộc gọi đến).
-const VD_GEAR_SKIP_ADMIN = new Set(["vd_crm_lead.menu_vd_stringee_inbound"]);
 // Giai đoạn xa nhất khách đã tới (vd_overview_leads.stage).
 const VD_OV_STAGES = [
     { k: "", l: "Tất cả" }, { k: "new", l: "Mới nhận" }, { k: "conn", l: "Kết nối" },
@@ -182,7 +182,7 @@ let VD_DASH_FIRST_MOUNT = true;
 
 export class VdCrmDashboard extends Component {
     static template = "vd_crm_lead.Dashboard";
-    static components = { View, Dropdown, DropdownItem };
+    static components = { View, Dropdown, DropdownItem, VdSettings };
     static props = ["*"];
     // Trang CRM chiếm trọn màn hình: Odoo tự ẩn thanh menu gốc khi action đang hiện
     // là "fullscreen" (user 30/12/2026). Ứng dụng → bấm logo; Cấu hình → bánh răng.
@@ -303,6 +303,8 @@ export class VdCrmDashboard extends Component {
             leadsContractSignedAll: [],
             // ===== ADMIN "TỔNG QUAN KINH DOANH" (Manager + "Tất cả NV", user 28/12/2026) =====
             adminPage: "overview",  // VD_OV_PAGES
+            nvSet: false,           // trang NV: Cài đặt (bánh răng) đang phủ màn
+            setNonce: 0,            // mỗi lần bấm bánh răng → gắn lại trang Cài đặt (về lưới thẻ)
             ov: null,               // vd_overview_report
             ovMonth: "",            // 'YYYY-MM' ('' = tháng này)
             ovTeam: "",             // phòng ban ('' = toàn công ty)
@@ -410,10 +412,12 @@ export class VdCrmDashboard extends Component {
         // reset về "Tất cả NV" = trang đầu). Lưu trong sessionStorage theo tab.
         // Backend _dashboard_resolve_scope đã ép NV thường về chính họ nếu truyền
         // id NV khác → khôi phục giá trị này an toàn (không lộ dữ liệu).
-        // CHỈ restore khi đây là lần mount đầu của bundle (= F5 / page reload).
+        // CHỈ restore khi là lần mount đầu của bundle (= F5 / page reload) HOẶC quay lại bằng
+        // breadcrumb (vd từ "Cài đặt Odoo đầy đủ" → về đúng trang Cài đặt, props.state do Odoo trả lại).
         // Click menu "Dashboard NV" trong SPA = mount lại nhưng flag đã false →
         // bỏ qua restore + xoá key → manager về thẳng danh sách NV (admin view).
-        const isPageReload = VD_DASH_FIRST_MOUNT;
+        useSetupAction({ getLocalState: () => ({ vdBack: true }) });
+        const isPageReload = VD_DASH_FIRST_MOUNT || !!(this.props.state && this.props.state.vdBack);
         VD_DASH_FIRST_MOUNT = false;
         try {
             if (isPageReload) {
@@ -1850,10 +1854,13 @@ export class VdCrmDashboard extends Component {
         return String(name || "").replace(/^\s*(tỉnh|thành phố|tp\.?)\s+/i, "")
             .split(/[\s-]+/).filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 4) || "—";
     }
-    // Nút "Tài khoản" = Tuỳ chọn người dùng của Odoo (đổi mật khẩu, ngôn ngữ…).
-    async openMyAccount() {
-        const action = await this.orm.call("res.users", "action_get");
-        this.action.doAction({ ...action, res_id: this.state.current_user_id });
+    // Bánh răng / nút "Tài khoản" (user 30/12/2026): ra TRANG "Cài đặt" kiểu mới — admin trong
+    // khung, NV phủ toàn màn; page = trang con mở sẵn (vd "account").
+    openSettings(page = "") {
+        vdSetPreselect(page);
+        this.state.setNonce++;
+        if (this.isAdminView) this.setAdminPage("settings");
+        else this.state.nvSet = true;
     }
 
     // ===== THAY THANH MENU ODOO (user 30/12/2026) =====
@@ -1863,35 +1870,6 @@ export class VdCrmDashboard extends Component {
     }
     vdOpenApp(app) {
         this.menuSvc.selectMenu(app);
-    }
-    // Bánh răng = các menu của app CRM (Cấu hình đầu tiên, Hộp thư FB/TikTok…), lấy
-    // ĐỘNG từ cây menu Odoo (đã lọc theo quyền) → thêm/bớt menu không phải sửa code.
-    // Mỗi menu có con = 1 nhóm (tiêu đề = tên menu); bản thân "Dashboard NV" (trang này) bỏ.
-    get vdGearGroups() {
-        const app = this.menuSvc.getApps().find((a) => a.xmlid === "crm.crm_menu_root");
-        if (!app) return [];
-        const skip = new Set(this.isAdminView ? VD_GEAR_SKIP_ADMIN : []);
-        skip.add("vd_crm_lead.menu_vd_crm_dashboard");
-        const cfg = [];
-        const rest = [];
-        const walk = (m, out) => {
-            const g = { id: m.id, title: m.name, items: [] };
-            out.push(g);
-            for (const c of m.childrenTree) {
-                if (c.childrenTree.length) walk(c, out);
-                else if (c.actionID && !skip.has(c.xmlid)) g.items.push(c);
-            }
-        };
-        const loose = { id: app.id, title: "Khác", items: [] };
-        for (const sec of this.menuSvc.getMenuAsTree(app.id).childrenTree) {
-            if (sec.childrenTree.length) walk(sec, sec.xmlid === "crm.crm_menu_config" ? cfg : rest);
-            else if (sec.actionID && !skip.has(sec.xmlid)) loose.items.push(sec);
-        }
-        return [...cfg, ...rest, loose].filter((g) => g.items.length);
-    }
-    vdOpenMenu(menu) {
-        // Giữ breadcrumb về trang CRM; trang Odoo mở ra vẫn có thanh menu gốc để quay lại.
-        this.action.doAction(menu.actionID);
     }
     vdLogout() {
         browser.location.href = "/web/session/logout";
