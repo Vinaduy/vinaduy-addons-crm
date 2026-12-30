@@ -60,6 +60,8 @@
                             t-on-click="() => this.changeOwnPassword()">
                         <t t-esc="state.pwSaving ? 'Đang đổi...' : 'ĐỔI MẬT KHẨU NGAY'"/>
                     </button>
+                    <!-- Không còn thanh menu Odoo → lối thoát duy nhất khi bị chặn ở đây. -->
+                    <button type="button" class="o_vd_pwd_out" t-on-click="() => this.vdLogout()">Đăng xuất</button>
                 </div>
             </div>
 
@@ -527,7 +529,12 @@
                      ============================================================ -->
                 <div t-if="isAdminView" class="o_vd_ov">
                     <aside class="o_vd_ov_side">
-                        <img class="o_vd_ov_logo" src="/vd_crm_lead/static/src/img/vinaduy_logo_header.png" alt="Vinaduy"/>
+                        <Dropdown menuClass="'o_vd_appmenu'" position="'bottom-start'">
+                            <button type="button" class="o_vd_ov_logo_tg" title="Ứng dụng">
+                                <img class="o_vd_ov_logo" src="/vd_crm_lead/static/src/img/vinaduy_logo_header.png" alt="Vinaduy"/>
+                            </button>
+                            <t t-set-slot="content"><t t-call="vd_crm_lead.VdAppMenu"/></t>
+                        </Dropdown>
                         <button type="button" class="o_vd_ov_add" t-on-click="() => this.createNewLead()">
                             <i class="o_vd_ic o_vd_ic_plus"/>Thêm mới
                         </button>
@@ -550,8 +557,12 @@
                                 <b><t t-esc="meName"/></b>
                                 <small><t t-esc="state.is_admin ? 'Quản trị viên' : 'Quản lý'"/></small>
                             </span>
-                            <button type="button" class="o_vd_ov_ib o_vd_ov_me_gear" title="Tài khoản của tôi"
-                                    t-on-click="() => this.openMyAccount()"><i class="o_vd_ic o_vd_ic_gear"/></button>
+                            <Dropdown menuClass="'o_vd_gearmenu'" position="'right-end'">
+                                <button type="button" class="o_vd_ov_ib o_vd_ov_me_gear" title="Cấu hình &amp; tài khoản">
+                                    <i class="o_vd_ic o_vd_ic_gear"/>
+                                </button>
+                                <t t-set-slot="content"><t t-call="vd_crm_lead.VdGearMenu"/></t>
+                            </Dropdown>
                         </div>
                     </aside>
 
@@ -653,7 +664,10 @@
                      ============================================================ -->
                 <div t-else="" class="o_vd_dash_grid o_vd_nvs" t-att-style="nvsAccentStyle">
                     <header class="o_vd_nvs_top">
-                        <span class="o_vd_nvs_brand"><i class="fa fa-home"/>VINADUY</span>
+                        <Dropdown menuClass="'o_vd_appmenu'" position="'bottom-start'">
+                            <button type="button" class="o_vd_nvs_brand" title="Ứng dụng"><i class="fa fa-home"/>VINADUY</button>
+                            <t t-set-slot="content"><t t-call="vd_crm_lead.VdAppMenu"/></t>
+                        </Dropdown>
                         <div class="o_vd_nvs_top_r">
                             <!-- Manager: chọn NV -->
                             <div t-if="vmIsManager" class="o_vd_top_userpick">
@@ -700,6 +714,12 @@
                             <button class="o_vd_nvs_add" t-on-click="() => this.createNewLead()" title="Thêm khách hàng mới">
                                 <i class="fa fa-plus"/>Thêm khách
                             </button>
+                            <Dropdown menuClass="'o_vd_gearmenu'" position="'bottom-end'">
+                                <button type="button" class="o_vd_nvs_gear" title="Menu &amp; tài khoản">
+                                    <i class="fa fa-cog"/>
+                                </button>
+                                <t t-set-slot="content"><t t-call="vd_crm_lead.VdGearMenu"/></t>
+                            </Dropdown>
                         </div>
                     </header>
                     <!-- ===== SEARCH KH (NV view) — to + chuyên nghiệp, search theo tên/SĐT không dấu — user spec 2026-05-29 ===== -->
@@ -943,7 +963,7 @@
                                 <t t-set="scope" t-value="'new'"/>
                                 <t t-call="vd_crm_lead.DayFilterBar"/>
                             </t>
-                            <!-- ☎️ GỌI ĐẾN / NHỠ HÔM NAY — nghe máy (xanh) + gọi nhỡ (đỏ); quá 8 → "xem thêm". -->
+                            <!-- ☎️ GỌI ĐẾN / NHỠ 7 NGÀY, CHƯA GỌI LẠI — nghe máy (xanh) + gọi nhỡ (đỏ); quá 8 → "xem thêm". -->
                             <div t-if="isNewStageSplit and state.inbound_today and state.inbound_today.length"
                                  class="o_vd_inbound_sec">
                                 <div class="o_vd_inbound_sec_head">
@@ -955,7 +975,7 @@
                                         <span t-if="ic_index &lt; 8"
                                               t-att-class="'o_vd_inbound_chip ' + (ic.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
                                               t-on-click="() => ic.lead_id &amp;&amp; this.openLead(ic.lead_id)"
-                                              t-att-title="(ic.answered ? 'Đã nghe máy' : 'Gọi nhỡ') + ' — ' + (ic.phone || '')">
+                                              t-att-title="(ic.answered ? 'Đã nghe máy' : 'Gọi nhỡ') + ' lúc ' + ic.when + ' — ' + (ic.phone || '')">
                                             <i t-att-class="'fa ' + (ic.answered ? 'fa-phone' : 'fa-phone-square')"/>
                                             <span class="o_vd_ic_name"><t t-esc="ic.name"/></span>
                                         </span>
@@ -966,7 +986,7 @@
                                             <i class="fa fa-angle-double-right"/> xem thêm (<t t-esc="state.inbound_today.length"/>)
                                         </span>
                                         <div class="o_vd_inbound_pop">
-                                            <div class="o_vd_inbound_pop_head">📞 Khách gọi đến hôm nay — <t t-esc="state.inbound_today.length"/> KH</div>
+                                            <div class="o_vd_inbound_pop_head">📞 Khách gọi đến 7 ngày, chưa gọi lại — <t t-esc="state.inbound_today.length"/> KH</div>
                                             <div class="o_vd_inbound_pop_rows">
                                                 <t t-foreach="state.inbound_today" t-as="ic2" t-key="ic2_index">
                                                     <div t-att-class="'o_vd_inbound_prow ' + (ic2.answered ? 'o_vd_ic_ans' : 'o_vd_ic_miss')"
@@ -974,7 +994,7 @@
                                                         <i t-att-class="'fa ' + (ic2.answered ? 'fa-phone' : 'fa-phone-square')"/>
                                                         <span class="o_vd_ic_pname"><t t-esc="ic2.name"/></span>
                                                         <span class="o_vd_ic_pphone"><t t-esc="ic2.phone"/></span>
-                                                        <span class="o_vd_ic_pstatus"><t t-esc="ic2.answered ? 'Nghe máy' : 'Gọi nhỡ'"/></span>
+                                                        <span class="o_vd_ic_pstatus"><t t-esc="(ic2.answered ? 'Nghe máy' : 'Gọi nhỡ') + ' · ' + ic2.when"/></span>
                                                     </div>
                                                 </t>
                                             </div>
@@ -2555,6 +2575,35 @@
         </section>
     </t>
 
+    <!-- Thay thanh menu gốc Odoo (user 30/12/2026): bấm logo = danh sách ứng dụng
+         (nút 9 ô vuông cũ); bánh răng = menu CRM (Cấu hình…) + tài khoản. -->
+    <t t-name="vd_crm_lead.VdAppMenu">
+        <div class="o_vd_appmenu_hd">Ứng dụng</div>
+        <div class="o_vd_appmenu_grid">
+            <DropdownItem t-foreach="vdApps" t-as="app" t-key="app.id" class="'o_vd_appmenu_it'"
+                          onSelected="() => this.vdOpenApp(app)">
+                <img class="o_vd_appmenu_ic" t-att-src="app.webIconData or '/web/static/img/default_icon_app.png'" alt=""/>
+                <span class="o_vd_appmenu_nm"><t t-esc="app.name"/></span>
+            </DropdownItem>
+        </div>
+    </t>
+    <t t-name="vd_crm_lead.VdGearMenu">
+        <t t-foreach="vdGearGroups" t-as="g" t-key="g.id">
+            <div class="o_vd_gearmenu_hd"><t t-esc="g.title"/></div>
+            <DropdownItem t-foreach="g.items" t-as="m" t-key="m.id" class="'o_vd_gearmenu_it'"
+                          onSelected="() => this.vdOpenMenu(m)">
+                <t t-esc="m.name"/>
+            </DropdownItem>
+        </t>
+        <div class="o_vd_gearmenu_hd">Tài khoản</div>
+        <DropdownItem class="'o_vd_gearmenu_it'" onSelected="() => this.openMyAccount()">
+            <i class="fa fa-user-circle-o"/>Tài khoản của tôi
+        </DropdownItem>
+        <DropdownItem class="'o_vd_gearmenu_it o_vd_gearmenu_out'" onSelected="() => this.vdLogout()">
+            <i class="fa fa-sign-out"/>Đăng xuất
+        </DropdownItem>
+    </t>
+
     <!-- Cuộc gọi đến (thay list gốc Odoo): khách gọi vào tổng đài, đánh dấu đã xử lý -->
     <t t-name="vd_crm_lead.OvInbound">
         <t t-set="ic" t-value="ovInCounts"/>
@@ -2563,7 +2612,7 @@
             <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_okc"/><span>Nghe máy</span><b><t t-esc="fmtInt(ic.answered)"/></b>
                 <small t-if="ic.total" class="o_vd_ov_kpi_pct"><t t-esc="pctOf(ic.answered, ic.total)"/>%</small></div>
             <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_phonex"/><span>Gọi nhỡ</span><b><t t-esc="fmtInt(ic.missed)"/></b></div>
-            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_clock"/><span>Chưa xử lý</span><b><t t-esc="fmtInt(ic.pending)"/></b></div>
+            <div class="o_vd_ov_kpi"><i class="o_vd_ic o_vd_ic_clock"/><span>Nhỡ, chưa gọi lại</span><b><t t-esc="fmtInt(ic.callback)"/></b></div>
         </div>
         <section class="o_vd_ov_card">
             <div class="o_vd_ov_card_head">
@@ -2588,10 +2637,10 @@
             </div>
             <div t-else="" class="o_vd_ov_tblwrap"><table class="o_vd_ov_tbl o_vd_ov_tbl_l">
                 <thead>
-                    <tr><th>Lúc gọi</th><th>Số khách gọi</th><th>Khách hàng</th><th>NV phụ trách</th><th>Kết quả</th><th>Ghi âm</th><th class="o_r">Xử lý</th></tr>
+                    <tr><th>Lúc gọi</th><th>Số khách gọi</th><th>Khách hàng</th><th>NV phụ trách</th><th>Kết quả</th><th>Gọi lại</th><th>Ghi âm</th><th class="o_r">Xử lý</th></tr>
                 </thead>
                 <tbody>
-                    <tr t-foreach="ovInRows.slice(0, 500)" t-as="r" t-key="r.id" t-att-class="r.handled ? 'o_done' : ''">
+                    <tr t-foreach="ovInRows.slice(0, 500)" t-as="r" t-key="r.id" t-att-class="r.handled or r.cb ? 'o_done' : ''">
                         <td class="o_vd_ov_nowrap"><t t-esc="r.time"/></td>
                         <td><b><t t-esc="r.phone or '—'"/></b></td>
                         <td>
@@ -2605,12 +2654,18 @@
                             <span t-else="" class="o_vd_ov_stage o_lost">Gọi nhỡ</span>
                         </td>
                         <td>
+                            <t t-if="r.cb"><b><t t-esc="r.cb_by or '—'"/></b> · <t t-esc="r.cb_at"/>
+                                <small t-att-class="'o_vd_ov_sub' + (r.cb_ans ? '' : ' o_vd_ov_cbno')" t-esc="r.cb_ans ? 'Khách nghe máy' : 'Khách không nghe'"/></t>
+                            <span t-elif="!r.answered and !r.live and !r.handled" class="o_vd_ov_cbwait">Chưa gọi lại</span>
+                            <span t-else="" class="o_vd_ov_mut">—</span>
+                        </td>
+                        <td>
                             <audio t-if="r.rec" class="o_vd_ov_audio" controls="controls" preload="none" t-att-src="r.rec"/>
                             <span t-else="" class="o_vd_ov_mut">—</span>
                         </td>
                         <td class="o_r">
                             <button type="button" t-att-class="'o_vd_ov_hdl' + (r.handled ? ' o_on' : '')" t-att-disabled="r.busy"
-                                    t-att-title="r.handled ? 'Bấm để bỏ đánh dấu' : 'Đã gọi lại / đã chăm khách này'"
+                                    t-att-title="r.handled ? 'Bấm để bỏ đánh dấu' : 'Đã gọi lại ngoài tổng đài (Zalo, máy riêng) / đã chăm khách này'"
                                     t-on-click="() => this.toggleOvInHandled(r)">
                                 <i class="o_vd_ic o_vd_ic_okc"/><t t-esc="r.handled ? 'Đã xử lý' : 'Xử lý xong'"/>
                             </button>

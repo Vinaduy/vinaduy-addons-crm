@@ -7662,6 +7662,11 @@ body.o_vd_preview_active .o_vd_preview_body_form {
     &:hover { filter: brightness(1.05); }
     &:disabled { opacity: 0.6; cursor: default; }
 }
+.o_vd_pwd_out {
+    display: block; margin: 0.8rem auto 0; border: 0; background: transparent; cursor: pointer;
+    color: #64748b; font-size: 0.9rem; font-weight: 600;
+    &:hover { color: #b91c1c; text-decoration: underline; }
+}
 
 /* ============================================================
    🎧 GHI ÂM THAM KHẢO — filter to, nhấp nháy như thông báo
@@ -9577,11 +9582,33 @@ body.o_vd_dragselecting { user-select: none !important; }
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
+    margin: -0.35rem -0.7rem;
+    padding: 0.35rem 0.7rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    font-family: inherit;
     font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     color: #1f2a44;
+    cursor: pointer;     /* bấm = danh sách ứng dụng (thay thanh menu Odoo) */
     i { font-size: 1.4rem; color: var(--vd-acc); }
+    &:hover, &.show { background: rgba(31, 42, 68, 0.06); }
+}
+.o_vd_crm_dashboard .o_vd_nvs_gear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    border: 1px solid #dfe4ee;
+    border-radius: 12px;
+    background: #fff;
+    color: #5c6b82;
+    font-size: 1.35rem;
+    cursor: pointer;
+    &:hover, &.show { border-color: var(--vd-acc); color: var(--vd-acc); }
 }
 .o_vd_crm_dashboard .o_vd_nvs_top_r {
     margin-left: auto;
@@ -10077,7 +10104,18 @@ $ov-soft: #e6eefc;
     background: #fff;
     border-right: 1px solid $ov-line;
 }
-.o_vd_ov_logo { display: block; width: 168px; margin: 2px auto 18px; }
+/* Logo = nút mở danh sách ứng dụng (thay nút 9 ô vuông của thanh menu Odoo). */
+.o_vd_ov_logo_tg {
+    display: block;
+    margin: 0 auto 14px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+    &:hover, &.show { background: $ov-soft; }
+}
+.o_vd_ov_logo { display: block; width: 168px; }
 .o_vd_ov_add {
     display: flex;
     align-items: center;
@@ -10130,13 +10168,19 @@ $ov-soft: #e6eefc;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
+/* Khối tài khoản + bánh răng (lối duy nhất vào Cấu hình / Đăng xuất) luôn dính đáy cột
+   trái, kể cả màn thấp khi menu phải cuộn. */
 .o_vd_ov_me {
+    position: sticky;
+    bottom: -14px;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: auto;
-    padding-top: 14px;
+    margin: auto -14px -14px;
+    padding: 14px;
     border-top: 1px solid $ov-line;
+    background: #fff;
 }
 .o_vd_ov_me_av {
     flex: 0 0 42px;
@@ -10159,6 +10203,59 @@ $ov-soft: #e6eefc;
     small { color: $ov-muted; font-size: 12.5px; }
 }
 .o_vd_ov_me_gear { flex: 0 0 34px; width: 34px !important; height: 34px !important; border: 0 !important; }
+
+/* ---------- menu thay thanh Odoo: Ứng dụng (logo) + Bánh răng (user 30/12/2026) ----------
+   Dropdown Odoo vẽ menu ở lớp popover NGOÀI .o_vd_crm_dashboard (không dính zoom 0.7). */
+.o-dropdown--menu.o_vd_appmenu,
+.o-dropdown--menu.o_vd_gearmenu {
+    padding: 8px;
+    border: 1px solid $ov-line;
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(15, 31, 61, 0.16);
+    color: $ov-text;
+    font-size: 14px;
+}
+.o-dropdown--menu.o_vd_appmenu { width: 344px; }
+.o-dropdown--menu.o_vd_gearmenu { min-width: 260px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.o_vd_appmenu_hd,
+.o_vd_gearmenu_hd {
+    padding: 8px 10px 4px;
+    color: $ov-muted;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.o_vd_appmenu_grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.o_vd_appmenu .o-dropdown-item.o_vd_appmenu_it {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px;
+    border-radius: 10px;
+    color: $ov-text;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    white-space: normal;
+    &:hover, &.focus { background: $ov-soft; color: $ov-blue; }
+}
+.o_vd_appmenu_ic { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; }
+.o_vd_appmenu_nm { line-height: 1.25; word-break: break-word; }
+.o_vd_gearmenu .o-dropdown-item.o_vd_gearmenu_it {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    color: $ov-text;
+    font-weight: 600;
+    i { width: 16px; color: $ov-muted; text-align: center; }
+    &:hover, &.focus { background: $ov-soft; color: $ov-blue; i { color: $ov-blue; } }
+    &.o_vd_gearmenu_out { color: #c92a2a; i { color: #c92a2a; } }
+    &.o_vd_gearmenu_out:hover, &.o_vd_gearmenu_out.focus { background: #fff0f0; }
+}
 
 /* ---------- cột phải + thanh trên ---------- */
 .o_vd_ov_main {
@@ -10694,6 +10791,8 @@ $ov-soft: #e6eefc;
     &:disabled { opacity: 0.6; cursor: default; }
 }
 .o_vd_ov_tbl tr.o_done td { color: #8a94a6; }
+.o_vd_ov_cbwait { color: #c92a2a; font-weight: 700; white-space: nowrap; }
+.o_vd_ov_sub.o_vd_ov_cbno { color: #e8590c; }
 .o_vd_ov_reason {
     max-width: 380px;
     .o_vd_ov_stage { margin-right: 6px; }

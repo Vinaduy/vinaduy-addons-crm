@@ -7,9 +7,10 @@
         <field name="model">stringee.call</field>
         <field name="arch" type="xml">
             <list string="Cuộc gọi đến" default_order="start_time desc" create="false"
-                  decoration-muted="vd_handled"
-                  decoration-danger="duration == 0 and not vd_handled"
-                  decoration-success="duration &gt; 0 and not vd_handled">
+                  decoration-muted="vd_handled or vd_callback_note"
+                  decoration-danger="not vd_answered and not vd_handled and not vd_callback_note"
+                  decoration-success="vd_answered and not vd_handled">
+                <field name="vd_answered" column_invisible="1"/>
                 <field name="start_time" string="Lúc gọi đến"/>
                 <field name="caller_number" string="📞 Số khách gọi đến"/>
                 <field name="lead_id" string="Khách hàng (CRM)"/>
@@ -18,6 +19,7 @@
                        decoration-success="state == 'ended'"
                        decoration-danger="state in ('no_answer','busy','declined','cancelled','failed')"/>
                 <field name="duration" string="Thời lượng (giây)" sum="Tổng giây"/>
+                <field name="vd_callback_note" string="📲 Gọi lại (NV · lúc)"/>
                 <field name="recording_attachment_id" string="🎵 Ghi âm"
                        widget="vd_audio_player" readonly="1"/>
                 <field name="vd_handled" string="✓ Đã xử lý" widget="boolean_toggle"/>
@@ -44,13 +46,13 @@
                 <filter name="f_7days" string="7 ngày qua"
                         domain="[('start_time','&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
                 <separator/>
-                <filter name="f_answered" string="✅ Đã nghe máy (có nói chuyện)" domain="[('duration','&gt;',0)]"/>
+                <filter name="f_answered" string="✅ Đã nghe máy (có nói chuyện)" domain="[('vd_answered','=',True)]"/>
                 <filter name="f_missed" string="❌ Nhỡ (không nghe)"
-                        domain="[('duration','=',0)]"/>
-                <filter name="f_missed_pending" string="🔴 Nhỡ CHƯA xử lý"
-                        domain="[('duration','=',0),('vd_handled','=',False)]"/>
+                        domain="[('vd_answered','=',False)]"/>
+                <filter name="f_missed_pending" string="🔴 Nhỡ, chưa bấm Đã xử lý"
+                        domain="[('vd_answered','=',False),('vd_handled','=',False)]"/>
                 <separator/>
-                <filter name="f_pending" string="Chưa xử lý" domain="[('vd_handled','=',False)]"/>
+                <filter name="f_pending" string="Chưa bấm Đã xử lý" domain="[('vd_handled','=',False)]"/>
                 <filter name="f_handled" string="✓ Đã xử lý" domain="[('vd_handled','=',True)]"/>
                 <separator/>
                 <filter name="f_has_rec" string="🎵 Có ghi âm" domain="[('recording_attachment_id','!=',False)]"/>
@@ -69,12 +71,12 @@
         <field name="res_model">stringee.call</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('direction','=','inbound')]</field>
-        <field name="context">{'search_default_f_today': 1, 'search_default_f_pending': 1}</field>
+        <field name="context">{'search_default_f_7days': 1}</field>
         <field name="search_view_id" ref="view_stringee_inbound_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiley_face">Chưa có cuộc gọi đến nào.</p>
             <p>Đây là nơi xem các cuộc <b>khách hàng gọi vào</b> tổng đài: ai gọi, NV nào nghe,
-               thời lượng, ghi âm. Bỏ lọc "Hôm nay" để xem toàn bộ lịch sử.</p>
+               thời lượng, ghi âm, ai đã gọi lại. Bỏ lọc "7 ngày qua" để xem toàn bộ lịch sử.</p>
         </field>
     </record>
 

@@ -21,6 +21,59 @@ class StringeeCall(models.Model):
     vd_handled = fields.Boolean(string='Đã xử lý', default=False, index=True, copy=False)
     vd_handled_uid = fields.Many2one('res.users', string='Người xử lý', copy=False)
     vd_handled_at = fields.Datetime(string='Lúc xử lý', copy=False)
+    vd_callback_note = fields.Char(string='Gọi lại', compute='_compute_vd_callback_note')
+
+    def _vd_callbacks(self):
+        """Gọi lại cho từng cuộc gọi ĐẾN trong self = các cuộc GỌI RA sau nó, tới cùng số
+        (9 số cuối) HOẶC cùng khách → {id cuộc gọi đến: {'user': NV gọi lần đầu, 'at': lúc
+        gọi lần đầu, 'reached': có lần nào khách nghe máy}}. 1 query cho cả lô, không đọc
+        bản ghi cuộc gọi ra (tránh kéo cả raw_events)."""
+        calls = self.filtered(lambda c: c.direction == 'inbound')
+        if not calls:
+            return {}
+
+        def k9(p):
+            return re.sub(r'\D', '', p or '')[-9:]
+
+        self.flush_model(['direction', 'callee_number', 'lead_id', 'start_time', 'user_id', 'vd_answered'])
+        self.env.cr.execute("""
+            SELECT right(regexp_replace(coalesce(callee_number, ''), '[^0-9]', '', 'g'), 9), lead_id,
+                   coalesce(start_time, create_date), id, user_id, vd_answered
+            FROM stringee_call
+            WHERE direction = 'outbound' AND coalesce(start_time, create_date) > %s
+              AND (right(regexp_replace(coalesce(callee_number, ''), '[^0-9]', '', 'g'), 9) = ANY(%s)
+                   OR lead_id = ANY(%s))
+        """, (min(c.start_time or c.create_date for c in calls),
+              list({k9(c.caller_number) for c in calls} - {''}) or ['x'],
+              calls.lead_id.ids or [0]))
+        by_k, by_l = {}, {}
+        for key, lid, *out in self.env.cr.fetchall():   # out = [lúc, id, NV, khách nghe]
+            if key:
+                by_k.setdefault(key, []).append(out)
+            if lid:
+                by_l.setdefault(lid, []).append(out)
+        res = {}
+        for c in calls:
+            t0 = c.start_time or c.create_date
+            after = [o for lst in (by_k.get(k9(c.caller_number), []), by_l.get(c.lead_id.id, []))
+                     for o in lst if o[0] > t0]
+            if after:
+                t, _oid, uid, _ans = min(after)
+                res[c.id] = {'uid': uid, 'at': t, 'reached': any(o[3] for o in after)}
+        users = self.env['res.users'].sudo().browse({r['uid'] for r in res.values()} - {None})
+        names = {u.id: u.name for u in users}
+        for r in res.values():
+            r['user'] = names.get(r.pop('uid'), '')
+        return res
+
+    def _compute_vd_callback_note(self):
+        cbs = self._vd_callbacks()
+        ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
+        for c in self:
+            cb = cbs.get(c.id)
+            c.vd_callback_note = '%s · %s%s' % (
+                cb['user'] or '?', fields.Datetime.context_timestamp(ctx, cb['at']).strftime('%H:%M %d/%m'),
+                '' if cb['reached'] else ' (không nghe)') if cb else ''
 
     # ================= Tra số / định tuyến cuộc gọi đến =================
 

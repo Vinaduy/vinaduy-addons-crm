@@ -7236,13 +7236,18 @@ class CrmLead(models.Model):
             })
         return out
 
-    def _vd_ov_inbound_row(self, c):
+    def _vd_ov_inbound_row(self, c, cb=None):
+        """1 dòng trang Cuộc gọi đến; cb = thông tin gọi lại (stringee.call._vd_callbacks)."""
         ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
         lead = c.lead_id
         return {
             'id': c.id,
             'time': fields.Datetime.context_timestamp(ctx, c.start_time).strftime('%d/%m %H:%M')
                     if c.start_time else '',
+            'cb': bool(cb),
+            'cb_by': self._vd_ov_short(cb['user']) if cb else '',
+            'cb_at': fields.Datetime.context_timestamp(ctx, cb['at']).strftime('%H:%M %d/%m') if cb else '',
+            'cb_ans': bool(cb and cb['reached']),
             'phone': self._vd_phone_to_local(c.caller_number) or '',
             'lead_id': lead.id,
             'lead': (lead.name or lead.partner_name or '') if lead else '',
@@ -7260,7 +7265,7 @@ class CrmLead(models.Model):
     @api.model
     def vd_overview_inbound(self, period='today', month=None, team=None):
         """Trang "Cuộc gọi đến" (thay list gốc Odoo): khách gọi vào tổng đài trong kỳ
-        hôm nay / 7 ngày / cả tháng đang chọn. Nghe máy = vd_answered."""
+        hôm nay / 7 ngày / cả tháng đang chọn. Nghe máy = vd_answered; kèm ai gọi lại, lúc nào."""
         sc = self._vd_ov_scope(month, team)
         today = sc['today']
         if period == 'month':
@@ -7272,7 +7277,9 @@ class CrmLead(models.Model):
         if team:
             domain.append(('user_id', 'in', sc['uids']))
         calls = self.env['stringee.call'].sudo().search(domain, order='start_time desc', limit=3000)
-        return {'rows': [self._vd_ov_inbound_row(c) for c in calls], 'more': len(calls) == 3000}
+        cbs = calls._vd_callbacks()
+        return {'rows': [self._vd_ov_inbound_row(c, cbs.get(c.id)) for c in calls],
+                'more': len(calls) == 3000}
 
     @api.model
     def vd_overview_inbound_handled(self, call_id, handled):
@@ -7283,7 +7290,7 @@ class CrmLead(models.Model):
         if not call or call.direction != 'inbound':
             raise UserError(_('Không tìm thấy cuộc gọi này.'))
         call.write({'vd_handled': bool(handled)})
-        return self._vd_ov_inbound_row(call)
+        return self._vd_ov_inbound_row(call, call._vd_callbacks().get(call.id))
 
     @api.model
     def vd_overview_trash(self, q='', offset=0, limit=100):
@@ -7423,56 +7430,42 @@ class CrmLead(models.Model):
             'alert': self._vd_pancake_sync_alert(),
         }
 
-    def _vd_inbound_today_chips(self, call_user_domain, scope_user=None, limit=400):
-        """KHÁCH GỌI ĐẾN / GỌI NHỠ — gộp theo SĐT (1 KH = 1 chip). Hiện cả gọi nhỡ
-        cũ (không chỉ hôm nay) để nhắc gọi lại. answered=True nếu từng nghe máy.
-
-        User 2026-10-29:
-        - GÁN THEO CHỦ KH: KH của NV nào gọi vào → vào danh sách NV ấy (khớp 9 số
-          cuối → crm.lead.user_id), KHÔNG theo call.user_id (inbound có thể ring NV
-          khác). scope_user=NV → chỉ KH của NV đó; None (quản lý) → tất cả.
-        - BỎ SỐ ĐÃ GỌI LẠI: nếu có cuộc GỌI RA tới số đó SAU cuộc gọi nhỡ mới nhất
-          → coi như NV đã xử lý → ẩn khỏi danh sách."""
-        import re as _re
-        try:
-            Call = self.env['stringee.call'].sudo()
-            calls = Call.search(
-                [('direction', '=', 'inbound')],
-                order='create_date desc', limit=limit)
-        except Exception:
-            return []
-
-        def _k9(p):
-            d = _re.sub(r'\D', '', p or '')
-            return d[-9:] if len(d) >= 9 else d
-
-        by_phone = {}
-        for c in calls:
-            phone = (c.caller_number or (c.lead_id.phone if c.lead_id else '') or '').strip()
-            key = _k9(phone) or ('id%s' % c.id)
-            answered = bool(c.answer_time) or c.state == 'answered'
-            ts = c.create_date and c.create_date.timestamp() or 0
-            rec = by_phone.get(key)
-            if rec:
-                if answered:
-                    rec['answered'] = True
-                rec['last_in'] = max(rec['last_in'], ts)
-                if not rec['name'] and c.lead_id:
-                    rec['name'] = c.lead_id.partner_name or c.lead_id.name or ''
-                continue
-            nm = ''
-            if c.lead_id:
-                nm = c.lead_id.partner_name or c.lead_id.name or ''
-            by_phone[key] = {'name': nm, 'phone': phone,
-                             'lead_id': c.lead_id.id if c.lead_id else False,
-                             'answered': answered, 'last_in': ts, 'key': key}
-        if not by_phone:
-            return []
-        keys = [k for k in by_phone if not k.startswith('id')]
-        # CHỦ KH theo 9 số cuối (lead MỚI NHẤT có user_id) — 1 query.
-        owner_uid = {}
-        owner_name = {}
-        if keys:
+    def _vd_inbound_today_chips(self, scope_user=None):
+        """KHÁCH GỌI ĐẾN / GỌI NHỠ 7 ngày qua (cùng kỳ mặc định trang Cuộc gọi đến) —
+        gộp theo SĐT (1 KH = 1 chip).
+        - GÁN THEO CHỦ KH (user 2026-10-29): 9 số cuối → crm.lead.user_id mới nhất,
+          KHÔNG theo call.user_id. scope_user=NV → chỉ KH của NV đó; None → tất cả.
+        - ẨN khách ĐÃ GỌI LẠI (user 2026-12-30): cuộc gọi đến mới nhất đã có cuộc gọi ra
+          sau nó (cùng số HOẶC cùng KH — _vd_callbacks) hoặc đã đánh dấu "Đã xử lý".
+        - Màu + giờ theo cuộc gọi đến MỚI NHẤT (nghe máy = xanh, nhỡ = đỏ).
+        Nạp cùng dashboard_page (dashboard_inbound_chips) → tự cập nhật mỗi lần tải lại
+        bảng Khách mới, kể cả sau khi đóng popup KH vừa gọi lại."""
+        import re
+        # 0h (giờ VN, UTC+7 không DST) của 6 ngày trước → UTC.
+        start = (fields.Datetime.now() + timedelta(hours=7)).replace(
+            hour=0, minute=0, second=0, microsecond=0) - timedelta(days=6, hours=7)
+        calls = self.env['stringee.call'].sudo().search(
+            [('direction', '=', 'inbound'), ('start_time', '>=', start)], order='start_time desc')
+        cbs = calls._vd_callbacks()
+        ctx = self.with_context(tz='Asia/Ho_Chi_Minh')
+        today = fields.Date.context_today(ctx)
+        by_key = {}
+        for c in calls:   # mới nhất trước → cuộc đầu tiên của mỗi số = cuộc mới nhất
+            phone = (c.caller_number or c.lead_id.phone or '').strip()
+            key = re.sub(r'\D', '', phone)[-9:] or 'id%s' % c.id
+            r = by_key.get(key)
+            if r is None:
+                at = fields.Datetime.context_timestamp(ctx, c.start_time)
+                by_key[key] = {
+                    'phone': phone, 'lead': c.lead_id, 'answered': c.vd_answered,
+                    'hide': c.id in cbs or c.vd_handled,
+                    'when': at.strftime('%H:%M' if at.date() == today else '%H:%M %d/%m')}
+            elif not r['lead']:
+                r['lead'] = c.lead_id
+        shown = {k: r for k, r in by_key.items() if not r['hide']}
+        keys = [k for k in shown if not k.startswith('id')]
+        owner = {}
+        if keys:   # CHỦ KH theo 9 số cuối (lead MỚI NHẤT có user_id) — 1 query.
             self.env.cr.execute("""
                 SELECT right(regexp_replace(coalesce(l.phone, l.mobile, ''),
                              '[^0-9]', '', 'g'), 9) AS k9,
@@ -7484,45 +7477,19 @@ class CrmLead(models.Model):
                 ORDER BY l.create_date DESC
             """, (keys,))
             for k9v, uid, nm in self.env.cr.fetchall():
-                if k9v and k9v not in owner_uid:   # newest lead wins (ORDER DESC)
-                    owner_uid[k9v] = uid
-                    owner_name[k9v] = nm or ''
-        # ĐÃ GỌI LẠI: cuộc GỌI RA mới nhất tới số đó (so với last_in) — 1 query.
-        out_ts = {}
-        if keys:
-            self.env.cr.execute("""
-                SELECT right(regexp_replace(coalesce(callee_number,''),
-                             '[^0-9]', '', 'g'), 9) AS k9,
-                       EXTRACT(EPOCH FROM MAX(create_date)) AS ts
-                FROM stringee_call
-                WHERE direction = 'outbound'
-                  AND right(regexp_replace(coalesce(callee_number,''),
-                            '[^0-9]', '', 'g'), 9) = ANY(%s)
-                GROUP BY 1
-            """, (keys,))
-            out_ts = {k9v: ts for k9v, ts in self.env.cr.fetchall() if k9v}
-
-        scope_uid = scope_user.id if scope_user else None
+                owner.setdefault(k9v, (uid, nm or ''))
         chips = []
-        for key, r in by_phone.items():
-            ouid = owner_uid.get(key)
-            # Gán theo chủ KH: NV cụ thể → chỉ KH của NV đó.
-            if scope_uid and ouid != scope_uid:
+        for key, r in shown.items():
+            uid, onm = owner.get(key, (False, ''))
+            if scope_user and uid != scope_user.id:
                 continue
-            # Bỏ số đã gọi lại (có outbound SAU cuộc gọi nhỡ mới nhất).
-            ots = out_ts.get(key)
-            if ots and ots > r['last_in']:
-                continue
-            phone = r['phone']
-            nm = r['name'] or owner_name.get(key) or (
-                'KH ' + phone if phone else 'Khách lạ')
-            chips.append({'name': nm, 'phone': phone, 'lead_id': r['lead_id'],
-                          'answered': r['answered'], 'owner_id': ouid or False,
-                          'ts': r['last_in']})
-        # Gọi nhỡ (đỏ) LÊN ĐẦU để NV ưu tiên gọi lại; gần đây trước.
-        chips.sort(key=lambda x: (x['answered'], -x['ts']))
-        for x in chips:
-            x.pop('ts', None)
+            lead, phone = r['lead'], r['phone']
+            chips.append({
+                'name': lead.partner_name or lead.name or onm or ('KH ' + phone if phone else 'Khách lạ'),
+                'phone': phone, 'lead_id': lead.id, 'answered': r['answered'],
+                'owner_id': uid, 'when': r['when']})
+        # Gọi nhỡ (đỏ) LÊN ĐẦU; sort ổn định → trong mỗi nhóm vẫn gần đây trước.
+        chips.sort(key=lambda x: x['answered'])
         return chips
 
     @api.model
@@ -7726,7 +7693,7 @@ class CrmLead(models.Model):
         team_scope=True (Giám đốc ở chế độ "CÁ NHÂN"): payload is_team_leader=True
         để client hiện bảng NV phòng mình (kể cả khi GĐ drill vào 1 NV trong phòng).
         """
-        scope_user, scope_label, domain_user, call_user_domain = self._dashboard_resolve_scope(user_id)
+        scope_user, scope_label, domain_user, _call_dom = self._dashboard_resolve_scope(user_id)
         is_manager = self._dashboard_is_manager()
         # Auto-trash KH 4+ ngày không nghe máy: ĐÃ CHUYỂN sang CRON 15' (ir_cron_vd
         # _auto_trash_no_answer). Trước đây chạy INLINE mỗi lần load → tốn ~1.5-2.4s
@@ -7923,9 +7890,6 @@ class CrmLead(models.Model):
                 'is_all': scope_user is None,
             },
             'is_manager': is_manager,
-            # Dòng KHÁCH GỌI ĐẾN HÔM NAY (user spec 2026-06-24): gọi đến nghe máy +
-            # gọi nhỡ của NV đang xem, hiện trên cùng bảng KHÁCH MỚI.
-            'inbound_today': self._vd_inbound_today_chips(call_user_domain, scope_user),
             # Trưởng nhóm: mở "giao diện quản lý NHÓM" (chọn/xem NV cùng phòng ban),
             # KHÔNG có quyền toàn công ty / thùng rác công ty (giữ cho Giám đốc+).
             # User spec 2026-06-20: Giám đốc (manager) ở chế độ "CÁ NHÂN"
@@ -8152,7 +8116,13 @@ class CrmLead(models.Model):
         ('withProblems', 'dashboard_leads_with_problems'),
         ('urgent', 'dashboard_leads_urgent_construction'),
         ('notCalled', 'dashboard_leads_not_called'),
+        ('inbound', 'dashboard_inbound_chips'),
     )
+
+    @api.model
+    def dashboard_inbound_chips(self, user_id=None):
+        """Chip "Gọi đến / nhỡ" trên bảng KHÁCH MỚI của NV đang xem (user spec 2026-06-24)."""
+        return self._vd_inbound_today_chips(self._dashboard_resolve_scope(user_id)[0])
     _VD_PAGE_DEFERRED = (
         ('lost', 'dashboard_leads_lost'),
         ('reference', 'dashboard_leads_reference'),

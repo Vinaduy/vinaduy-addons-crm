@@ -19,6 +19,8 @@ import { VdHouseLibDialog } from "./vd_house_lib";
 import { VdDriveLibDialog } from "./vd_nghiem_thu_lib";
 import { VdQuickAddDialog } from "./vd_quickadd";
 import { Dialog } from "@web/core/dialog/dialog";
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { user } from "@web/core/user";
 
 // ============ SỐ OMI — popup thẻ khách OMI + nút gọi (user 2026-07-21) ============
@@ -142,13 +144,15 @@ const VD_OV_TITLES = {
     inbound: "Cuộc gọi đến", conv: "Chuyển đổi", source: "Nguồn khách", calls: "Hiệu suất gọi",
     contracts: "Hợp đồng", trash: "Thùng rác",
 };
-// Trang Cuộc gọi đến: kỳ xem + lọc trạng thái (mặc định như list cũ: hôm nay · chưa xử lý).
+// Trang Cuộc gọi đến: kỳ xem (mặc định 7 ngày = cùng kỳ chip "Gọi đến / nhỡ") + lọc trạng thái.
 const VD_OV_IN_PERIODS = [{ k: "today", l: "Hôm nay" }, { k: "7d", l: "7 ngày" }, { k: "month", l: "Cả tháng" }];
 const VD_OV_IN_STATUS = [
-    { k: "callback", l: "Nhỡ, chưa gọi lại" }, { k: "pending", l: "Chưa xử lý" },
-    { k: "handled", l: "Đã xử lý" }, { k: "", l: "Tất cả" },
+    { k: "", l: "Tất cả" }, { k: "callback", l: "Nhỡ, chưa gọi lại" },
+    { k: "called", l: "Đã gọi lại" }, { k: "answered", l: "Nghe máy" },
 ];
 const VD_OV_TRASH_PAGE = 100;
+// Bánh răng trang admin: bỏ menu Odoo đã có trang riêng trong khung (Cuộc gọi đến).
+const VD_GEAR_SKIP_ADMIN = new Set(["vd_crm_lead.menu_vd_stringee_inbound"]);
 // Giai đoạn xa nhất khách đã tới (vd_overview_leads.stage).
 const VD_OV_STAGES = [
     { k: "", l: "Tất cả" }, { k: "new", l: "Mới nhận" }, { k: "conn", l: "Kết nối" },
@@ -178,12 +182,16 @@ let VD_DASH_FIRST_MOUNT = true;
 
 export class VdCrmDashboard extends Component {
     static template = "vd_crm_lead.Dashboard";
-    static components = { View };
+    static components = { View, Dropdown, DropdownItem };
     static props = ["*"];
+    // Trang CRM chiếm trọn màn hình: Odoo tự ẩn thanh menu gốc khi action đang hiện
+    // là "fullscreen" (user 30/12/2026). Ứng dụng → bấm logo; Cấu hình → bánh răng.
+    static target = "fullscreen";
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.menuSvc = useService("menu");
         this.notification = useService("notification");
         this.stringee = useService("stringee");
         this.dialog = useService("dialog");
@@ -304,8 +312,8 @@ export class VdCrmDashboard extends Component {
             ovCustStage: "",
             ovBellOpen: false,
             ovInbound: null,        // vd_overview_inbound (trang Cuộc gọi đến)
-            ovInPeriod: "today",
-            ovInStatus: "pending",
+            ovInPeriod: "7d",
+            ovInStatus: "",
             ovInQ: "",
             ovTrash: null,          // vd_overview_trash (trang Thùng rác)
             ovTrashQ: "",
@@ -745,12 +753,17 @@ export class VdCrmDashboard extends Component {
             Object.assign(this.state, cached);
             this.state.loading = false;   // ra trang tức thì từ cache
         }
-        const data = await this.orm.call("crm.lead", "dashboard_data", args);
+        let data;
+        try {
+            data = await this.orm.call("crm.lead", "dashboard_data", args);
+        } finally {
+            // HIỆN KHUNG + SỐ NGAY: thả full-page spinner ngay sau dashboard_data (danh sách
+            // KH nạp NỀN). RPC lỗi cũng thả: trang không còn thanh menu Odoo → phải còn
+            // logo / bánh răng để thoát.
+            this.state.loading = false;
+        }
         this._dashCache[cacheKey] = data;
         Object.assign(this.state, data);
-        // HIỆN KHUNG + SỐ NGAY: thả full-page spinner ngay sau dashboard_data →
-        // trang ra liền; danh sách KH nạp NỀN (spinner nhỏ leadsLoading).
-        this.state.loading = false;
         if (!this.isAdminView) {
             this._loadNvCalls();
             this._ensureNvRow();
@@ -1541,14 +1554,15 @@ export class VdCrmDashboard extends Component {
         const rows = (this.state.ovInbound && this.state.ovInbound.rows) || [];
         const ans = rows.filter((r) => r.answered).length;
         return {
-            total: rows.length, answered: ans, pending: rows.filter((r) => !r.handled).length,
+            total: rows.length, answered: ans,
             missed: rows.filter((r) => !r.answered && !r.live).length,
+            callback: rows.filter((r) => this._ovInMatch(r, "callback")).length,
         };
     }
     _ovInMatch(r, k) {
-        if (k === "callback") return !r.answered && !r.live && !r.handled;
-        if (k === "pending") return !r.handled;
-        if (k === "handled") return r.handled;
+        if (k === "callback") return !r.answered && !r.live && !r.cb && !r.handled;
+        if (k === "called") return r.cb || r.handled;
+        if (k === "answered") return r.answered;
         return true;
     }
     get ovInRows() {
@@ -1861,6 +1875,47 @@ export class VdCrmDashboard extends Component {
         const action = await this.orm.call("res.users", "action_get");
         this.action.doAction({ ...action, res_id: this.state.current_user_id });
     }
+
+    // ===== THAY THANH MENU ODOO (user 30/12/2026) =====
+    // Bấm logo / VINADUY = danh sách ứng dụng (thay nút 9 ô vuông).
+    get vdApps() {
+        return this.menuSvc.getApps();
+    }
+    vdOpenApp(app) {
+        this.menuSvc.selectMenu(app);
+    }
+    // Bánh răng = các menu của app CRM (Cấu hình đầu tiên, Hộp thư FB/TikTok…), lấy
+    // ĐỘNG từ cây menu Odoo (đã lọc theo quyền) → thêm/bớt menu không phải sửa code.
+    // Mỗi menu có con = 1 nhóm (tiêu đề = tên menu); bản thân "Dashboard NV" (trang này) bỏ.
+    get vdGearGroups() {
+        const app = this.menuSvc.getApps().find((a) => a.xmlid === "crm.crm_menu_root");
+        if (!app) return [];
+        const skip = new Set(this.isAdminView ? VD_GEAR_SKIP_ADMIN : []);
+        skip.add("vd_crm_lead.menu_vd_crm_dashboard");
+        const cfg = [];
+        const rest = [];
+        const walk = (m, out) => {
+            const g = { id: m.id, title: m.name, items: [] };
+            out.push(g);
+            for (const c of m.childrenTree) {
+                if (c.childrenTree.length) walk(c, out);
+                else if (c.actionID && !skip.has(c.xmlid)) g.items.push(c);
+            }
+        };
+        const loose = { id: app.id, title: "Khác", items: [] };
+        for (const sec of this.menuSvc.getMenuAsTree(app.id).childrenTree) {
+            if (sec.childrenTree.length) walk(sec, sec.xmlid === "crm.crm_menu_config" ? cfg : rest);
+            else if (sec.actionID && !skip.has(sec.xmlid)) loose.items.push(sec);
+        }
+        return [...cfg, ...rest, loose].filter((g) => g.items.length);
+    }
+    vdOpenMenu(menu) {
+        // Giữ breadcrumb về trang CRM; trang Odoo mở ra vẫn có thanh menu gốc để quay lại.
+        this.action.doAction(menu.actionID);
+    }
+    vdLogout() {
+        browser.location.href = "/web/session/logout";
+    }
     // Ngày hiện tại (dd/mm/yyyy) hiện trên header báo cáo.
     get todayLabel() {
         const d = new Date();
@@ -1989,6 +2044,7 @@ export class VdCrmDashboard extends Component {
             this.state.leadsWithProblemsAll = this._markupBreakdown(p.withProblems || []);
             this.state.leadsUrgentConstructionAll = this._markupBreakdown(p.urgent || []);
             this.state.leadsNotCalledAll = p.notCalled || [];
+            this.state.inbound_today = p.inbound || [];
             // Reset các bảng ĐẾM (nạp nền ngay sau) → không hiện số scope cũ.
             this.state.leadsLostAll = [];
             this.state.cancelReport = [];
@@ -2027,6 +2083,7 @@ export class VdCrmDashboard extends Component {
             leadsPlannedSignAll: this.state.leadsPlannedSignAll,
             leadsAppointmentAll: this.state.leadsAppointmentAll,
             leadsContractSignedAll: this.state.leadsContractSignedAll,
+            inbound_today: this.state.inbound_today,
         };
     }
 
