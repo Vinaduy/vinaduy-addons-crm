@@ -177,7 +177,7 @@ const VD_ACCENTS = [
 // Module-scope flag chỉ reset khi bundle JS chạy lại = full page reload (F5).
 // Click menu = SPA soft-nav → flag đã false → KHÔNG restore, về danh sách NV.
 // (User spec 2026-05-31 round 2: menu Dashboard NV phải ra danh sách NV, không
-//  kẹt ở NV cũ; "Quay lại" cũng phải về danh sách NV — xem _vdBackToEmployeeList.)
+//  kẹt ở NV cũ; bấm logo ở trang con cũng về trang chủ — xem onLogoClick.)
 let VD_DASH_FIRST_MOUNT = true;
 
 export class VdCrmDashboard extends Component {
@@ -505,17 +505,6 @@ export class VdCrmDashboard extends Component {
                     this._loadBroadcast();
                 }
             }, 1000);
-            // Nút "Quay lại" trên navbar (vd_back_button.js) sẽ gọi handler này
-            // TRƯỚC khi history.back(). Khi manager đang xem 1 NV cụ thể → pop về
-            // danh sách NV thay vì rời khỏi dashboard (user spec 2026-05-31 r2).
-            window.__vdDashBackHandler = () => this._vdBackToEmployeeList();
-            // Predicate THUẦN (không side-effect) cho syncVisibility navbar:
-            // còn back được = manager đang xem 1 NV cụ thể.
-            // GĐ ở chính trang CÁ NHÂN (selected === current) thì KHÔNG có gì để
-            // back → loại trừ để navbar không hiện nút thừa.
-            window.__vdDashCanBack = () =>
-                !!(this.isTeamManager && this.state.selected_user_id
-                   && this.state.selected_user_id !== this.state.current_user_id);
             this._measureNewPills();
             // FIX (user 2026-06-21): popover "CUỘC GỌI THÁNG NÀY" (recHover) bị kẹt khi
             // BẤM mở 1 khách (preview phủ lên -> mouseleave trên tag KHÔNG kích hoạt).
@@ -607,12 +596,6 @@ export class VdCrmDashboard extends Component {
             this._closeTileModal();
             if (this._tileModalEl) { try { this._tileModalEl.remove(); } catch (_e) {} this._tileModalEl = null; }
             if (this._onDocClickPin) { document.removeEventListener('click', this._onDocClickPin, false); this._onDocClickPin = null; }
-            if (window.__vdDashBackHandler) {
-                delete window.__vdDashBackHandler;
-            }
-            if (window.__vdDashCanBack) {
-                delete window.__vdDashCanBack;
-            }
             if (this._callPollInterval) {
                 clearInterval(this._callPollInterval);
                 this._callPollInterval = null;
@@ -1341,28 +1324,25 @@ export class VdCrmDashboard extends Component {
         }
     }
 
-    /**
-     * Handler cho nút "Quay lại" navbar (vd_back_button.js gọi qua
-     * window.__vdDashBackHandler). Khi manager đang drill-in 1 NV cụ thể →
-     * trả về danh sách NV (admin view) và báo "đã xử lý" (return true) để
-     * navbar KHÔNG history.back() rời khỏi dashboard. Ngược lại trả false →
-     * navbar dùng hành vi back mặc định.
-     */
-    _vdBackToEmployeeList() {
-        if (this.isTeamManager && this.state.selected_user_id) {
-            // GĐ ở chế độ CÁ NHÂN → về bảng NV phòng mình (self), không phải all.
-            if (this.state.is_manager && this.state.dirTeamMode) {
-                this.goPersonal();
-                return true;
-            }
-            this.state.selected_user_id = 0;
-            this.state.viewAsNV = false;
-            this._persistSelectedNv();
-            this.state.nvDetail = null;
-            this.loadDashboard();
-            return true;
-        }
-        return false;
+    // Logo / chữ VINADUY (user 30/12/2026): ở TRANG CHỦ → Dropdown mở menu ứng dụng; ở trang
+    // con (trang admin khác Tổng quan, hoặc QL/TN đang xem 1 NV khác) → chặn Dropdown, về trang chủ.
+    get vdInNv() {
+        const s = this.state;
+        return !this.isAdminView && this.isTeamManager
+            && !!s.selected_user_id && s.selected_user_id !== s.current_user_id;
+    }
+    get vdAtHome() {
+        return this.isAdminView ? this.state.adminPage === "overview" : !this.vdInNv;
+    }
+    onLogoClick(ev) {
+        if (this.vdAtHome) return;
+        ev.stopImmediatePropagation();   // handler .capture chạy TRƯỚC click của Dropdown
+        const inNv = this.vdInNv;
+        this.setAdminPage("overview");
+        if (!inNv) return;
+        // GĐ ở chế độ CÁ NHÂN → về trang cá nhân (bảng NV phòng mình), không phải all.
+        if (this.state.is_manager && this.state.dirTeamMode) this.goPersonal();
+        else this.switchNv(0);
     }
 
     // ===== TRANG ADMIN "TỔNG QUAN KINH DOANH" (ảnh mẫu user 28/12/2026) =====

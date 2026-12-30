@@ -530,7 +530,8 @@
                 <div t-if="isAdminView" class="o_vd_ov">
                     <aside class="o_vd_ov_side">
                         <Dropdown menuClass="'o_vd_appmenu'" position="'bottom-start'">
-                            <button type="button" class="o_vd_ov_logo_tg" title="Ứng dụng">
+                            <button type="button" class="o_vd_ov_logo_tg" t-att-title="vdAtHome ? 'Ứng dụng' : 'Về Tổng quan'"
+                                    t-on-click.capture="(ev) => this.onLogoClick(ev)">
                                 <img class="o_vd_ov_logo" src="/vd_crm_lead/static/src/img/vinaduy_logo_header.png" alt="Vinaduy"/>
                             </button>
                             <t t-set-slot="content"><t t-call="vd_crm_lead.VdAppMenu"/></t>
@@ -665,7 +666,8 @@
                 <div t-else="" class="o_vd_dash_grid o_vd_nvs" t-att-style="nvsAccentStyle">
                     <header class="o_vd_nvs_top">
                         <Dropdown menuClass="'o_vd_appmenu'" position="'bottom-start'">
-                            <button type="button" class="o_vd_nvs_brand" title="Ứng dụng"><i class="fa fa-home"/>VINADUY</button>
+                            <button type="button" class="o_vd_nvs_brand" t-att-title="vdAtHome ? 'Ứng dụng' : 'Về trang chủ'"
+                                    t-on-click.capture="(ev) => this.onLogoClick(ev)"><i class="fa fa-home"/>VINADUY</button>
                             <t t-set-slot="content"><t t-call="vd_crm_lead.VdAppMenu"/></t>
                         </Dropdown>
                         <div class="o_vd_nvs_top_r">
